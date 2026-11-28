@@ -1,6 +1,6 @@
 // ============================================================
 // 保單知識庫管理頁
-// 所有登入者都能查看；只有管理員（dkyp2377@gmail.com）能新增、修改（資料庫也有同樣的權限控管）
+// 所有登入者都能查看；只有管理員（dkyp2377@gmail.com，及其助理）能新增、修改（資料庫也有同樣的權限控管）
 // ============================================================
 const ADMIN_EMAIL = "dkyp2377@gmail.com";
 const $ = (id) => document.getElementById(id);
@@ -21,7 +21,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const user = await requireLogin("../");
   isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL;
   let role = isAdmin ? "admin" : "viewer";
+  // 以資料庫判斷為準：助理（staff_assistants）沿用主管的權限
   try { const { data } = await sb.rpc("kb_my_role"); if (data) role = data; } catch { /* 讀不到就照 email 判斷 */ }
+  isAdmin = role === "admin";
   canVerify = role === "admin" || role === "auditor";
   $("kb-role").innerHTML = isAdmin
     ? `<span class="kb-badge admin">管理員：可編輯</span>`
