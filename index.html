@@ -258,7 +258,7 @@
     </div>
   </div>
   <nav class="ghdr-nav">
-    <button id="tab-docs" class="active" onclick="showPage('claim')">文件下載</button>
+    <button id="tab-docs" class="active" onclick="showPage('sign')">文件下載</button>
     <button id="tab-market" onclick="location.href='market/index.html'">財經日報</button>
     <button onclick="location.href='clients/index.html#filelist'">客戶管理</button>
     <button onclick="location.href='stock/index.html'">東石診股</button>
@@ -266,14 +266,25 @@
 </div>
 
 <main id="docs-main" hidden>
-  <!-- 文件下載：理賠／契變／解約 -->
+  <!-- 文件下載：簽約／理賠／契變／解約 -->
   <nav class="doc-tabs" aria-label="文件類別">
-    <button type="button" id="tab-claim" class="active" onclick="showPage('claim')">理賠</button>
+    <button type="button" id="tab-sign" class="active" onclick="showPage('sign')">簽約</button>
+    <button type="button" id="tab-claim" onclick="showPage('claim')">理賠</button>
     <button type="button" id="tab-endorse" onclick="showPage('endorse')">契變</button>
     <button type="button" id="tab-surrender" onclick="showPage('surrender')">解約</button>
   </nav>
+  <!-- 簽約頁：投保時要一起簽的文件 -->
+  <section id="page-sign">
+    <div class="page-title">
+      <h2>簽約文件</h2>
+      <span class="count">共 3 份</span>
+    </div>
+    <p class="page-sub">客戶投保、建立服務關係時要一起簽署的文件。點選按鈕即可下載 PDF 列印。</p>
+    <div class="grid" id="sign-grid"></div>
+  </section>
+
   <!-- 理賠頁 -->
-  <section id="page-claim">
+  <section id="page-claim" class="hidden">
     <div class="page-title">
       <h2>理賠申請文件</h2>
       <span class="count">共 20 家壽險公司</span>
@@ -357,6 +368,13 @@
     { name:"富邦產物車險", file:"富產車險契變書.pdf" },
   ];
 
+  // 簽約文件（放在 pdfs-sign/）
+  const signDocs = [
+    { name:"保戶個人資料蒐集、處理及利用告知書（信安保險經紀人）", file:"信安個資告知書.pdf", dl:"信安_保戶個人資料告知書.pdf" },
+    { name:"書面分析報告書（人身保險）", file:"書面分析報告書.pdf", dl:"書面分析報告書.pdf" },
+    { name:"個人資料蒐集、處理及利用告知暨同意書（東石家族辦公室）", file:"東石個資同意書.pdf", dl:"東石家族辦公室_個資告知暨同意書.pdf" },
+  ];
+
   // 產生一組文件下載卡片網格。folder：PDF 所在資料夾／docLabel：按鈕文字用的文件類型名稱／docSuffix：下載檔名後綴
   function renderGrid(companies, gridEl, { folder, docLabel, docSuffix }) {
     companies.forEach((c, i) => {
@@ -392,7 +410,7 @@
           // 觸發下載
           const a = document.createElement('a');
           a.href = folder + '/' + c.file;
-          a.download = c.name + docSuffix;
+          a.download = c.dl || (c.name + docSuffix);
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -416,6 +434,9 @@
     });
   }
 
+  renderGrid(signDocs, document.getElementById('sign-grid'), {
+    folder: 'pdfs-sign', docLabel: '簽約', docSuffix: '.pdf',
+  });
   renderGrid(claimCompanies, document.getElementById('claim-grid'), {
     folder: 'pdfs', docLabel: '理賠', docSuffix: '_理賠申請書.pdf',
   });
@@ -424,16 +445,16 @@
   });
 
   function showPage(which){
-    ['claim', 'endorse', 'surrender'].forEach((k) => {
+    ['sign', 'claim', 'endorse', 'surrender'].forEach((k) => {
       document.getElementById('page-' + k).classList.toggle('hidden', which !== k);
       document.getElementById('tab-' + k).classList.toggle('active', which === k);
     });
     if (location.hash !== '#' + which) history.replaceState(null, '', '#' + which);
   }
 
-  // 網址帶 #endorse／#surrender 直接開對應分頁（子頁面連回來用）
+  // 網址帶 #claim／#endorse／#surrender 直接開對應分頁（子頁面連回來用）；沒帶就開簽約
   const want = location.hash.slice(1);
-  if (['endorse', 'surrender'].includes(want)) showPage(want);
+  if (['claim', 'endorse', 'surrender'].includes(want)) showPage(want);
 </script>
 <!-- 文件下載需要登入；沒登入直接打開首頁的訪客導去財經日報（免費開放） -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
