@@ -42,9 +42,9 @@
         { k: 'priority', label: '優先', type: 'select', opts: { high: '高', mid: '中', low: '低' } },
       ] },
   };
-  const TABS = [['base', '基本・夫妻財產'], ['cash', '收支'], ['gifts', '贈與紀錄'], ['legal', '法律安排'], ['goals', '家族目標']];
+  const TABS = [['base', '基本・夫妻財產'], ['cash', '收支'], ['prem', '家族保費'], ['gifts', '贈與紀錄'], ['legal', '法律安排'], ['goals', '家族目標']];
 
-  let FID = null, PEOPLE = [], RELS = [], D = {}, tab = 'base', timer = null;
+  let FID = null, PEOPLE = [], RELS = [], D = {}, tab = 'base', timer = null, PREM = null;
 
   const relBetween = (a, b) => {
     const r = RELS.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
@@ -72,6 +72,7 @@
     ['gifts', 'legal', 'goals'].forEach((k) => { D[k] = D[k] || []; });
     D.marital = D.marital || {}; D.cash = D.cash || {};
     if (!D.head && defaultHead()) D.head = defaultHead().id;
+    PREM = null;
     $('fp-saved').textContent = data ? `上次更新 ${new Date(data.updated_at).toLocaleDateString('zh-TW')}` : '';
     render();
   }
@@ -112,6 +113,8 @@
         <div class="fp-cash">${PEOPLE.map((p) => { const c = D.cash[p.id] || {}; return `<div class="fp-cash-row"><b>${esc(p.name)}</b>
           <label>年收入<input type="number" step="any" inputmode="decimal" data-cash="${p.id}" data-f="income" value="${num(c.income)}" placeholder="${p.client_id ? '自動' : '萬'}"></label>
           <label>年支出<input type="number" step="any" inputmode="decimal" data-cash="${p.id}" data-f="expense" value="${num(c.expense)}" placeholder="${p.client_id ? '自動' : '萬'}"></label></div>`; }).join('')}</div>`;
+    } else if (tab === 'prem') {
+      renderPrem(body);
     } else {
       const L = LISTS[tab];
       const rows = D[tab];
@@ -183,6 +186,146 @@
     }
   }
 
+  // ---------- 家族保費：依「繳費人」歸戶，算出每人每年實際要付多少 ----------
+  const FREQ = { 年繳: ['annual', 1, 12], 半年繳: ['semiannual', 2, 6], 季繳: ['quarterly', 4, 3], 月繳: ['monthly', 12, 1] };
+  const fmt = (n) => Math.round(n).toLocaleString('zh-TW');
+  const fmt2 = (n) => (Math.round(n * 100) / 100).toLocaleString('zh-TW', { maximumFractionDigits: 2 });
+  const addYears = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCFullYear(d.getUTCFullYear() + n); return d.toISOString().slice(0, 10); };
+  const todayIso = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+
+  async function loadPrem() {
+    const fid = FID;
+    const cids = PEOPLE.filter((p) => p.client_id).map((p) => p.client_id);
+    let clients = [], scheds = [];
+    if (cids.length) {
+      const [c, s] = await Promise.all([
+        sb.from('clients').select('id, owner, data').in('id', cids),
+        sb.from('fin_cash_schedules').select('id, client_id, owner, kind, amount, currency, frequency, note, meta, status').in('client_id', cids).eq('kind', 'premium').eq('status', 'active'),
+      ]);
+      if (c.error) throw c.error;
+      clients = c.data || []; scheds = s.data || [];
+    }
+    if (fid !== FID) return null;
+    return buildPrem(clients, scheds);
+  }
+
+  // 把每張保單換成「誰繳、一年多少、哪幾個月繳」
+  function buildPrem(clients, scheds) {
+    const today = todayIso();
+    const byClient = new Map(PEOPLE.filter((p) => p.client_id).map((p) => [p.client_id, p]));
+    const byName = new Map(PEOPLE.map((p) => [p.name, p]));
+    const rows = [], skipped = [];
+    clients.forEach((c) => {
+      const insured = byClient.get(c.id);
+      ((c.data && c.data.policies) || []).forEach((pol) => {
+        const L = pol.life || {};
+        const amt = Number(pol.total_premium) || 0;
+        const mode = L.pay_mode || '年繳';
+        const name = (L.main && L.main.name) || pol.main_name || pol.main_code || '';
+        const term = (L.main && L.main.term) || '';
+        const why = L.status && !['正常', '繳費中'].includes(L.status) ? `狀態：${L.status}` : term === '躉繳' ? '躉繳（一次繳清）' : !amt ? '保費 0（已繳費期滿）' : !FREQ[mode] ? `繳別：${mode}` : '';
+        if (why) { skipped.push({ insured: insured.name, no: pol.policy_no, name, why }); return; }
+        const payer = (L.payer_id && byClient.get(L.payer_id)) || (L.payer_name && byName.get(L.payer_name)) || null;
+        const eff = L.effective_date || '';
+        const [freq, times, step] = FREQ[mode];
+        const m = /^(\d+)年$/.exec((L.main && L.main.term) || '');
+        const end = m && eff ? addYears(eff, +m[1]) : '';
+        const months = new Set();
+        if (eff) { const m0 = +eff.slice(5, 7); for (let k = 0; k < 12; k += step) months.add(((m0 - 1 + k) % 12) + 1); }
+        rows.push({ pol, no: pol.policy_no, name, company: (L.main && L.main.company) || '', insured: insured.name, insuredId: insured.id,
+          payerId: payer ? payer.id : '', payerName: payer ? payer.name : (L.payer_name || '（未填繳費人）'), outside: !payer,
+          payerClient: payer ? payer.client_id : '', ccy: pol.currency || 'TWD', per: amt, mode, freq, year: amt * times, months: [...months].sort((a, b) => a - b),
+          eff, end: end && end > today ? end : '' });
+      });
+    });
+    const payers = new Map();
+    rows.forEach((r) => {
+      const k = r.payerId || 'x:' + r.payerName;
+      if (!payers.has(k)) payers.set(k, { key: k, id: r.payerId, name: r.payerName, client: r.payerClient, outside: r.outside, rows: [], TWD: 0, USD: 0, other: {} });
+      const p = payers.get(k);
+      p.rows.push(r);
+      if (r.ccy === 'TWD' || r.ccy === 'USD') p[r.ccy] += r.year; else p.other[r.ccy] = (p.other[r.ccy] || 0) + r.year;
+    });
+    const list = [...payers.values()].sort((a, b) => (a.outside - b.outside) || (b.TWD - a.TWD));
+    const missing = PEOPLE.filter((p) => p.client_id && !clients.some((c) => c.id === p.client_id));
+    return { rows, skipped, payers: list, scheds, missing };
+  }
+
+  function renderPrem(body) {
+    if (!PREM) {
+      body.innerHTML = '<p class="fo-none">讀取保單中…</p>';
+      loadPrem().then((r) => { if (r) { PREM = r; if (tab === 'prem') render(); } }).catch((e) => { body.innerHTML = `<p class="fo-none">讀取失敗：${esc(e.message || e)}</p>`; });
+      return;
+    }
+    const P = PREM;
+    if (!P.rows.length) { body.innerHTML = `<p class="fo-none">家族成員還沒有需要繳費的保單。${P.missing.length ? `（${esc(P.missing.map((p) => p.name).join('、'))} 是其他業務員的客戶，看不到保單）` : ''}</p>`; return; }
+    const tot = P.payers.reduce((s, p) => ({ TWD: s.TWD + p.TWD, USD: s.USD + p.USD }), { TWD: 0, USD: 0 });
+    const ccyText = (p) => [p.TWD ? `NT$ ${fmt(p.TWD)}` : '', p.USD ? `US$ ${fmt2(p.USD)}` : '', ...Object.entries(p.other || {}).map(([c, v]) => `${c} ${fmt2(v)}`)].filter(Boolean).join('　＋　') || '—';
+    // 12 個月繳費日曆（以生效月份推算繳費月）
+    const cal = Array.from({ length: 12 }, () => ({ TWD: 0, USD: 0, n: 0 }));
+    P.rows.forEach((r) => r.months.forEach((mo) => { const c = cal[mo - 1]; if (r.ccy === 'TWD' || r.ccy === 'USD') c[r.ccy] += r.per; c.n++; }));
+    const maxT = Math.max(1, ...cal.map((c) => c.TWD));
+    const sync = D.premSync || {};
+    body.innerHTML = `<p class="fp-hint">依每張保單的「繳費人」歸戶：誰付錢就算在誰身上（例如媽媽幫女兒繳的保單，算在媽媽名下）。金額為年化保費，月繳×12、季繳×4、半年繳×2；已繳清或保費為 0 的保單不列入。</p>
+      <div class="fpp-total"><div><span>家族年度總保費</span><b>${ccyText(tot)}</b></div><div><span>需繳費保單</span><b>${P.rows.length} 張</b></div><div><span>繳費人</span><b>${P.payers.length} 位</b></div></div>
+      <div class="fpp-payers">${P.payers.map((p) => {
+        const nOut = p.rows.filter((r) => r.insuredId !== p.id).length;
+        const manual = p.client ? P.scheds.filter((s) => s.client_id === p.client && !(s.meta && s.meta.src === 'family_premium')) : [];
+        const synced = p.client ? P.scheds.filter((s) => s.client_id === p.client && s.meta && s.meta.src === 'family_premium') : [];
+        return `<details class="fpp-payer"${P.payers.length <= 3 ? ' open' : ''}><summary><b>${esc(p.name)}</b>${p.outside ? '<span class="fpp-tag">家族以外</span>' : ''}
+          <span class="fpp-amt">${ccyText(p)}</span><small>${p.rows.length} 張${nOut ? `・其中 ${nOut} 張是幫別人繳` : ''}</small></summary>
+          <table class="fpp-t"><thead><tr><th>被保人</th><th>保單</th><th>繳別</th><th class="r">每期</th><th class="r">年化</th><th>繳費月</th><th>繳費期滿</th></tr></thead><tbody>
+          ${p.rows.map((r) => `<tr${r.insuredId !== p.id ? ' class="fpp-other"' : ''}><td>${esc(r.insured)}</td><td>${esc(r.company.replace('人壽', ''))} ${esc(r.no)}<div class="fo-mini">${esc(r.name)}</div></td><td>${esc(r.mode)}</td>
+            <td class="r">${r.ccy === 'TWD' ? '' : esc(r.ccy) + ' '}${fmt2(r.per)}</td><td class="r">${r.ccy === 'TWD' ? '' : esc(r.ccy) + ' '}${fmt2(r.year)}</td><td>${r.mode === '月繳' ? '每月' : r.months.map((m) => m + '月').join('、') || '—'}</td><td>${r.end || '—'}</td></tr>`).join('')}
+          </tbody></table>
+          ${p.client ? `<div class="fpp-sync"><label class="fo-chk"><input type="checkbox" data-psync="${esc(p.client)}" ${sync[p.client] ? 'checked' : ''}>把這些保費寫進 ${esc(p.name)} 的資產負債收支日曆</label>
+            ${synced.length ? `<small>目前已寫入 ${synced.length} 筆</small>` : ''}${manual.length ? `<small class="warn">${esc(p.name)} 已有 ${manual.length} 筆手動輸入的保費（${esc(manual.map((s) => s.note || '保費').join('、'))}），勾選前請確認不會重複計算</small>` : ''}</div>`
+            : '<div class="fpp-sync"><small>繳費人不是客戶，無法寫入資產負債。</small></div>'}
+        </details>`; }).join('')}</div>
+      <div class="fpp-cal"><b>每月繳費日曆</b><small>依生效月份推算，實際扣款日以保險公司通知為準；美元另列</small>
+        <div class="fpp-bars">${cal.map((c, i) => `<div class="fpp-bar"><i style="height:${Math.round((c.TWD / maxT) * 100)}%"></i><span>${i + 1}月</span><em>${c.TWD ? fmt(c.TWD) : '—'}</em>${c.USD ? `<em class="usd">US$${fmt2(c.USD)}</em>` : ''}</div>`).join('')}</div></div>
+      ${P.skipped.length ? `<details class="fpp-skip"><summary>未列入的保單 ${P.skipped.length} 張</summary><ul>${P.skipped.map((x) => `<li>${esc(x.insured)}・${esc(x.no)} ${esc(x.name)}：${esc(x.why)}</li>`).join('')}</ul></details>` : ''}
+      ${P.missing.length ? `<p class="fp-hint">${esc(P.missing.map((p) => p.name).join('、'))} 是其他業務員的客戶，這裡看不到他的保單。</p>` : ''}`;
+  }
+
+  // 勾選 → 在繳費人的收支日曆建立保費排程（meta.src = family_premium）；取消 → 移除這些排程
+  async function setPremSync(clientId, on) {
+    const p = PREM && PREM.payers.find((x) => x.client === clientId);
+    if (!p) return;
+    const del = await sb.from('fin_cash_schedules').delete().eq('client_id', clientId).eq('kind', 'premium').contains('meta', { src: 'family_premium' });
+    if (del.error) throw del.error;
+    if (on) {
+      const rows = p.rows.filter((r) => r.eff).map((r) => {
+        // 起始日：下一次應繳日（以生效日為基準往後推）
+        let next = r.eff; const t = todayIso(), step = FREQ[r.mode][2];
+        let guard = 0; while (next < t && guard++ < 1200) { const d = new Date(next + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + step); next = d.toISOString().slice(0, 10); }
+        const row = { client_id: clientId, kind: 'premium', direction: 'out', amount: r.per, currency: r.ccy, start_date: next, frequency: r.freq, end_date: r.end || null, basis: 'contract',
+          note: `${r.company.replace('人壽', '')} ${r.no} ${r.name}${r.insuredId !== p.id ? `（被保人 ${r.insured}）` : ''}`, meta: { src: 'family_premium', policy_no: r.no, insured: r.insured, family_id: FID } };
+        return row;
+      });
+      if (rows.length) { const ins = await sb.from('fin_cash_schedules').insert(rows); if (ins.error) throw ins.error; }
+    }
+    D.premSync = D.premSync || {};
+    if (on) D.premSync[clientId] = true; else delete D.premSync[clientId];
+    save();
+    PREM = null; render();
+  }
+
+  function bindPrem() {
+    const b = $('fp-body');
+    if (!b) return;
+    b.addEventListener('change', (e) => {
+      const el = e.target.closest('[data-psync]');
+      if (!el) return;
+      const name = (PREM.payers.find((x) => x.client === el.dataset.psync) || {}).name || '';
+      const ok = el.checked ? confirm(`把 ${name} 繳的保費寫進他的資產負債收支日曆？`) : confirm(`移除系統替 ${name} 寫入的保費排程？（手動輸入的不會動）`);
+      if (!ok) { el.checked = !el.checked; return; }
+      el.disabled = true;
+      setPremSync(el.dataset.psync, el.checked).catch((err) => { alert('寫入失敗：' + (err.message || err)); el.checked = !el.checked; el.disabled = false; });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', bind);
-  window.FoPlan = { show };
+  document.addEventListener('DOMContentLoaded', bindPrem);
+  window.FoPlan = { show, _buildPrem: buildPrem, _setPeople: (p) => { PEOPLE = p; } };
 })();

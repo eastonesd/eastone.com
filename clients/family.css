@@ -173,3 +173,35 @@
   .fd-add > * { flex: 1 1 45%; } .fd-add > #fd-new-title { flex-basis: 100%; }
   .fd-task { grid-template-columns: 22px 1fr auto; } .fd-task > input[type=date], .fd-task > select { grid-column: 2 / span 1; }
 }
+
+/* ---------- 家族保費 ---------- */
+.fpp-total { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.fpp-total > div { padding: 10px 14px; border-radius: 12px; background: var(--tc-bg-f6f3ec); display: grid; gap: 2px; }
+.fpp-total span { font-size: .76rem; color: var(--tc-fg-6b6656); }
+.fpp-total b { font-size: 1.05rem; color: var(--tc-fg-1b2a4a); }
+.fpp-payers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
+.fpp-payer { min-width: 0; overflow: hidden; border: 1px solid var(--tc-bd-d8d0bc); border-radius: 12px; background: var(--tc-bg-ffffff); padding: 0 12px; }
+.fpp-payer summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 10px 0; cursor: pointer; font-size: .9rem; color: var(--tc-fg-1b2a4a); }
+.fpp-payer summary small { color: var(--tc-fg-6b6656); font-size: .76rem; }
+.fpp-amt { margin-left: auto; font-weight: 700; color: var(--tc-fg-b8892b); }
+.fpp-tag { font-size: .7rem; padding: 1px 8px; border-radius: 99px; background: rgba(162, 64, 45, .12); color: var(--tc-fg-a2402d); }
+.fpp-t { width: 100%; border-collapse: collapse; font-size: .8rem; margin-bottom: 8px; }
+.fpp-t th, .fpp-t td { padding: 6px 6px; border-top: 1px solid var(--tc-bd-d8d0bc); text-align: left; vertical-align: top; color: var(--tc-fg-2a2a26); }
+.fpp-t th { font-weight: 600; color: var(--tc-fg-6b6656); font-size: .74rem; border-top: 0; }
+.fpp-t .r { text-align: right; white-space: nowrap; }
+.fpp-t tr.fpp-other td:first-child { color: var(--tc-fg-b8892b); font-weight: 600; }
+.fpp-sync { display: grid; gap: 4px; padding: 4px 0 12px; font-size: .8rem; }
+.fpp-sync small { color: var(--tc-fg-6b6656); } .fpp-sync .warn { color: var(--tc-fg-a2402d); }
+.fpp-cal { border: 1px solid var(--tc-bd-d8d0bc); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+.fpp-cal > b { font-size: .88rem; color: var(--tc-fg-1b2a4a); margin-right: 8px; } .fpp-cal > small { font-size: .74rem; color: var(--tc-fg-6b6656); }
+.fpp-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: start; margin-top: 10px; }
+.fpp-bar { display: grid; justify-items: center; gap: 2px; font-size: .68rem; color: var(--tc-fg-6b6656); }
+.fpp-bar i { display: block; width: 70%; min-height: 2px; height: 0; max-height: 80px; background: #B8892B; border-radius: 4px 4px 0 0; align-self: end; }
+.fpp-bar { grid-template-rows: 80px auto auto auto; }
+.fpp-bar em { font-style: normal; color: var(--tc-fg-1b2a4a); font-size: .64rem; text-align: center; overflow-wrap: anywhere; line-height: 1.25; } .fpp-bar em.usd { color: var(--tc-fg-6b6656); }
+.fpp-skip { font-size: .8rem; color: var(--tc-fg-6b6656); } .fpp-skip ul { margin: 6px 0; padding-left: 18px; }
+@media (max-width: 640px) {
+  .fpp-total { grid-template-columns: 1fr 1fr; } .fpp-total > div:first-child { grid-column: 1 / -1; }
+  .fpp-t { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+  .fpp-bars { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
+}
