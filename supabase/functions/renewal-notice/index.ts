@@ -4,6 +4,8 @@
 // 呼叫時必須帶 x-cron-token（與 expiry-reminders 同一組）。
 // body：{ "owner": uuid, "months": ["2026-12","2027-01"], "label": "陳思穎 tpbu8544", "category": "vehicle"（選填）,
 //        "plates": { "2026-12": ["MHT8102"] }（選填：該月只發這些車牌）, "channel": "discord"（預設）| "line"（推給該業務員綁定的 LINE）, "dry_run": false }
+// 另可帶 "message": "自訂文字"（此時不需 months）：直接把這段文字發到同一個頻道，例如建檔完成後的待補清單。
+// 已退保（data.policy_status = 退保註銷）的保單不列入續保通告。
 // 只發通知，不寫 reminder_log，不影響業務員原本的每日提醒。
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
@@ -53,7 +55,8 @@ Deno.serve(async (req) => {
   const onlyCat = body.category ? String(body.category) : "";
   const plateFilter: Record<string, string[]> = body.plates || {};
   const channel = body.channel === "line" ? "line" : "discord";
-  if (!owner || !months.length) return json({ error: "owner / months required" }, 400);
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (!owner || (!months.length && !message)) return json({ error: "owner / months (or message) required" }, 400);
 
   const hook = Deno.env.get("DISCORD_REPORT_WEBHOOK") ?? "";
   const lineToken = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") ?? "";
@@ -64,6 +67,28 @@ Deno.serve(async (req) => {
     if (!dryRun && (!lineTo || !lineToken)) return json({ error: "LINE not bound or token missing" }, 500);
   } else if (!hook && !dryRun) return json({ error: "DISCORD_REPORT_WEBHOOK not set" }, 500);
 
+  const send = (t: string) => channel === "line"
+    ? fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${lineToken}` },
+        body: JSON.stringify({ to: lineTo, messages: [{ type: "text", text: t }] }) })
+    : fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: t, username: "東石系統" }) });
+
+  // 自訂文字：依長度切段後直接發送
+  if (message) {
+    const max = channel === "line" ? 4800 : 1900;
+    const parts: string[] = [];
+    let cur = "";
+    for (const line of message.split("\n")) {
+      if (cur && (cur + "\n" + line).length > max) { parts.push(cur); cur = line; } else cur = cur ? cur + "\n" + line : line;
+    }
+    if (cur) parts.push(cur);
+    if (dryRun) return json({ dry_run: true, parts });
+    for (const t of parts) {
+      const res = await send(t);
+      if (!res.ok) return json({ error: `send failed ${res.status} ${(await res.text()).slice(0, 200)}` }, 502);
+    }
+    return json({ sent: parts.length });
+  }
+
   const { data, error } = await db.from("policies").select("id, data").eq("owner", owner);
   if (error) return json({ error: error.message }, 500);
 
@@ -72,6 +97,7 @@ Deno.serve(async (req) => {
   for (const p of data ?? []) {
     const d = p.data || {};
     if (onlyCat && (d.category || "vehicle") !== onlyCat) continue;
+    if (d.policy_status === "退保註銷") continue; // 已退保的保單不發續保通告
     // 與每日提醒相同：保單到期日＋任意險到期日（相同日期只算一次）
     const ends = new Set([d.policy_end_date, d.voluntary_end_date].filter(isIso));
     for (const end of ends) {
@@ -93,11 +119,7 @@ Deno.serve(async (req) => {
     if (dryRun) { out.push({ month: m, policies: rows.length, texts }); continue; }
     let result = "sent";
     for (const t of texts) {
-      const res = channel === "line"
-        ? await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${lineToken}` },
-            body: JSON.stringify({ to: lineTo, messages: [{ type: "text", text: t }] }) })
-        : await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ content: t, username: "東石系統" }) });
+      const res = await send(t);
       if (!res.ok) { result = `error ${res.status} ${(await res.text()).slice(0, 200)}`; break; }
     }
     out.push({ month: m, policies: rows.length, result });
