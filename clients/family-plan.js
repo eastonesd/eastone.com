@@ -223,7 +223,7 @@
         const mode = L.pay_mode || '年繳';
         const name = (L.main && L.main.name) || pol.main_name || pol.main_code || '';
         const term = (L.main && L.main.term) || '';
-        const why = L.status && !['正常', '繳費中'].includes(L.status) ? `狀態：${L.status}` : term === '躉繳' ? '躉繳（一次繳清）' : !amt ? '保費 0（已繳費期滿）' : !FREQ[mode] ? `繳別：${mode}` : '';
+        const why = L.status && !['正常', '繳費中', '催告'].includes(L.status) ? `狀態：${L.status}` : term === '躉繳' ? '躉繳（一次繳清）' : !amt ? '保費 0（已繳費期滿）' : !FREQ[mode] ? `繳別：${mode}` : '';
         if (why) { skipped.push({ insured: insured.name, no: pol.policy_no, name, why }); return; }
         const payer = (L.payer_id && byClient.get(L.payer_id)) || (L.payer_name && byName.get(L.payer_name)) || null;
         const eff = L.effective_date || '';
