@@ -80,21 +80,24 @@
     $('tm-stats').innerHTML = `<span><b>${rows.length}</b>位客戶</span><span><b>${dueN}</b>位 60 天內產險到期</span><span><b>${checkDue}</b>位該做健診</span><span><b>${unsigned}</b>位同意書未上傳</span>`;
     $('tm-pc-btn').href = `../policies/index.html?owner=${cur.user_id}`;
     $('tm-pc-btn').hidden = false;
-    $('tm-table').innerHTML = `<thead><tr><th>客戶</th><th class="c">年齡</th><th class="c">壽險</th><th class="c">產險</th><th>健診</th><th class="c">同意書</th><th></th></tr></thead><tbody>
-      ${list.map((r) => `<tr>
-        <td><a href="#" class="tm-name" data-card="${esc(r.c.id)}"><b>${esc(r.c.name || '（未填姓名）')}</b></a><small>${esc(r.c.id)}${r.due ? `<em class="warn">產險 ${roc(r.due)} 到期</em>` : ''}</small></td>
-        <td class="c">${r.age}</td><td class="c">${r.life || '—'}</td><td class="c">${r.pc ? `<a href="#" data-card="${esc(r.c.id)}">${r.pc}</a>` : '—'}</td>
+    $('tm-table').innerHTML = `<thead><tr><th>客戶</th><th class="c">年齡</th><th>保單</th><th>健診</th><th></th></tr></thead><tbody>
+      ${list.map((r) => `<tr class="tm-row" data-card="${esc(r.c.id)}" title="點一下開啟資料卡">
+        <td><b>${esc(r.c.name || '（未填姓名）')}</b><small>${esc(r.c.id)}${r.due ? `<em class="warn">產險 ${roc(r.due)} 到期</em>` : ''}</small></td>
+        <td class="c">${r.age}</td>
+        <td class="fl-tags"><span class="fl-tag life${r.life ? '' : ' off'}">壽險 ${r.life}</span><span class="fl-tag pc${r.pc ? '' : ' off'}">產險 ${r.pc}</span><span class="cs-lamp sm ${r.signed ? 'on' : 'off'}" title="個資同意書${r.signed ? '已上傳' : '未上傳'}"><i></i>同意書</span></td>
         <td>${r.c.last_checkup ? `${roc(r.c.last_checkup)}${days(r.nextCheck) <= 30 ? '<em class="warn">該做健診</em>' : ''}` : '<em class="warn">未登錄</em>'}</td>
-        <td class="c"><span class="tm-lamp ${r.signed ? 'on' : 'off'}" title="${r.signed ? '已上傳' : '未上傳'}"></span></td>
-        <td class="tm-act">${r.life ? `<a href="report.html?id=${encodeURIComponent(r.c.id)}&owner=${cur.user_id}">健診報告</a>` : ''}<a href="legacy.html?id=${encodeURIComponent(r.c.id)}&owner=${cur.user_id}">傳承規劃</a><a href="policy.html?id=${encodeURIComponent(r.c.id)}&owner=${cur.user_id}">保單建檔</a><a href="#" data-imp="${esc(r.c.id)}">📎 截圖建檔</a></td>
-      </tr>`).join('') || '<tr><td colspan="7">沒有符合的客戶</td></tr>'}</tbody>`;
-    document.querySelectorAll('#tm-table [data-card]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openCard(a.dataset.card); }));
-    // 主管代成員建檔：上傳保單截圖 → AI 判讀 → 寫進成員的客戶（留紀錄）
-    document.querySelectorAll('#tm-table [data-imp]').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault();
-      const uid = cur.user_id;
-      ClientDocs.importPolicies({ clientId: a.dataset.imp, owner: uid, onDone: () => { if (cur && cur.user_id === uid) open(uid); } });
+        <td class="tm-act">${actBtns(r, 'sm')}</td>
+      </tr>`).join('') || '<tr><td colspan="5">沒有符合的客戶</td></tr>'}</tbody>`;
+    document.querySelectorAll('#tm-table tr[data-card]').forEach((tr) => tr.addEventListener('click', (e) => {
+      if (e.target.closest('.tm-btn')) return; // 按鍵自己處理
+      openCard(tr.dataset.card);
     }));
+  }
+
+  // 保單健診（需有壽險保單）＋傳承規劃
+  function actBtns(r, size = '') {
+    const q = `id=${encodeURIComponent(r.c.id)}&owner=${cur.user_id}`;
+    return `${r.life ? `<a class="tm-btn ${size}" href="report.html?${q}">保單健診</a>` : `<span class="tm-btn ${size} off" title="沒有壽險保單，無法健診">保單健診</span>`}<a class="tm-btn ghost ${size}" href="legacy.html?${q}">傳承規劃</a>`;
   }
 
   // ---------- 客戶資料卡（唯讀，比照客戶總覽） ----------
@@ -146,10 +149,7 @@
       ${life.length ? `<table class="tm-mini"><thead><tr><th>保單號碼</th><th>主約</th><th>狀態</th><th class="num">每期保費</th></tr></thead><tbody>${life.map((p) => `<tr><td>${esc(p.policy_no || '')}</td><td>${esc([p.main_code, p.main_name].filter(Boolean).join(' '))}</td><td>${esc((p.life && p.life.status) || '')}</td><td class="num">${p.total_premium ? money(p.total_premium) : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="tm-none">尚無人壽保單</p>'}
       <div class="detail-section-title"><span>產險保單${pcs.length ? `（${pcs.length}）` : ''}</span>${pcs.length ? '<em>點一張展開車籍與任意險明細</em>' : ''}</div>
       ${pcs.length ? pcs.map((p) => pcCard(p, cid)).join('') : '<p class="tm-none">尚無產險保單</p>'}
-      <div class="tm-card-act">
-        ${r.life ? `<a class="tm-btn ghost" href="report.html?id=${encodeURIComponent(c.id)}&owner=${cur.user_id}">健診報告</a>` : ''}
-        <a class="tm-btn ghost" href="legacy.html?id=${encodeURIComponent(c.id)}&owner=${cur.user_id}">傳承規劃</a>
-        <a class="tm-btn" href="policy.html?id=${encodeURIComponent(c.id)}&owner=${cur.user_id}">人壽保單建檔</a>
+      <div class="tm-card-act">${actBtns(r)}
       </div>`;
     $('tm-card').hidden = false;
   }

@@ -27,6 +27,15 @@
     paintEra();
     if (typeof window.onEraChange === 'function') window.onEraChange(); else location.reload();
   });
+  // 換頁一律帶時間參數：GitHub Pages 的 HTML 會快取 10 分鐘，不帶的話切回來可能看到改版前的舊頁面
+  bar.addEventListener('click', (e) => {
+    const t = e.target.closest('a.cm-tab'); if (!t || e.metaKey || e.ctrlKey) return;
+    const u = new URL(t.href, location.href);
+    if (u.pathname === location.pathname) return; // 同一頁內切換（例如客戶總覽↔人壽管理）照舊
+    e.preventDefault();
+    u.searchParams.set('r', Date.now().toString(36));
+    location.href = u.href;
+  });
   const hdr = document.querySelector('.ghdr-wrap');
   (hdr ? hdr.after(bar) : document.body.prepend(bar));
   window.cmSetModule = (m) => {

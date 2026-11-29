@@ -24,7 +24,7 @@
 .tm-table td small { display: block; font-size: .76rem; color: var(--tc-fg-6b6656); }
 .tm-table em.warn { display: inline-block; font-style: normal; font-size: .72rem; color: var(--tc-fg-a2402d); margin-left: 6px; }
 .tm-act { white-space: nowrap; text-align: right; }
-.tm-act a { color: var(--tc-fg-b8892b); text-decoration: none; font-size: .84rem; margin-left: 10px; }
+.tm-act .tm-btn + .tm-btn { margin-left: 6px; }
 .tm-lamp { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 .tm-lamp.on { background: #2E9E5B; } .tm-lamp.off { background: #D9534F; }
 #tm-log ul { margin: 8px 0 0; padding-left: 18px; font-size: .84rem; color: var(--tc-fg-6b6656); line-height: 1.8; }
@@ -50,9 +50,12 @@
 .tm-btn[hidden] { display: none; }
 .tm-btn.ghost { background: var(--tc-bg-ffffff); color: var(--tc-fg-1b2a4a); box-shadow: none; }
 .tm-btn.ghost:hover { background: var(--tc-bg-fff8e6); }
-.tm-name { text-decoration: none; }
-.tm-name b { border-bottom: 1px dashed var(--tc-bd-b8892b); }
-.tm-name:hover b { color: var(--tc-fg-b8892b); }
+.tm-btn.sm { height: 30px; padding: 0 12px; font-size: .8rem; border-radius: 8px; }
+.tm-btn.off { opacity: .35; cursor: not-allowed; transform: none; }
+/* 整列可點，比照客戶總覽：滑過泛金 */
+.tm-table tbody tr.tm-row { cursor: pointer; transition: background .12s; }
+.tm-table tbody tr.tm-row:hover { background: var(--tc-bg-ede8dc); }
+.tm-table tbody tr.tm-row:hover td:first-child { box-shadow: inset 3px 0 0 var(--tc-bd-b8892b); }
 
 /* 客戶資料卡（唯讀） */
 .tm-card-box { max-width: 760px; }
