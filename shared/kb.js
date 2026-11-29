@@ -41,7 +41,8 @@ const KB = {
   product(code, company, atIso) {
     const c = String(code || '').trim().toUpperCase();
     if (!c) return null;
-    const list = this.products.filter((p) => p.code.toUpperCase() === c && (!company || p.company === company))
+    const co = kbCompanyGroup(company);
+    const list = this.products.filter((p) => p.code.toUpperCase() === c && (!company || kbCompanyGroup(p.company) === co))
       .sort((a, b) => String(b.sale_from || b.version || '').localeCompare(String(a.sale_from || a.version || '')));
     if (atIso) {
       const hit = list.find((p) => (!p.sale_from || p.sale_from <= atIso) && (!p.sale_to || atIso <= p.sale_to));
@@ -114,6 +115,10 @@ function kbEndAge(text, issueAge) {
   return null;
 }
 // 「繳費年期+N年」（例：SDH 保障＝繳費年期加 15 年）→ 依實際繳費年期換成「M年」
+// 合併過的保險公司視為同一家（舊商品仍掛原公司名，客戶保單上是新公司名）；資料庫的 kb_co() 同一份對照
+const KB_COMPANY_GROUP = { '安泰人壽': '富邦人壽', '台新人壽': '台新新光人壽', '新光人壽': '台新新光人壽', '大都會國際人壽': '台灣人壽' };
+function kbCompanyGroup(c) { const k = String(c || '').trim(); return KB_COMPANY_GROUP[k] || k; }
+
 function kbResolveCover(text, term) {
   const m = /繳費年期\s*\+\s*(\d+)\s*年/.exec(String(text || ''));
   if (!m) return text;

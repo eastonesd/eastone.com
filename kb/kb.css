@@ -3,8 +3,8 @@
 .kb-role { font-size: .82rem; color:var(--tc-fg-6b6656); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .kb-badge { font-weight: 700; padding: 3px 10px; border-radius:999px; background:var(--tc-bg-ede8dc); color:var(--tc-fg-1b2a4a); }
 .kb-badge.admin { background:var(--tc-bg-fff6dd); color:var(--tc-fg-b8892b); }
-.kb-toolbar { display: flex; gap: 10px; margin-bottom: 12px; }
-.kb-toolbar input { flex: 1; }
+.kb-toolbar { display: flex; gap: 10px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+.kb-toolbar input { flex: 1; min-width: 180px; }
 .kb-small { width: auto !important; padding: 0 16px !important; min-height: 40px; flex: none; }
 .kb-scroll { overflow-x: auto; }
 .kb-table { width: 100%; border-collapse:collapse; font-size: .86rem; }
@@ -14,8 +14,12 @@
 .kb-list tbody tr { cursor: pointer; }
 .kb-list tbody tr:hover, .kb-list tbody tr.active { background:var(--tc-bg-ede8dc); }
 .kb-sub { font-size: .75rem; color:var(--tc-fg-6b6656); }
-.kb-ok { color:var(--tc-fg-1e6b34); font-weight: 700; font-size: .8rem; }
-.kb-todo { color:var(--tc-fg-b8892b); font-weight: 700; font-size: .8rem; }
+.kb-ok { color:var(--tc-fg-1e6b34); font-weight: 700; font-size: .72rem; white-space: nowrap; }
+.kb-todo { color:var(--tc-fg-b8892b); font-weight: 700; font-size: .72rem; white-space: nowrap; }
+.kb-table .kb-st { white-space: nowrap; width: 1%; }
+.kb-filter { display: inline-flex; border: 1px solid var(--tc-bd-d8d0bc); border-radius: 8px; overflow: hidden; flex: none; }
+.kb-filter button { border: 0; background: transparent; padding: 6px 12px; font: inherit; font-size: .85rem; color: var(--tc-fg-6b6656); cursor: pointer; white-space: nowrap; }
+.kb-filter button.on { background: var(--tc-bd-1b2a4a); color: #fff; font-weight: 700; }
 .kb-empty { color:var(--tc-fg-999999); font-size: .85rem; }
 .kb-detail-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .kb-detail-head h2 { margin: 2px 0; font-family: 'Noto Serif TC', serif; color:var(--tc-fg-121d33); }

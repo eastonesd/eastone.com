@@ -11,6 +11,7 @@ const RATE_MODE = { level: "平準（依投保年齡）", attained: "逐年調�
 let isAdmin = false;
 let canVerify = false;   // 管理員或稽核員：可以在商品頁直接標「已驗證」
 let current = null; // 目前打開的商品 id
+let kbFilter = "all"; // 列表篩選：all 全部／todo 待驗證
 
 function showToast(msg) {
   const t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -35,6 +36,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("kb-ai").addEventListener("click", openImport);
   $("kb-new").addEventListener("click", () => editProduct(null));
   $("kb-search").addEventListener("input", renderList);
+  document.querySelectorAll("#kb-filter button").forEach((b) => b.addEventListener("click", () => {
+    kbFilter = b.dataset.f;
+    document.querySelectorAll("#kb-filter button").forEach((x) => x.classList.toggle("on", x === b));
+    renderList();
+  }));
   try { await KB.load(); } catch (err) { $("kb-list").textContent = "讀取失敗：" + (err.message || err); return; }
   renderList();
   renderGaps();
@@ -45,13 +51,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 function renderList() {
   const q = $("kb-search").value.trim().toUpperCase();
-  const list = KB.products.filter((p) => !q || [p.code, p.name, p.company].some((x) => String(x).toUpperCase().includes(q)));
+  const list = KB.products.filter((p) => (kbFilter !== "todo" || !p.verified) && (!q || [p.code, p.name, p.company].some((x) => String(x).toUpperCase().includes(q))));
+  const todo = KB.products.filter((p) => !p.verified).length;
+  const tb = document.querySelector('#kb-filter [data-f="todo"]');
+  if (tb) tb.textContent = `待驗證 ${todo}`;
+  const ab = document.querySelector('#kb-filter [data-f="all"]');
+  if (ab) ab.textContent = `全部 ${KB.products.length}`;
   $("kb-list").innerHTML = list.length ? `<div class="kb-scroll"><table class="kb-table">
-    <thead><tr><th>代號</th><th>名稱</th><th>主／附</th><th>類型</th><th>保障至</th><th>狀態</th></tr></thead>
+    <thead><tr><th>代號</th><th>名稱</th><th>主／附</th><th>類型</th><th>保障至</th><th class="kb-st">狀態</th></tr></thead>
     <tbody>${list.map((p) => `<tr data-id="${p.id}" class="${p.id === current ? "active" : ""}">
       <td><b>${esc(p.code)}</b></td><td>${esc(p.name)}<div class="kb-sub">${esc(p.company)}・${esc(p.version)}</div></td>
       <td>${KIND[p.kind] || p.kind}</td><td>${NATURE[p.nature] || p.nature}</td><td>${esc(p.coverage_to)}</td>
-      <td>${p.verified ? `<span class="kb-ok">已驗證</span>` : `<span class="kb-todo">待驗證</span>`}</td></tr>`).join("")}</tbody></table></div>`
+      <td class="kb-st">${p.verified ? `<span class="kb-ok">已驗證</span>` : `<span class="kb-todo">待驗證</span>`}</td></tr>`).join("")}</tbody></table></div>`
     : `<p class="kb-empty">沒有符合的商品</p>`;
   $("kb-list").querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => openProduct(Number(tr.dataset.id))));
 }
