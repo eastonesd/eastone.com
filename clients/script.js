@@ -1031,7 +1031,10 @@ async function portalInvite(c) {
 let pcCache = null;
 async function pcAll() {
   if (pcCache) return pcCache;
-  const { data, error } = await sb.from("policies").select("id,data").order("id", { ascending: false });
+  // 主管檢視成員時，讀該成員的產險保單（RPC 會確認主管身分）
+  const { data, error } = VIEW_OWNER
+    ? await sb.rpc("team_policies", { p_owner: VIEW_OWNER })
+    : await sb.from("policies").select("id,data").order("id", { ascending: false });
   if (error) { console.warn("讀取產險保單失敗", error); return []; }
   pcCache = data || [];
   setTimeout(() => { pcCache = null; }, 30000);
