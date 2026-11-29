@@ -648,3 +648,8 @@ table.codes-table td.presets{ color:var(--tc-fg-6b6656); font-size:.84rem; }
 
 /* 背景橫格線是蓋在整頁上的；讓頁首與「客戶管理」導覽列疊在它上面，導覽列就不會被線穿過 */
 .ghdr-wrap, .cm-bar{ position:relative; z-index:2; }
+
+/* 主管唯讀檢視成員保單 */
+.member-bar { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #FFF6E0; border: 1px solid #E8C877; color: #6B4E00; font-size: .92rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.member-bar a { margin-left: auto; color: inherit; font-weight: 600; }
+#navForm[hidden], #btnEditRecord[hidden], #btnImportBackup[hidden], .member-bar[hidden] { display: none !important; }

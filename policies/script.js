@@ -1361,7 +1361,7 @@ function refreshList() {
   holder.innerHTML = `
     <div class="records-scroll">
     <table class="records">
-      <thead><tr><th>${sumHead}</th><th>被保人</th><th>刪除</th></tr></thead>
+      <thead><tr><th>${sumHead}</th><th>被保人</th>${VIEW_OWNER ? '<th>到期日</th>' : '<th>刪除</th>'}</tr></thead>
       <tbody>
         ${rows.map(r => {
           const summary = recSummary(r);
@@ -1369,7 +1369,7 @@ function refreshList() {
           <tr class="record-row" data-id="${r.id}" style="cursor:pointer;">
             <td class="records-sum" title="${escH(summary)}">${escH(summary)}</td>
             <td>${escH(r.insured_name || '')}</td>
-            <td><span class="del-btn" data-id="${r.id}">刪除</span></td>
+            ${VIEW_OWNER ? `<td>${escH(r.policy_end_date || '')}</td>` : `<td><span class="del-btn" data-id="${r.id}">刪除</span></td>`}
           </tr>`;
         }).join('')}
       </tbody>
@@ -1632,7 +1632,7 @@ async function showDetail(id) {
   if (!rec) { holder.innerHTML = '<p>找不到這筆資料。</p>'; return; }
   holder.innerHTML = renderRecordDetail(rec);
   const editBtn = document.getElementById('btnEditRecord');
-  if (editBtn) editBtn.onclick = () => startEdit(id);
+  if (editBtn) { editBtn.hidden = !!VIEW_OWNER; editBtn.onclick = () => startEdit(id); }
 }
 
 document.getElementById('btnBackToList').addEventListener('click', showList);
@@ -1695,6 +1695,7 @@ document.getElementById('importFileInput').addEventListener('change', async (e) 
 
 // init：先確認登入（沒登入會被導到登入頁），再顯示表單
 requireLogin('../').then((user) => {
+  if (VIEW_OWNER) return startMemberView();
   // 從客戶資料卡點產險保單過來（#list）直接開保單彙總
   if (location.hash === '#list') showList();
   else {
@@ -1723,4 +1724,19 @@ async function prefillFromClient(id) {
       zipcode: c.zip_code || '', city: c.city || '', district: c.district || '', addressDetail: c.address_detail || '',
     });
   } catch (e) { console.warn('帶入客戶資料失敗', e); }
+}
+
+// 主管唯讀檢視成員的產險保單（?owner=<成員 uid>）：只留保單彙總、詳細資料與條款，不能新增／修改／刪除／匯入
+async function startMemberView() {
+  document.getElementById('navForm').hidden = true;
+  document.getElementById('btnImportBackup').hidden = true;
+  const bar = document.getElementById('memberBar');
+  bar.hidden = false;
+  showList();
+  try {
+    const { data } = await sb.from('team_members').select('name').eq('user_id', VIEW_OWNER).maybeSingle();
+    bar.querySelector('b').textContent = (data && data.name) || '成員';
+    bar.querySelector('a').href = `../clients/team.html?member=${encodeURIComponent(VIEW_OWNER)}`;
+    await sb.rpc('team_policies_log', { p_owner: VIEW_OWNER });
+  } catch (e) { console.warn(e); }
 }

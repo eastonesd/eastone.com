@@ -41,3 +41,4 @@
 .tm-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .tm-table { min-width: 640px; }
 .tm-table td:first-child b { white-space: nowrap; }
+.tm-pc-link { margin-left: auto; font-weight: 600; white-space: nowrap; }

@@ -2,7 +2,8 @@
 // 手動續保通告：把某位業務員指定月份到期的車險／個人保險，依月份整理後發到 Discord
 // 排版沿用每日「保單到期提醒」（發給業務員 LINE 的樣式），標題加上業務員名稱與月份。
 // 呼叫時必須帶 x-cron-token（與 expiry-reminders 同一組）。
-// body：{ "owner": uuid, "months": ["2026-12","2027-01"], "label": "陳思穎 tpbu8544", "category": "vehicle"（選填）, "dry_run": false }
+// body：{ "owner": uuid, "months": ["2026-12","2027-01"], "label": "陳思穎 tpbu8544", "category": "vehicle"（選填）,
+//        "plates": { "2026-12": ["MHT8102"] }（選填：該月只發這些車牌）, "channel": "discord"（預設）| "line"（推給該業務員綁定的 LINE）, "dry_run": false }
 // 只發通知，不寫 reminder_log，不影響業務員原本的每日提醒。
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
@@ -50,10 +51,18 @@ Deno.serve(async (req) => {
   const title = String(body.label || "");
   const dryRun = !!body.dry_run;
   const onlyCat = body.category ? String(body.category) : "";
+  const plateFilter: Record<string, string[]> = body.plates || {};
+  const channel = body.channel === "line" ? "line" : "discord";
   if (!owner || !months.length) return json({ error: "owner / months required" }, 400);
 
   const hook = Deno.env.get("DISCORD_REPORT_WEBHOOK") ?? "";
-  if (!hook && !dryRun) return json({ error: "DISCORD_REPORT_WEBHOOK not set" }, 500);
+  const lineToken = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") ?? "";
+  let lineTo = "";
+  if (channel === "line") {
+    const { data: link } = await db.from("line_links").select("line_user_id").eq("owner", owner).maybeSingle();
+    lineTo = link?.line_user_id || "";
+    if (!dryRun && (!lineTo || !lineToken)) return json({ error: "LINE not bound or token missing" }, 500);
+  } else if (!hook && !dryRun) return json({ error: "DISCORD_REPORT_WEBHOOK not set" }, 500);
 
   const { data, error } = await db.from("policies").select("id, data").eq("owner", owner);
   if (error) return json({ error: error.message }, 500);
@@ -75,7 +84,8 @@ Deno.serve(async (req) => {
 
   const out: Record<string, unknown>[] = [];
   for (const m of months) {
-    const rows = all.filter((r) => r.end.startsWith(m)).sort((a, b) => a.end.localeCompare(b.end) || a.id - b.id);
+    const pf = plateFilter[m];
+    const rows = all.filter((r) => r.end.startsWith(m) && (!pf || pf.includes(r.plate))).sort((a, b) => a.end.localeCompare(b.end) || a.id - b.id);
     const [y, mm] = m.split("-");
     const monthLabel = `${Number(y) - 1911}年${Number(mm)}月`;
     if (!rows.length) { out.push({ month: m, policies: 0, result: "nothing" }); continue; }
@@ -83,8 +93,11 @@ Deno.serve(async (req) => {
     if (dryRun) { out.push({ month: m, policies: rows.length, texts }); continue; }
     let result = "sent";
     for (const t of texts) {
-      const res = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: t, username: "東石系統" }) });
+      const res = channel === "line"
+        ? await fetch("https://api.line.me/v2/bot/message/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${lineToken}` },
+            body: JSON.stringify({ to: lineTo, messages: [{ type: "text", text: t }] }) })
+        : await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ content: t, username: "東石系統" }) });
       if (!res.ok) { result = `error ${res.status} ${(await res.text()).slice(0, 200)}`; break; }
     }
     out.push({ month: m, policies: rows.length, result });

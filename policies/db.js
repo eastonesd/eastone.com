@@ -9,6 +9,18 @@
 
 const PAGE_SIZE = 1000; // Supabase 單次最多回傳 1000 筆，超過要分頁抓
 
+// 主管唯讀檢視成員的產險保單：網址帶 ?owner=<成員 uid>，資料改走 team_policies RPC（只有主管能呼叫）
+const VIEW_OWNER = new URLSearchParams(location.search).get('owner') || '';
+let viewCache = null;
+async function viewAll() {
+  if (viewCache) return viewCache;
+  const { data, error } = await sb.rpc('team_policies', { p_owner: VIEW_OWNER });
+  sbThrow(error, '讀取成員保單');
+  viewCache = (data || []).map(rowToRecord);
+  return viewCache;
+}
+function viewBlock() { throw new Error('唯讀檢視中，不能修改成員的保單'); }
+
 function nowStamp() {
   return new Date().toISOString().slice(0, 19);
 }
@@ -26,6 +38,7 @@ function stripId(rec) {
 
 // 新增一筆保單（payload 就是原本 buildPayload() 產生的物件），回傳新編號
 async function dbAdd(payload) {
+  if (VIEW_OWNER) viewBlock();
   const rec = { created_at: nowStamp(), ...stripId(payload) };
   const { data, error } = await sb.from('policies').insert({ data: rec }).select('id').single();
   sbThrow(error, '建檔');
@@ -54,6 +67,7 @@ async function pcEnsureClient(rec) {
 
 // 回傳自己所有的保單，依編號新到舊排序
 async function dbGetAll() {
+  if (VIEW_OWNER) return viewAll();
   const all = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await sb.from('policies').select('id,data')
@@ -68,12 +82,14 @@ async function dbGetAll() {
 
 // 取單筆
 async function dbGet(id) {
+  if (VIEW_OWNER) return (await viewAll()).find((r) => r.id === Number(id)) || null;
   const { data, error } = await sb.from('policies').select('id,data').eq('id', Number(id)).maybeSingle();
   sbThrow(error, '讀取保單');
   return data ? rowToRecord(data) : null;
 }
 
 async function dbUpdate(id, payload) {
+  if (VIEW_OWNER) viewBlock();
   const existing = await dbGet(id);
   if (!existing) throw new Error('找不到這筆資料');
   const rec = { ...stripId(existing), ...stripId(payload), updated_at: nowStamp() };
@@ -87,6 +103,7 @@ async function dbUpdate(id, payload) {
 
 // 刪除一筆
 async function dbDelete(id) {
+  if (VIEW_OWNER) viewBlock();
   const { error } = await sb.from('policies').delete().eq('id', Number(id));
   sbThrow(error, '刪除保單');
   return true;
@@ -95,6 +112,7 @@ async function dbDelete(id) {
 // 匯入備份：有編號的用編號覆蓋（同編號的舊資料會被取代），沒編號的當新資料新增。
 // 舊版本機系統匯出的 JSON 也能直接匯入，資料會歸到目前登入的人名下。
 async function dbImportAll(records) {
+  if (VIEW_OWNER) viewBlock();
   const valid = (records || []).filter((r) => r && typeof r === 'object');
   const withId = valid
     .filter((r) => Number.isFinite(Number(r.id)) && r.id !== null && r.id !== '')
