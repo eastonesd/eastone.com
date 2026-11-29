@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../shared/site-header.css?v=20261127-1">
 <link rel="stylesheet" href="../shared/auth.css?v=20261128-1">
 <link rel="stylesheet" href="style.css?v=20261129-2">
-<link rel="stylesheet" href="team.css?v=20261130-1">
+<link rel="stylesheet" href="team.css?v=20261130-2">
 <link rel="stylesheet" href="client-docs.css?v=20261128-1">
 </head>
 <body data-cm="team" data-cm-root="../">
@@ -42,7 +42,10 @@
   <section class="card tm-card" id="tm-body" hidden>
     <div class="tm-toolbar">
       <div class="tm-stats" id="tm-stats"></div>
-      <input type="search" id="tm-search" placeholder="搜尋姓名、ID">
+      <div class="tm-tools">
+        <a class="tm-btn" id="tm-pc-btn" href="#" hidden><span aria-hidden="true">🚗</span>產險保單明細</a>
+        <input type="search" id="tm-search" placeholder="搜尋姓名、ID">
+      </div>
     </div>
     <div class="tm-table-wrap"><table class="tm-table" id="tm-table"></table></div>
   </section>
@@ -55,11 +58,18 @@
     <div id="tm-mfa"></div>
   </section>
 </main>
+
+<div id="tm-card" class="modal-overlay" hidden>
+  <div class="modal-box tm-card-box">
+    <button class="modal-close" id="tm-card-x" type="button">✕</button>
+    <div id="tm-card-body"></div>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="../shared/supabase-client.js?v=20261120-2"></script>
 <script src="../shared/auth.js?v=20261128-1"></script>
 <script src="client-docs.js?v=20261128-1"></script>
-<script src="team.js?v=20261130-1"></script>
+<script src="team.js?v=20261130-2"></script>
 <script src="../shared/cm-nav.js?v=20261127-2"></script>
 </body>
 </html>

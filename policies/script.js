@@ -1732,7 +1732,8 @@ async function startMemberView() {
   document.getElementById('btnImportBackup').hidden = true;
   const bar = document.getElementById('memberBar');
   bar.hidden = false;
-  showList();
+  const hit = location.hash.match(/^#p=(\d+)$/);
+  if (hit) showDetail(hit[1]); else showList();
   try {
     const { data } = await sb.from('team_members').select('name').eq('user_id', VIEW_OWNER).maybeSingle();
     bar.querySelector('b').textContent = (data && data.name) || '成員';

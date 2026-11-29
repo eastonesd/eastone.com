@@ -41,4 +41,47 @@
 .tm-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .tm-table { min-width: 640px; }
 .tm-table td:first-child b { white-space: nowrap; }
-.tm-pc-link { margin-left: auto; font-weight: 600; white-space: nowrap; }
+
+/* 東石招牌按鍵：深藍底金字 */
+.tm-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tm-btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 10px; font-weight: 700; font-size: .9rem; letter-spacing: .04em; text-decoration: none; white-space: nowrap;
+  background: var(--tc-bg-1b2a4a); color: var(--tc-fg-ffffff); border: 1px solid var(--tc-bd-b8892b); box-shadow: inset 0 -2px 0 var(--tc-bd-b8892b); transition: background .15s, transform .15s; }
+.tm-btn:hover { background: var(--tc-bg-121d33); transform: translateY(-1px); }
+.tm-btn[hidden] { display: none; }
+.tm-btn.ghost { background: var(--tc-bg-ffffff); color: var(--tc-fg-1b2a4a); box-shadow: none; }
+.tm-btn.ghost:hover { background: var(--tc-bg-fff8e6); }
+.tm-name { text-decoration: none; }
+.tm-name b { border-bottom: 1px dashed var(--tc-bd-b8892b); }
+.tm-name:hover b { color: var(--tc-fg-b8892b); }
+
+/* 客戶資料卡（唯讀） */
+.tm-card-box { max-width: 760px; }
+.tm-card-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 2px solid var(--tc-bd-b8892b); }
+.tm-card-head b { font-size: 1.35rem; color: var(--tc-fg-121d33); font-family: "Noto Serif TC", serif; }
+.tm-card-head span { font-size: .8rem; color: var(--tc-fg-6b6656); }
+.detail-section-title em { font-style: normal; font-size: .76rem; font-weight: 400; color: var(--tc-fg-6b6656); margin-left: 8px; }
+.tm-none { color: #999; margin: 4px 0 10px; }
+.tm-pc { border: 1px solid var(--tc-bd-d8d0bc); border-radius: 10px; margin-bottom: 8px; background: var(--tc-bg-ffffff); }
+.tm-pc[open] { border-color: var(--tc-bd-b8892b); }
+.tm-pc summary { display: grid; grid-template-columns: auto auto 1fr auto auto; gap: 10px; align-items: center; padding: 10px 14px; cursor: pointer; list-style: none; font-size: .9rem; }
+.tm-pc summary::-webkit-details-marker { display: none; }
+.tm-pc summary b { color: var(--tc-fg-121d33); font-size: 1rem; letter-spacing: .03em; }
+.tm-pc summary span { color: var(--tc-fg-6b6656); font-size: .82rem; }
+.tm-pc summary .num { color: var(--tc-fg-121d33); font-weight: 600; }
+.tm-tag { font-style: normal; font-size: .72rem; padding: 1px 8px; border-radius: 99px; background: var(--tc-bg-fff1d6); color: var(--tc-fg-b8892b); }
+.tm-pc-body { padding: 4px 14px 14px; border-top: 1px dashed var(--tc-bd-d8d0bc); }
+.tm-pc-grid { margin-top: 10px; }
+.tm-pc-grid .detail-full { flex-basis: 100%; }
+.tm-mini { width: 100%; border-collapse: collapse; font-size: .84rem; margin: 8px 0; }
+.tm-mini th { text-align: left; font-weight: 500; font-size: .76rem; color: var(--tc-fg-6b6656); padding: 6px; border-bottom: 1px solid var(--tc-bd-d8d0bc); }
+.tm-mini td { padding: 6px; border-bottom: 1px solid var(--tc-bd-d8d0bc); }
+.tm-mini .num { text-align: right; white-space: nowrap; }
+.tm-sum td { font-weight: 700; border-bottom: none; }
+.tm-sum.ok td { color: #24723b; } .tm-sum.bad td { color: #b3412e; }
+.tm-open { display: inline-block; margin-top: 4px; font-size: .84rem; font-weight: 600; color: var(--tc-fg-b8892b); text-decoration: none; }
+.tm-card-act { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
+@media (max-width: 600px) {
+  .tm-pc summary { grid-template-columns: auto 1fr auto; }
+  .tm-pc summary > span:nth-of-type(1) { display: none; }
+  .tm-tools { width: 100%; } #tm-search { flex: 1; min-width: 0; }
+}

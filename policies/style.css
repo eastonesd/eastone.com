@@ -650,6 +650,7 @@ table.codes-table td.presets{ color:var(--tc-fg-6b6656); font-size:.84rem; }
 .ghdr-wrap, .cm-bar{ position:relative; z-index:2; }
 
 /* 主管唯讀檢視成員保單 */
-.member-bar { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #FFF6E0; border: 1px solid #E8C877; color: #6B4E00; font-size: .92rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.member-bar a { margin-left: auto; color: inherit; font-weight: 600; }
+.member-bar { margin: 0 0 14px; padding: 10px 16px; border-radius: 10px; background: var(--tc-bg-1b2a4a); border: 1px solid var(--tc-bd-b8892b); color: var(--tc-fg-ffffff); font-size: .92rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.member-bar b { color: var(--tc-fg-b8892b); }
+.member-bar a { margin-left: auto; color: var(--tc-fg-b8892b); font-weight: 700; text-decoration: none; }
 #navForm[hidden], #btnEditRecord[hidden], #btnImportBackup[hidden], .member-bar[hidden] { display: none !important; }

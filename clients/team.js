@@ -10,7 +10,7 @@
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const days = (iso) => Math.round((Date.parse(iso) - Date.parse(today)) / 864e5);
   const roc = (iso) => (iso ? `${+iso.slice(0, 4) - 1911}/${iso.slice(5, 7)}/${iso.slice(8, 10)}` : '');
-  let me = null, members = [], cur = null, rows = [];
+  let me = null, members = [], cur = null, rows = [], pcAll = null;
 
   async function init() {
     me = await requireLogin('../');
@@ -52,7 +52,9 @@
     history.replaceState(null, '', `?member=${uid}`);
     $('tm-body').hidden = false;
     $('tm-table').innerHTML = '<tbody><tr><td>讀取中…</td></tr></tbody>';
-    const [cRes, oRes] = await Promise.all([sb.rpc('team_clients', { p_owner: uid }), sb.rpc('team_overview', { p_owner: uid })]);
+    pcAll = null;
+    const [cRes, oRes, pRes] = await Promise.all([sb.rpc('team_clients', { p_owner: uid }), sb.rpc('team_overview', { p_owner: uid }), sb.rpc('team_policies', { p_owner: uid })]);
+    pcAll = pRes.error ? [] : (pRes.data || []).map((r) => ({ ...r.data, id: Number(r.id) }));
     if (cRes.error || oRes.error) { $('tm-table').innerHTML = `<tbody><tr><td>讀取失敗：${esc((cRes.error || oRes.error).message)}</td></tr></tbody>`; return; }
     const ov = oRes.data || { pc: [], consents: [] };
     const signed = new Set((ov.consents || []).map((k) => k.client_id));
@@ -75,15 +77,18 @@
     const list = rows.filter((r) => !kw || `${r.c.name}${r.c.id}`.toLowerCase().includes(kw));
     const unsigned = rows.filter((r) => !r.signed).length, dueN = rows.filter((r) => r.due).length;
     const checkDue = rows.filter((r) => !r.c.last_checkup || days(r.nextCheck) <= 30).length;
-    $('tm-stats').innerHTML = `<span><b>${rows.length}</b>位客戶</span><span><b>${dueN}</b>位 60 天內產險到期</span><span><b>${checkDue}</b>位該做健診</span><span><b>${unsigned}</b>位同意書未上傳</span><a class="tm-pc-link" href="../policies/index.html?owner=${cur.user_id}">🚗 查看產險保單明細</a>`;
+    $('tm-stats').innerHTML = `<span><b>${rows.length}</b>位客戶</span><span><b>${dueN}</b>位 60 天內產險到期</span><span><b>${checkDue}</b>位該做健診</span><span><b>${unsigned}</b>位同意書未上傳</span>`;
+    $('tm-pc-btn').href = `../policies/index.html?owner=${cur.user_id}`;
+    $('tm-pc-btn').hidden = false;
     $('tm-table').innerHTML = `<thead><tr><th>客戶</th><th class="c">年齡</th><th class="c">壽險</th><th class="c">產險</th><th>健診</th><th class="c">同意書</th><th></th></tr></thead><tbody>
       ${list.map((r) => `<tr>
-        <td><b>${esc(r.c.name || '（未填姓名）')}</b><small>${esc(r.c.id)}${r.due ? `<em class="warn">產險 ${roc(r.due)} 到期</em>` : ''}</small></td>
-        <td class="c">${r.age}</td><td class="c">${r.life || '—'}</td><td class="c">${r.pc ? `<a href="../policies/index.html?owner=${cur.user_id}">${r.pc}</a>` : '—'}</td>
+        <td><a href="#" class="tm-name" data-card="${esc(r.c.id)}"><b>${esc(r.c.name || '（未填姓名）')}</b></a><small>${esc(r.c.id)}${r.due ? `<em class="warn">產險 ${roc(r.due)} 到期</em>` : ''}</small></td>
+        <td class="c">${r.age}</td><td class="c">${r.life || '—'}</td><td class="c">${r.pc ? `<a href="#" data-card="${esc(r.c.id)}">${r.pc}</a>` : '—'}</td>
         <td>${r.c.last_checkup ? `${roc(r.c.last_checkup)}${days(r.nextCheck) <= 30 ? '<em class="warn">該做健診</em>' : ''}` : '<em class="warn">未登錄</em>'}</td>
         <td class="c"><span class="tm-lamp ${r.signed ? 'on' : 'off'}" title="${r.signed ? '已上傳' : '未上傳'}"></span></td>
         <td class="tm-act">${r.life ? `<a href="report.html?id=${encodeURIComponent(r.c.id)}&owner=${cur.user_id}">健診報告</a>` : ''}<a href="legacy.html?id=${encodeURIComponent(r.c.id)}&owner=${cur.user_id}">傳承規劃</a><a href="policy.html?id=${encodeURIComponent(r.c.id)}&owner=${cur.user_id}">保單建檔</a><a href="#" data-imp="${esc(r.c.id)}">📎 截圖建檔</a></td>
       </tr>`).join('') || '<tr><td colspan="7">沒有符合的客戶</td></tr>'}</tbody>`;
+    document.querySelectorAll('#tm-table [data-card]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openCard(a.dataset.card); }));
     // 主管代成員建檔：上傳保單截圖 → AI 判讀 → 寫進成員的客戶（留紀錄）
     document.querySelectorAll('#tm-table [data-imp]').forEach((a) => a.addEventListener('click', (e) => {
       e.preventDefault();
@@ -91,6 +96,66 @@
       ClientDocs.importPolicies({ clientId: a.dataset.imp, owner: uid, onDone: () => { if (cur && cur.user_id === uid) open(uid); } });
     }));
   }
+
+  // ---------- 客戶資料卡（唯讀，比照客戶總覽） ----------
+  const money = (n) => (Number(n) || 0).toLocaleString('zh-TW');
+  const cell = (k, v, cls = '') => `<div class="detail-cell ${cls}"><span>${k}</span><strong>${v === '' || v == null ? '—' : v}</strong></div>`;
+  const per = (a, b) => (a || b ? `${roc(a)}～${roc(b)}` : '');
+  const ym = (s) => (s ? `${+String(s).slice(0, 4) - 1911}/${String(s).slice(5, 7)}` : '');
+  function pcCard(p, cid) {
+    const items = p.voluntary_items || [];
+    const sum = items.reduce((t, x) => t + (Number(x.premium) || 0), 0);
+    const vp = Number(p.voluntary_premium) || 0;
+    const role = String(p.insured_id_number || '').toUpperCase() === cid ? '' : `<em class="tm-tag">要保人</em>`;
+    const head = p.category === 'personal'
+      ? `<b>${esc((p.personal_items || []).map((i) => i.item).join('、') || '個人險')}</b>`
+      : `<b>${esc(p.plate_number || '—')}</b><span>${esc(p.vehicle_type || '')}</span>`;
+    const car = p.category === 'personal' ? '' : `<div class="detail-row tm-pc-grid">
+        ${cell('廠牌型式', esc(p.brand_model || ''), 'detail-full')}
+        ${cell('發照日', roc(p.vehicle_license_date))}${cell('出廠年月', ym(p.vehicle_manufacture_date))}
+        ${cell('排氣量', p.displacement ? esc(p.displacement) + ' cc' : '')}${cell('乘載', p.seating_capacity ? esc(p.seating_capacity) + ' 人' : '')}
+        ${cell('引擎號碼', esc(p.engine_number || ''))}</div>`;
+    const comp = p.has_compulsory ? `<tr><td>強制險</td><td>${esc(p.compulsory_policy_no || '')}</td><td>${per(p.compulsory_start_date, p.compulsory_end_date)}</td><td class="num">${money(p.compulsory_premium)}</td></tr>` : '';
+    const vol = p.has_voluntary ? `<tr><td>任意險</td><td>${esc(p.voluntary_policy_no || '')}</td><td>${per(p.voluntary_start_date, p.voluntary_end_date)}</td><td class="num">${money(vp)}</td></tr>` : '';
+    return `<details class="tm-pc">
+      <summary>${head}${role}<span>${p.policy_end_date ? `到期 ${roc(p.policy_end_date)}` : ''}</span><span class="num">${p.total_premium ? money(p.total_premium) + ' 元' : ''}</span></summary>
+      <div class="tm-pc-body">
+        ${car}
+        ${comp || vol ? `<table class="tm-mini"><thead><tr><th>險別</th><th>保單號碼</th><th>保險期間</th><th class="num">保費</th></tr></thead><tbody>${comp}${vol}</tbody></table>` : ''}
+        ${items.length ? `<table class="tm-mini"><thead><tr><th>代號</th><th>任意險項目</th><th>保額</th><th class="num">保費</th></tr></thead><tbody>
+          ${items.map((x) => `<tr><td>${esc(x.id)}</td><td>${esc(x.item)}</td><td>${esc(x.amount || '')}</td><td class="num">${money(x.premium)}</td></tr>`).join('')}
+          <tr class="tm-sum ${sum === vp ? 'ok' : 'bad'}"><td colspan="3">${sum === vp ? '✓ 項目加總與任意險保費相符' : `⚠ 項目加總與任意險保費（${money(vp)}）不符`}</td><td class="num">${money(sum)}</td></tr>
+        </tbody></table>` : (p.has_voluntary ? '<p class="tm-none">任意險項目尚未建檔</p>' : '')}
+        <a class="tm-open" href="../policies/index.html?owner=${cur.user_id}#p=${p.id}">開啟完整保單 →</a>
+      </div></details>`;
+  }
+  function openCard(id) {
+    const r = rows.find((x) => x.c.id === id); if (!r) return;
+    const c = r.c, cid = String(c.id).toUpperCase();
+    const life = c.policies || [];
+    const pcs = (pcAll || []).filter((p) => [p.insured_id_number, p.applicant_id_number].some((x) => String(x || '').toUpperCase() === cid));
+    const email = c.email_local ? `${c.email_local}@${c.email_domain || ''}` : '';
+    const addr = [c.zip_code, c.city, c.district, c.address_detail].filter(Boolean).join(' ');
+    $('tm-card-body').innerHTML = `
+      <div class="tm-card-head"><b>${esc(c.name || '')}</b><span>${esc(cur.name)} 的客戶・唯讀</span></div>
+      <div class="detail-row">${cell('客戶ID', esc(c.id))}${cell('性別', esc(c.gender || ''))}${cell('生日', roc(c.birthday))}${cell('實際年齡', r.age)}${cell('保險年齡', c.insurance_age ?? '')}</div>
+      <div class="detail-row">${cell('電話', esc(c.phone || ''))}${cell('信箱', esc(email))}</div>
+      <div class="detail-row"><div class="detail-cell detail-full"><span>地址</span><strong>${esc(addr || '—')}</strong>${(c.other_addresses || []).map((a) => `<strong class="dt-addr-more">其他：${esc(a)}</strong>`).join('')}</div></div>
+      <div class="detail-row">${cell('上次健診日', c.last_checkup ? roc(c.last_checkup) : '尚未登錄')}<div class="detail-cell"><span>個資同意書</span><strong><span class="tm-lamp ${r.signed ? 'on' : 'off'}"></span> ${r.signed ? '已上傳' : '未上傳'}</strong></div></div>
+      <div class="detail-section-title"><span>人壽保單${life.length ? `（${life.length}）` : ''}</span></div>
+      ${life.length ? `<table class="tm-mini"><thead><tr><th>保單號碼</th><th>主約</th><th>狀態</th><th class="num">每期保費</th></tr></thead><tbody>${life.map((p) => `<tr><td>${esc(p.policy_no || '')}</td><td>${esc([p.main_code, p.main_name].filter(Boolean).join(' '))}</td><td>${esc((p.life && p.life.status) || '')}</td><td class="num">${p.total_premium ? money(p.total_premium) : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="tm-none">尚無人壽保單</p>'}
+      <div class="detail-section-title"><span>產險保單${pcs.length ? `（${pcs.length}）` : ''}</span>${pcs.length ? '<em>點一張展開車籍與任意險明細</em>' : ''}</div>
+      ${pcs.length ? pcs.map((p) => pcCard(p, cid)).join('') : '<p class="tm-none">尚無產險保單</p>'}
+      <div class="tm-card-act">
+        ${r.life ? `<a class="tm-btn ghost" href="report.html?id=${encodeURIComponent(c.id)}&owner=${cur.user_id}">健診報告</a>` : ''}
+        <a class="tm-btn ghost" href="legacy.html?id=${encodeURIComponent(c.id)}&owner=${cur.user_id}">傳承規劃</a>
+        <a class="tm-btn" href="policy.html?id=${encodeURIComponent(c.id)}&owner=${cur.user_id}">人壽保單建檔</a>
+      </div>`;
+    $('tm-card').hidden = false;
+  }
+  $('tm-card-x').addEventListener('click', () => { $('tm-card').hidden = true; });
+  $('tm-card').addEventListener('click', (e) => { if (e.target.id === 'tm-card') $('tm-card').hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('tm-card').hidden = true; });
 
   async function loadLog(uid) {
     const { data } = await sb.from('team_access_log').select('client_id, action, at').eq('member', uid).order('at', { ascending: false }).limit(30);
