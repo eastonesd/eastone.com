@@ -541,6 +541,7 @@ function bindFormSubmit() {
       city: document.getElementById("f-city").value,
       district: document.getElementById("f-district").value,
       address_detail: document.getElementById("f-address-detail").value.trim(),
+      other_addresses: document.getElementById("f-other-addr").value.split("\n").map((a) => a.trim()).filter(Boolean),
       policies: editingClientId ? editingPolicies : [], // 保單改在資料卡新增，這裡原樣保留
     };
 
@@ -642,6 +643,7 @@ async function startEditClient(clientId) {
   document.getElementById("f-city").value = c.city || "";
   fillDistrictOptions(c.city || "", c.district || "");
   document.getElementById("f-address-detail").value = c.address_detail || "";
+  document.getElementById("f-other-addr").value = (c.other_addresses || []).join("\n");
 
   // 保單列表
   document.getElementById("policy-tbody").innerHTML = "";
@@ -884,7 +886,7 @@ async function openDetail(clientId) {
     </div>
     <div class="detail-row">
       <div class="detail-cell detail-full dt-addr">
-        <div><span>地址</span><strong>${escHtml(fullAddress || "—")}</strong></div>
+        <div><span>地址</span><strong>${escHtml(fullAddress || "—")}</strong>${(c.other_addresses || []).map((a) => `<strong class="dt-addr-more">其他：${escHtml(a)}</strong>`).join("")}</div>
         <button type="button" class="btn-secondary dt-edit" id="btn-edit-client">編輯資料</button>
       </div>
     </div>

@@ -203,6 +203,8 @@ function buildClientRecord(payload) {
     city: payload.city || '',
     district: payload.district || '',
     address_detail: payload.address_detail || '',
+    // 其他地址（字串陣列）；沒帶這個欄位就沿用原資料
+    ...(Array.isArray(payload.other_addresses) ? { other_addresses: payload.other_addresses.map((a) => String(a).trim()).filter(Boolean) } : {}),
     // 保單：保留詳細資料（life 等欄位），只更新精靈裡看得到的摘要欄位
     policies: (payload.policies || []).map((p) => ({
       ...p,

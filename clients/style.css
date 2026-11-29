@@ -107,6 +107,9 @@ label {
   color:var(--tc-fg-6b6656);
   font-weight: 600;
 }
+textarea { width: 100%; padding: 10px 12px; font-size: 1rem; border:1px solid var(--tc-bd-d8d0bc); border-radius:8px; background:var(--tc-bg-ffffff); color:var(--tc-fg-2a2a26); font-family: inherit; resize: vertical; }
+textarea:focus { outline:none; border-color:var(--tc-bd-1b2a4a); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dt-addr-more { display:block; margin-top:4px; font-weight:400; font-size:.9rem; color:var(--tc-fg-6b6656); }
 input, select {
   height: 50px;
   width: 100%;
