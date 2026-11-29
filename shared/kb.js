@@ -113,6 +113,13 @@ function kbEndAge(text, issueAge) {
   m = /(\d+)\s*年/.exec(t); if (m) return issueAge + Number(m[1]);
   return null;
 }
+// 「繳費年期+N年」（例：SDH 保障＝繳費年期加 15 年）→ 依實際繳費年期換成「M年」
+function kbResolveCover(text, term) {
+  const m = /繳費年期\s*\+\s*(\d+)\s*年/.exec(String(text || ''));
+  if (!m) return text;
+  const t = /(\d+)\s*年/.exec(String(term || ''));
+  return t ? `${Number(t[1]) + Number(m[1])}年` : '';
+}
 function kbPayYears(text, issueAge) {
   const end = kbEndAge(text, issueAge);
   return end == null ? null : Math.max(0, end - issueAge);
@@ -279,7 +286,7 @@ function kbCompute({ allClients, insured, asOf, fx }) {
     const issueAge = kbInsuranceAge(insured.birthday, ct.effective);
     const py = kbPolicyYear(ct.effective, asOf);
     const age = issueAge == null ? null : issueAge + Math.max(0, py - 1);
-    const coverageText = ct.coverage || (product && product.coverage_to) || '';
+    const coverageText = kbResolveCover(ct.coverage || (product && product.coverage_to) || '', ct.term);
     const coverEnd = issueAge == null ? null : kbEndAge(coverageText === '繳費期滿' ? ct.term : coverageText, issueAge);
     const payYears = issueAge == null ? null : kbPayYears(ct.term, issueAge);
     const inactive = ['停效', '失效', '解約'].includes(ct.status);

@@ -346,6 +346,9 @@ function bindForm() {
     payerFollows = $("pf-payer").value === $("pf-applicant").value; });
   $("pf-occ").addEventListener("change", () => { $("pf-r-occ").value = $("pf-occ").value; });
   $("pf-effective").addEventListener("change", () => { $("pf-r-effective").value = $("pf-effective").value; });
+  const recalcCover = () => { const pr = kbProductOf($("pf-main-code").value); if (pr && /繳費年期/.test(pr.coverage_to || "")) $("pf-main-cover").value = coverFromKb(pr.coverage_to); };
+  $("pf-main-term").addEventListener("change", recalcCover);
+  $("pf-effective").addEventListener("change", recalcCover);
 
   // 主約代號 ↔ 名稱
   $("pf-main-family").addEventListener("input", (e) => {
@@ -423,12 +426,28 @@ function applyKbMain(fill) {
   $("pf-main-name").value = product.name;
   if (product.category && !codeCats[product.code]) $("pf-cat1").value = product.category;
   if (COMPANIES.includes(product.company)) $("pf-company").value = product.company;
-  if (product.coverage_to) $("pf-main-cover").value = product.coverage_to;
+  if (product.coverage_to) $("pf-main-cover").value = coverFromKb(product.coverage_to);
   if (product.currency && [...$("pf-currency").options].some((o) => o.value === product.currency)) $("pf-currency").value = product.currency;
   if (product.unit === "百元") $("pf-main-sa-unit").value = "元"; // 每百元日額：直接填日額
   else if (SA_UNITS.includes(product.unit)) $("pf-main-sa-unit").value = product.unit;
   if (product.pay_terms && product.pay_terms.length === 1) $("pf-main-term").value = product.pay_terms[0];
+  if (/繳費年期/.test(product.coverage_to || "")) $("pf-main-cover").value = coverFromKb(product.coverage_to);
   syncDividend();
+}
+// 知識庫寫「繳費年期+N年」時：依繳費年期與生效日換算成保障期滿當天的實際年齡（缺資料就先空著）
+function coverFromKb(text) {
+  const m = /繳費年期\s*\+\s*(\d+)\s*年/.exec(text || "");
+  if (!m) return text;
+  const t = /(\d+)\s*年/.exec($("pf-main-term").value || "");
+  if (!t) return "";
+  const years = Number(t[1]) + Number(m[1]);
+  const eff = $("pf-effective").value, bd = client.birthday;
+  if (!eff || !bd) return `${years}年`;
+  const e = new Date(eff), b = new Date(bd);
+  const end = new Date(e.getFullYear() + years, e.getMonth(), e.getDate());
+  let age = end.getFullYear() - b.getFullYear();
+  if (end.getMonth() < b.getMonth() || (end.getMonth() === b.getMonth() && end.getDate() < b.getDate())) age--;
+  return `${age}歲`;
 }
 function personRecord(id) {
   return allClients.find((x) => x.id === id) || (id === client.id ? client : null);
