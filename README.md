@@ -133,6 +133,7 @@
 | 名稱 | 用途 |
 |---|---|
 | `expiry-reminders` | 每日日報＋保單到期提醒 |
+| `renewal-notice` | 手動續保通告：指定業務員＋月份，把到期保單依月份發到 Discord（排版同到期提醒；帶 x-cron-token，不寫 reminder_log） |
 | `line-webhook` | LINE 官方帳號收訊（綁定等） |
 | `setup-richmenu` | 上傳／設定 LINE 圖文選單 |
 | `trigger-snapshot` | 主動觸發截圖 workflow |
