@@ -431,6 +431,8 @@ table.records tbody tr:hover{ background:var(--tc-bg-ede8dc); }
 
 
 /* ---------- 保單類別：兩張卡置中 ---------- */
+.option-grid.vtype-grid{ grid-template-columns:repeat(auto-fill, minmax(104px,1fr)); gap:8px; }
+.option-grid.vtype-grid .option-card{ padding:10px 6px; font-size:14px; }
 .option-grid.cat-grid{ display:flex; justify-content:center; flex-wrap:wrap; gap:14px; }
 .option-grid.cat-grid .option-card{ flex:0 1 220px; padding:22px 12px; font-size:16px; }
 

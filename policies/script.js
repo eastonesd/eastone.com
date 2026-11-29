@@ -38,7 +38,11 @@ const CATEGORIES = [
   { id: 'personal', label: '個人保險', enabled: true },
 ];
 
-const VEHICLE_TYPES = ['汽車', '普重', '大重'];
+const VEHICLE_TYPES = ['00 小輕', '01 普輕', '02 普重', '32 大重', '35 微電二輪', '03 自小客', '04 自小貨', '05 自大客', '06 自大貨',
+  '07 營小客', '08 營小貨', '09 營大客', '10 營大貨', '14 租小客', '15 個人計程車', '19 公司自小貨', '20 公司自大貨', '22 客貨兩用'];
+// 舊資料只有「汽車／普重／大重」三種，讀取時換成新的車種代號
+const LEGACY_VTYPE = { '汽車': '03 自小客', '普重': '02 普重', '大重': '32 大重' };
+const normVType = (v) => LEGACY_VTYPE[v] || v || '';
 
 // ------------------------------------------------------------
 // 任意險：每個代號的名稱與常用保額
@@ -361,7 +365,7 @@ function stepPlate() {
         </div>
         <div class="field">
           <label>車種</label>
-          <div class="option-grid" id="f_vtype">
+          <div class="option-grid vtype-grid" id="f_vtype">
             ${VEHICLE_TYPES.map(v => `<div class="option-card ${state.vehicleType === v ? 'selected' : ''}" data-v="${v}">${v}</div>`).join('')}
           </div>
         </div>`;
@@ -1495,7 +1499,7 @@ function loadStateFromRecord(r) {
 
   Object.assign(state, common, {
     plate: r.plate_number || '',
-    vehicleType: r.vehicle_type || '',
+    vehicleType: normVType(r.vehicle_type),
     hasCompulsory: !!r.has_compulsory,
     compulsoryPolicyNo: r.compulsory_policy_no || '',
     hasVoluntary: !!r.has_voluntary,
@@ -1569,7 +1573,7 @@ function renderRecordDetail(r) {
     topBlock = `
       <div class="grp-title">車輛與險種</div>
       <div class="row"><span class="k">車牌號碼</span><span class="v">${r.plate_number}</span></div>
-      <div class="row"><span class="k">車種</span><span class="v">${r.vehicle_type}</span></div>
+      <div class="row"><span class="k">車種</span><span class="v">${normVType(r.vehicle_type)}</span></div>
       ${r.has_compulsory ? `<div class="row"><span class="k">強制險保單號碼</span><span class="v">${r.compulsory_policy_no || ''}</span></div>` : ''}
       ${r.has_voluntary ? `<div class="row"><span class="k">任意險保單號碼</span><span class="v">${r.voluntary_policy_no || ''}</span></div>` : ''}
       ${voluntaryLines ? `<div class="grp-title">投保內容</div>${voluntaryLines}` : ''}
