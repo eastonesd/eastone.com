@@ -67,9 +67,12 @@ function renderList() {
   $("kb-list").querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => openProduct(Number(tr.dataset.id))));
 }
 
-const benefitValue = (b, item) => {
+const benefitValue = (b, item, prod) => {
   const unit = item ? item.unit_label : "";
   if (item && item.pay_type === "flag") return "有";
+  // 計劃別給付（basis plan）：金額存在 product.plans[項目]，依計劃 1、2、3… 列出
+  const pa = b.basis === "plan" && prod && prod.plans && prod.plans[b.item_code];
+  if (pa) return pa.map((x, i) => `計劃${i + 1}：${Number(x).toLocaleString()}`).join("<br>") + ` ${esc(unit)}`;
   if (b.basis === "paid_premium") return `${b.min_label ? "至少 " : ""}已繳保費總和${Number(b.amount) !== 1 ? " × " + b.amount : ""}`;
   const v = Number(b.amount).toLocaleString();
   return `${b.min_label ? "至少 " : ""}${b.amount_low != null ? Number(b.amount_low).toLocaleString() + "～" : ""}${v} ${esc(unit)}`;
@@ -109,7 +112,7 @@ async function openProduct(id) {
     <div class="kb-scroll"><table class="kb-table">
       <thead><tr><th>給付項目</th><th>每單位</th><th>適用</th><th>條件／限制</th><th>條款</th></tr></thead>
       <tbody>${p.benefits.map((b) => { const it = KB.item(b.item_code); return `<tr>
-        <td><b>${esc(it ? it.name : b.item_code)}</b></td><td class="num">${benefitValue(b, it)}</td><td>${rangeText(b)}</td>
+        <td><b>${esc(it ? it.name : b.item_code)}</b></td><td class="num">${benefitValue(b, it, p)}</td><td>${rangeText(b)}</td>
         <td>${esc(b.cond)}${b.max_times ? `<div class="kb-sub">${esc(b.max_times)}</div>` : ""}</td><td>${esc(b.clause)}</td></tr>`; }).join("")
         || `<tr><td colspan="5" class="kb-empty">尚未建立給付內容</td></tr>`}</tbody></table></div>
 
