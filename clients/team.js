@@ -59,7 +59,7 @@
     const pcBy = new Map();
     (ov.pc || []).forEach((p) => { if (!p.insured) return; pcBy.set(p.insured, [...(pcBy.get(p.insured) || []), p]); });
     rows = (cRes.data || []).filter(Boolean).map((c) => {
-      const life = (c.policies || []).filter((p) => !p.life || !['解約', '失效', '終止'].includes(p.life.status)).length;
+      const life = (c.policies || []).filter((p) => !p.life || !['解約', '停效', '失效', '終止'].includes(p.life.status)).length;
       const pcs = pcBy.get(String(c.id).toUpperCase()) || [];
       const due = pcs.map((p) => p.end).filter((d) => d && days(d) >= 0 && days(d) <= 60).sort()[0] || '';
       const b = c.birthday; const age = b ? (() => { const [y, m, d] = b.split('-').map(Number), [ty, tm, td] = today.split('-').map(Number); return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0); })() : '';

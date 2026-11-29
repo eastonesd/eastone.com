@@ -282,7 +282,7 @@ function kbCompute({ allClients, insured, asOf, fx }) {
     const coverageText = ct.coverage || (product && product.coverage_to) || '';
     const coverEnd = issueAge == null ? null : kbEndAge(coverageText === '繳費期滿' ? ct.term : coverageText, issueAge);
     const payYears = issueAge == null ? null : kbPayYears(ct.term, issueAge);
-    const inactive = ['失效', '解約'].includes(ct.status);
+    const inactive = ['停效', '失效', '解約'].includes(ct.status);
     const started = py >= 1;
     const covered = started && !inactive && (coverEnd == null || age == null || age < coverEnd);
     // 一年期附約（繳費年期「1年」、保障到某歲）是逐年續保、每年都要繳，不能當成繳 1 年就繳清
@@ -337,7 +337,7 @@ function kbCompute({ allClients, insured, asOf, fx }) {
   const events = [];
   const pushEvent = (date, age, text, ct, kind) => { if (date && date > asOf) events.push({ date, age, text, ct, kind }); };
   contracts.forEach((ct) => {
-    if (ct.pending || ct.issueAge == null || ['失效', '解約'].includes(ct.status)) return;
+    if (ct.pending || ct.issueAge == null || ['停效', '失效', '解約'].includes(ct.status)) return;
     const eff = kbParseDate(ct.effective);
     const label = `${ct.code || ''} ${ct.name || ''}`.trim();
     if (ct.payYears != null && ct.payYears > 0 && ct.payYears < 900) pushEvent(kbIso(kbAddYears(eff, ct.payYears)), ct.issueAge + ct.payYears, `${label} 繳費期滿`, ct, 'pay');

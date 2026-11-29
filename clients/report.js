@@ -427,7 +427,7 @@ function render() {
     <p class="rp-note">不同保單對「癌症」「重大疾病」的認定條件不一定相同；實支實付的多張限額不代表單次事故必然可領取總和。每日、每次、每年度的單位請留意。</p>`);
 
   // 保障年齡時間軸（依保險公司分組）
-  const live = ok.filter((c) => c.issueAge != null && !["失效", "解約"].includes(c.status));
+  const live = ok.filter((c) => c.issueAge != null && !["停效", "失效", "解約"].includes(c.status));
   const startAge = age ?? 0;
   const endAge = Math.min(110, Math.max(startAge + 10, ...live.map((c) => (c.coverEnd != null && c.coverEnd < 900 ? c.coverEnd : 110))));
   const X = (a) => Math.max(0, Math.min(100, ((a - startAge) / Math.max(1, endAge - startAge)) * 100));
