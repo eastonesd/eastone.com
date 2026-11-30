@@ -217,6 +217,7 @@ const FINMIND = 'https://api.finmindtrade.com/api/v4/data';
 let fundIndex = null;
 let lastQuoteAt = null;
 let quoteTimer = null;
+let quoteAfterSave = false; // 新增／修改股票或基金後，存檔完立刻向東石診股取一次報價
 async function loadFundIndex() {
   if (fundIndex) return fundIndex;
   const res = await fetch(STOCK_SITE + 'data/funds/index.json', { cache: 'no-cache' });
@@ -623,7 +624,7 @@ document.addEventListener('submit', async (e) => {
   if (e.target.id !== 'fin-form' || !onSubmit) return;
   e.preventDefault();
   const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
-  try { await onSubmit(); closeModal(); await reload(); toast('已儲存'); }
+  try { await onSubmit(); closeModal(); await reload(); toast('已儲存'); if (quoteAfterSave) { quoteAfterSave = false; refreshQuotes(false); } }
   catch (err) { alert('儲存失敗：' + (err.message || err)); }
   finally { btn.disabled = false; }
 });
@@ -706,6 +707,7 @@ function assetForm(a, preset) {
       while (p) { if (seen.has(p.id)) throw new Error('上層部位不能形成循環'); seen.add(p.id); p = data.assets.find((x) => x.id === p.parent_id); }
     }
     await save('fin_assets', row, a && a.id);
+    if ((row.category === 'stock' && ['TWSE', 'TPEX', 'US'].includes(row.market) && row.identifier) || (row.category === 'fund' && row.identifier)) quoteAfterSave = true;
   }, '', a ? async () => {
     if (!confirm('封存這項資產？（保留歷史估值與報表；要永久刪除請在封存後再刪）')) throw new Error('已取消');
     if (a.status === 'archived') { if (!confirm('這項已封存，確定永久刪除與它的估值紀錄？')) throw new Error('已取消'); await remove('fin_assets', a.id); }
@@ -773,6 +775,8 @@ function valueForm(a, v) {
   ], v || { value_basis: policy ? 'gross' : 'manual' }, async (row) => {
     validNumbers(row, ['quantity', 'price', 'value', 'loan_deducted']);
     if (row.value === null && row.quantity !== null && row.price !== null) row.value = String(C.toNum(C.mul(C.D(row.quantity), C.D(row.price))));
+    const autoQuote = (a.category === 'stock' && ['TWSE', 'TPEX', 'US'].includes(a.market) && a.identifier) || (a.category === 'fund' && /^[TFI]-/.test(a.identifier || ''));
+    if (row.value === null && autoQuote && !v) throw new Error('這筆是可自動報價的股票／基金，不用手動新增空白估值：請按上方「更新行情」，系統會向東石診股取得最新價格');
     if (row.value !== null && C.D(row.value) < 0n) throw new Error('現值不能是負數');
     if (row.as_of > todayIso()) throw new Error('價值日期不能是未來日期');
     await save('fin_asset_values', { ...row, asset_id: a.id, is_manual: true }, v && v.id);
