@@ -136,7 +136,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('fin-fx-btn').addEventListener('click', refreshFx);
   $('fin-fx-manual').addEventListener('click', manualFxForm);
   $('fin-quote-btn').addEventListener('click', () => refreshQuotes(false));
-  $('fin-snap-btn').addEventListener('click', saveSnapshot);
+  $('fin-snap-btn').addEventListener('click', () => saveSnapshot());
   $('fin-modal-close').addEventListener('click', closeModal);
   $('fin-modal').addEventListener('click', (e) => { if (e.target.id === 'fin-modal') closeModal(); });
   const want = new URLSearchParams(location.search).get('id');
@@ -505,7 +505,7 @@ function renderLinks() {
 // 報表紀錄
 function renderSnaps() {
   $('sec-snaps').innerHTML = `
-    <div class="fin-head"><h2>報表紀錄</h2><button type="button" class="btn-primary fin-sm" id="fsn-add">存成報表</button></div>
+    <div class="fin-head"><h2>報表紀錄</h2><span><button type="button" class="btn-secondary fin-sm" id="fsn-add">存成報表</button> <button type="button" class="btn-primary fin-sm" id="fsn-push">更新給客戶</button></span></div>
     <p class="fin-note">報表是存檔當下的凍結版本：之後更新行情、匯率或修改資料，舊報表的數字都不會變。要反映新資料請另存新版本。</p>
     ${data.snapshots.length ? `<div class="fin-list">${data.snapshots.map((s) => `
       <div class="fin-item static"><div class="fin-item-main"><b>${esc(s.title || '資產負債報表')}</b>
@@ -515,7 +515,8 @@ function renderSnaps() {
         <div class="fin-item-val"><a class="btn-secondary fin-sm" href="finance-report.html?snap=${s.id}" target="_blank" rel="noopener">開啟報表</a>
           <button type="button" class="btn-secondary fin-sm" data-snapshare="${s.id}">${s.shared_at ? '取消分享' : '分享給客戶'}</button>
           <button type="button" class="icon-btn" data-snapdel="${s.id}">刪除</button></div></div>`).join('')}</div>` : '<p class="fin-empty-row">尚未存過報表。</p>'}`;
-  $('fsn-add').addEventListener('click', saveSnapshot);
+  $('fsn-add').addEventListener('click', () => saveSnapshot());
+  $('fsn-push').addEventListener('click', pushToClient);
   document.querySelectorAll('[data-snapshare]').forEach((b) => b.addEventListener('click', async () => {
     const s = data.snapshots.find((x) => x.id === b.dataset.snapshare);
     const on = !s.shared_at;
@@ -533,21 +534,37 @@ function renderSnaps() {
 async function agentInfo() {
   try { const { data: t } = await sb.from('team_members').select('name, life_license').eq('user_id', APP_UID).maybeSingle(); return t ? { name: t.name, license: t.life_license || '' } : null; } catch { return null; }
 }
-async function saveSnapshot() {
+// 一鍵更新給客戶：用目前資料存一份新報表、分享出去，並把舊的分享收回（客戶端只看到最新一份）
+async function pushToClient() {
   if (!data) { toast('請先選擇客戶'); return; }
-  const title = prompt('報表名稱', `${client.name} 資產負債報表 ${$('fin-asof').value}`);
+  const asOf = $('fin-asof').value || todayIso();
+  const old = data.snapshots.filter((s) => s.shared_at);
+  if (!confirm(`用目前的資料（基準日 ${asOf}）產生新的資產負債報表，分享到${client.name}的「我的保單」？${old.length ? `\n舊的 ${old.length} 份分享會自動收回（報表本身保留在報表紀錄）。` : ''}`)) return;
+  const id = await saveSnapshot(`${client.name} 資產負債報表 ${asOf}`, true);
+  if (!id) return;
+  const now = new Date().toISOString();
+  const { error } = await sb.from('fin_snapshots').update({ shared_at: now }).eq('id', id);
+  if (error) { toast('分享失敗：' + error.message); return; }
+  if (old.length) await sb.from('fin_snapshots').update({ shared_at: null }).in('id', old.map((s) => s.id));
+  await reload(); section = 'snaps'; render();
+  toast('已更新給客戶');
+}
+async function saveSnapshot(presetTitle, quiet) {
+  if (!data) { toast('請先選擇客戶'); return; }
+  const title = typeof presetTitle === 'string' ? presetTitle : prompt('報表名稱', `${client.name} 資產負債報表 ${$('fin-asof').value}`);
   if (title === null) return;
   const input = inputFor($('fin-asof').value || todayIso(), $('fin-from').value, $('fin-to').value);
   const res = C.compute(input);
   const summary = { net: fmt(res.bs.net), assets: fmt(res.bs.assetsTotal), liabilities: fmt(res.bs.liabTotal), complete: res.bs.complete };
   const { snapshots, ...raw } = input;
-  const { error } = await sb.from('fin_snapshots').insert({
+  const { data: ins, error } = await sb.from('fin_snapshots').insert({
     client_id: client.id, as_of: input.asOf, period_from: res.period.from, period_to: res.period.to, title,
     rules_version: C.RULES_VERSION,
     payload: C.serialize({ ...raw, client: { id: client.id, name: client.name }, agent: await agentInfo(), generatedAt: new Date().toISOString() }),
     result: { ...C.serialize(res), summary },
-  });
+  }).select('id').single();
   if (error) { toast('存檔失敗：' + error.message); return; }
+  if (quiet) return ins.id;
   await reload();
   section = 'snaps'; render();
   toast('已存成報表，可在「報表紀錄」開啟列印');
