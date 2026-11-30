@@ -72,7 +72,7 @@ const benefitValue = (b, item, prod) => {
   if (item && item.pay_type === "flag") return "有";
   // 計劃別給付（basis plan）：金額存在 product.plans[項目]，依計劃 1、2、3… 列出
   const pa = b.basis === "plan" && prod && prod.plans && prod.plans[b.item_code];
-  if (pa) return pa.map((x, i) => `計劃${i + 1}：${Number(x).toLocaleString()}`).join("<br>") + ` ${esc(unit)}`;
+  if (pa) return (Array.isArray(pa) ? pa.map((x, i) => `計劃${i + 1}：${Number(x).toLocaleString()}`) : Object.entries(pa).map(([k, x]) => `計劃${esc(k)}：${Number(x).toLocaleString()}`)).join("<br>") + ` ${esc(unit)}`;
   if (b.basis === "paid_premium") return `${b.min_label ? "至少 " : ""}已繳保費總和${Number(b.amount) !== 1 ? " × " + b.amount : ""}`;
   const v = Number(b.amount).toLocaleString();
   return `${b.min_label ? "至少 " : ""}${b.amount_low != null ? Number(b.amount_low).toLocaleString() + "～" : ""}${v} ${esc(unit)}`;

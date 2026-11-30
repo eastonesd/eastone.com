@@ -329,8 +329,10 @@ function kbCompute({ allClients, insured, asOf, fx }) {
       const v = values[b.item_code] || (values[b.item_code] = { item, total: 0, low: 0, hasLow: false, min: false, unconverted: false, rows: [] });
       // 原幣金額：每單位 × 單位數，或「已繳保費總和 × amount」
       // basis 'plan'：計劃別給付不成比例（例 HSV 手術限額 4萬／6萬／8萬），金額依計劃數查 product.plans[項目]
+      // plans[項目] 可以是陣列（計劃 1、2、3…）或物件（以保額欄位填的計劃數字為鍵，例 FX8 {"5":…, "10":…}）
       const planArr = b.basis === 'plan' && ct.product && ct.product.plans && ct.product.plans[b.item_code];
-      const orig = planArr ? Number(planArr[Math.max(1, Math.min(planArr.length, Math.round(ct.units))) - 1] || 0)
+      if (b.basis === 'plan' && planArr && !Array.isArray(planArr) && planArr[String(Number(ct.units))] == null) return; // 查不到這個計劃別就不計，避免亂加
+      const orig = planArr ? (Array.isArray(planArr) ? Number(planArr[Math.max(1, Math.min(planArr.length, Math.round(ct.units))) - 1] || 0) : Number(planArr[String(Number(ct.units))]))
         : b.basis === 'paid_premium' ? Number(b.amount) * ct.annualStd * ct.paidYears : Number(b.amount) * ct.units;
       const origLow = b.amount_low != null ? Number(b.amount_low) * ct.units : null;
       const rate = ct.fxRate ?? 1;
@@ -358,7 +360,7 @@ function kbCompute({ allClients, insured, asOf, fx }) {
     ct.product.benefits.forEach((b) => {
       const item = KB.item(b.item_code);
       if (!item) return;
-      if (b.basis === 'paid_premium') return; // 依已繳保費計算的不列節點
+      if (b.basis === 'paid_premium' || b.basis === 'plan') return; // 依已繳保費／計劃別計算的不列節點
       const value = Math.round(Number(b.amount) * ct.units * (ct.fxRate ?? 1));
       if (b.from_year != null && b.from_year > 1) {
         pushEvent(kbIso(kbAddYears(eff, b.from_year - 1)), ct.issueAge + b.from_year - 1, `${item.name} 變為 ${value.toLocaleString()} ${item.unit_label}（第 ${b.from_year} 保單年度起）`, ct, 'change');
