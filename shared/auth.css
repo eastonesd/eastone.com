@@ -223,3 +223,8 @@ a.acct-item { text-decoration: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mfa-go { background: #B8892B; color: #121D33; } :root:not([data-theme="light"]) .mfa-out { color: #C9D2E6; } }
 :root[data-theme="dark"] .mfa-go { background: #B8892B; color: #121D33; }
 :root[data-theme="dark"] .mfa-out { color: #C9D2E6; }
+
+/* 連結做成的按鈕（例如登入頁的「回首頁」） */
+a.auth-btn { display: inline-block; text-align: center; text-decoration: none; box-sizing: border-box; }
+.auth-btn-home { margin-top: 10px; background: transparent; color: var(--tc-fg-1b2a4a); border: 1px solid var(--tc-bd-b8892b); }
+.auth-btn-home:hover { background: var(--tc-bg-fff8e6); color: var(--tc-fg-1b2a4a); }

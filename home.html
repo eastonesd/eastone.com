@@ -43,6 +43,7 @@
   .hd nav { display: flex; gap: 4px; }
   .hd nav a { color: #DDE3F0; text-decoration: none; font-size: .92rem; padding: 8px 12px; border-radius: 8px; }
   .hd nav a:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+  .hd nav .nav-login { display: none; } /* 桌機右上已有登入鈕；手機選單才顯示在第一項 */
   .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 11px 22px; font: 700 .95rem "Noto Sans TC"; text-decoration: none; cursor: pointer; border: 0; }
   .btn-gold { background: linear-gradient(135deg, #D9B35C, #B8892B); color: #1a1408; box-shadow: 0 6px 18px rgba(184, 137, 43, .35); }
   .btn-ghost { border: 1px solid rgba(228, 199, 126, .6); color: var(--gold2); background: transparent; }
@@ -180,6 +181,7 @@
     .steps { grid-template-columns: 1fr 1fr; } .tools { grid-template-columns: 1fr; }
     .hd nav { display: none; } .hd nav.open { display: flex; flex-direction: column; position: absolute; top: 72px; left: 0; right: 0; background: rgba(14, 23, 48, .97); padding: 10px 24px 18px; }
     .menu { display: block; }
+    .hd nav.open .nav-login { display: block; order: -1; color: var(--gold2); font-weight: 700; border: 1px solid rgba(228, 199, 126, .6); text-align: center; margin-bottom: 8px; }
   }
   @media (max-width: 560px) { .live-f > span { display: none; } .live-f { justify-content: flex-end; } .wrap { padding: 0 16px; } .quotes { grid-template-columns: 1fr 1fr; } .steps { grid-template-columns: 1fr; } form.mail .two { grid-template-columns: 1fr; } .hd .btn-sm { display: none; } section.blk { padding: 72px 0; } }
 </style>
@@ -190,6 +192,7 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="icons/logo.png?v=3" alt=""><span><b>東石家族辦公室</b><small>EASTONE FAMILY OFFICE</small></span></a>
     <nav id="nav">
+      <a class="nav-login" href="login.html">人員登入</a>
       <a href="#services">服務</a>
       <a href="#family">家族視角</a>
       <a href="#how">如何開始</a>

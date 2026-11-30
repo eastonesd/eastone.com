@@ -10,7 +10,7 @@
 <link rel="icon" href="../favicon.ico?v=3" sizes="any">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=3">
 <link rel="stylesheet" href="../shared/site-header.css?v=20261127-1">
-<link rel="stylesheet" href="../shared/auth.css?v=20261128-1">
+<link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
 <link rel="stylesheet" href="my.css?v=20261123-3">
 </head>
 <body class="auth-page">
@@ -34,6 +34,7 @@
     <label>密碼<input type="password" id="li-pass" autocomplete="current-password" required></label>
     <div class="auth-msg" id="li-msg"></div>
     <button type="submit" class="auth-btn auth-btn-block">登入</button>
+    <a class="auth-btn auth-btn-block auth-btn-home" href="../home.html">回首頁</a>
     <p class="auth-note">第一次使用？<a href="#" id="to-signup">用邀請碼註冊</a>　｜　<a href="#" id="to-forgot">忘記密碼</a></p>
   </form>
 
@@ -45,6 +46,7 @@
     <label>設定密碼（至少 8 碼）<input type="password" id="su-pass" autocomplete="new-password" minlength="8" required></label>
     <div class="auth-msg" id="su-msg"></div>
     <button type="submit" class="auth-btn auth-btn-block">註冊</button>
+    <a class="auth-btn auth-btn-block auth-btn-home" href="../home.html">回首頁</a>
     <p class="auth-note">已經有帳號？<a href="#" id="to-login">直接登入</a></p>
   </form>
 
@@ -55,6 +57,7 @@
     <label>以前用電子信箱註冊的，請輸入信箱<input type="email" id="fg-email" autocomplete="username" required></label>
     <div class="auth-msg" id="fg-msg"></div>
     <button type="submit" class="auth-btn auth-btn-block">寄送重設信</button>
+    <a class="auth-btn auth-btn-block auth-btn-home" href="../home.html">回首頁</a>
     <p class="auth-note"><a href="#" class="back-login">回到登入</a></p>
   </form>
 
