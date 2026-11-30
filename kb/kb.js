@@ -112,7 +112,7 @@ async function openProduct(id) {
     <div class="kb-scroll"><table class="kb-table">
       <thead><tr><th>給付項目</th><th>每單位</th><th>適用</th><th>條件／限制</th><th>條款</th></tr></thead>
       <tbody>${p.benefits.map((b) => { const it = KB.item(b.item_code); return `<tr>
-        <td><b>${esc(it ? it.name : b.item_code)}</b></td><td class="num">${benefitValue(b, it, p)}</td><td>${rangeText(b)}</td>
+        <td><b>${esc(it ? it.name : b.item_code)}</b>${b.later_tier ? `<div class="kb-sub">分段後段・不計入合計</div>` : ""}</td><td class="num">${benefitValue(b, it, p)}</td><td>${rangeText(b)}</td>
         <td>${esc(b.cond)}${b.max_times ? `<div class="kb-sub">${esc(b.max_times)}</div>` : ""}</td><td>${esc(b.clause)}</td></tr>`; }).join("")
         || `<tr><td colspan="5" class="kb-empty">尚未建立給付內容</td></tr>`}</tbody></table></div>
 
@@ -228,7 +228,7 @@ function editProduct(p, opts = {}) {
     </div>
 
     <h3>給付內容 <small>金額是「每 1 個保額單位」給付多少</small></h3>
-    <div class="kb-scroll"><table class="kb-table kb-edit-table"><thead><tr><th>項目</th><th>計算基礎</th><th>每單位／倍數</th><th>區間下限</th><th>保單年度</th><th>保險年齡</th><th>至少</th><th>條件</th><th>限制</th><th>條款</th><th></th></tr></thead>
+    <div class="kb-scroll"><table class="kb-table kb-edit-table"><thead><tr><th>項目</th><th>計算基礎</th><th>每單位／倍數</th><th>區間下限</th><th>保單年度</th><th>保險年齡</th><th>至少</th><th>後段</th><th>條件</th><th>限制</th><th>條款</th><th></th></tr></thead>
       <tbody id="e-benefits">${p.benefits.map((b) => benefitRow(b, itemOpts, nul)).join("")}</tbody></table></div>
     <button type="button" class="btn-secondary kb-small" id="e-add-benefit">＋ 新增給付項目</button>
 
@@ -262,12 +262,13 @@ function editProduct(p, opts = {}) {
 function benefitRow(b, itemOpts, nul) {
   return `<tr>
  <td><select class="e-item">${itemOpts(b.item_code)}</select></td>
-    <td><select class="e-basis"><option value="unit"${b.basis !== "paid_premium" ? " selected" : ""}>每單位保額</option><option value="paid_premium"${b.basis === "paid_premium" ? " selected" : ""}>已繳保費總和</option></select></td>
+    <td><select class="e-basis"><option value="unit"${!["paid_premium", "plan"].includes(b.basis) ? " selected" : ""}>每單位保額</option><option value="paid_premium"${b.basis === "paid_premium" ? " selected" : ""}>已繳保費總和</option><option value="plan"${b.basis === "plan" ? " selected" : ""}>依計劃別</option></select></td>
     <td><input class="e-amount" type="number" step="any" value="${nul(b.amount)}"></td>
     <td><input class="e-low" type="number" step="any" value="${nul(b.amount_low)}"></td>
     <td><div class="kb-pair"><input class="e-fy" type="number" value="${nul(b.from_year)}" placeholder="起"><input class="e-ty" type="number" value="${nul(b.to_year)}" placeholder="迄"></div></td>
     <td><div class="kb-pair"><input class="e-fa" type="number" value="${nul(b.from_age)}" placeholder="起"><input class="e-ta" type="number" value="${nul(b.to_age)}" placeholder="迄"></div></td>
     <td><input class="e-min" type="checkbox"${b.min_label ? " checked" : ""}></td>
+    <td><input class="e-tier" type="checkbox"${b.later_tier ? " checked" : ""} title="分段給付的後段（例：住院第31日起2倍），不計入合計"></td>
     <td><input class="e-cond" value="${esc(b.cond || "")}"></td>
     <td><input class="e-max" value="${esc(b.max_times || "")}"></td>
     <td><input class="e-clause" value="${esc(b.clause || "")}"></td>
@@ -292,7 +293,7 @@ async function saveProduct(p, isNew, draft) {
   const rows = [...$("e-benefits").querySelectorAll("tr")].map((tr, i) => ({
     item_code: tr.querySelector(".e-item").value, basis: tr.querySelector(".e-basis").value, amount: Number(tr.querySelector(".e-amount").value) || 0,
     amount_low: num(tr.querySelector(".e-low").value), from_year: num(tr.querySelector(".e-fy").value), to_year: num(tr.querySelector(".e-ty").value),
-    from_age: num(tr.querySelector(".e-fa").value), to_age: num(tr.querySelector(".e-ta").value), min_label: tr.querySelector(".e-min").checked,
+    from_age: num(tr.querySelector(".e-fa").value), to_age: num(tr.querySelector(".e-ta").value), min_label: tr.querySelector(".e-min").checked, later_tier: tr.querySelector(".e-tier").checked,
     cond: tr.querySelector(".e-cond").value.trim(), max_times: tr.querySelector(".e-max").value.trim(), clause: tr.querySelector(".e-clause").value.trim(), sort: i,
   }));
   const btn = $("e-save"); btn.disabled = true;

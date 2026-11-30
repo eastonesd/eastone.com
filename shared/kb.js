@@ -320,6 +320,7 @@ function kbCompute({ allClients, insured, asOf, fx }) {
   contracts.forEach((ct) => {
     if (ct.pending || !ct.product || !ct.covered || ct.units == null) return;
     ct.product.benefits.forEach((b) => {
+      if (b.later_tier) return; // 分段給付的後段（例：住院第31日起2倍）只寫在條件說明，不計入合計
       if (b.from_year != null && ct.py < b.from_year) return;
       if (b.to_year != null && ct.py > b.to_year) return;
       if (b.from_age != null && ct.age < b.from_age) return;
@@ -360,7 +361,7 @@ function kbCompute({ allClients, insured, asOf, fx }) {
     ct.product.benefits.forEach((b) => {
       const item = KB.item(b.item_code);
       if (!item) return;
-      if (b.basis === 'paid_premium' || b.basis === 'plan') return; // 依已繳保費／計劃別計算的不列節點
+      if (b.basis === 'paid_premium' || b.basis === 'plan' || b.later_tier) return; // 依已繳保費／計劃別計算的不列節點
       const value = Math.round(Number(b.amount) * ct.units * (ct.fxRate ?? 1));
       if (b.from_year != null && b.from_year > 1) {
         pushEvent(kbIso(kbAddYears(eff, b.from_year - 1)), ct.issueAge + b.from_year - 1, `${item.name} 變為 ${value.toLocaleString()} ${item.unit_label}（第 ${b.from_year} 保單年度起）`, ct, 'change');
