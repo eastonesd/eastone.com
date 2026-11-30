@@ -213,7 +213,7 @@ function editProduct(p, opts = {}) {
       <label>主約／附約<select id="e-kind">${opt(KIND, p.kind)}</select></label>
       <label>保障型／理財型<select id="e-nature">${opt(NATURE, p.nature)}</select></label>
       <label>類別<input id="e-category" value="${esc(p.category)}" placeholder="例 壽險、癌症、醫療"></label>
-      <label>幣別<select id="e-currency">${["TWD", "USD", "AUD", "CNY", "EUR", "JPY"].map((c) => `<option${c === (p.currency || "TWD") ? " selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label>幣別<select id="e-currency"><option value=""${p.currency === "" ? " selected" : ""}>依保單（多幣別商品）</option>${["TWD", "USD", "AUD", "CNY", "EUR", "JPY"].map((c) => `<option${c === (p.currency ?? "TWD") ? " selected" : ""}>${c}</option>`).join("")}</select></label>
       <label>保額單位<select id="e-unit">${["萬", "百元", "單位", "計劃", "附加"].map((u) => `<option${u === p.unit ? " selected" : ""}>${u}</option>`).join("")}</select></label>
       <label>保障期間<input id="e-coverage" value="${esc(p.coverage_to)}" placeholder="例 終身、95歲、繳費期滿"></label>
       <label>繳費年期（逗號分隔）<input id="e-terms" value="${esc((p.pay_terms || []).join(","))}" placeholder="例 6年,10年,20年"></label>

@@ -304,7 +304,7 @@ function kbCompute({ allClients, insured, asOf, fx }) {
     const payingNext = paying && (yearly ? (age == null || age + 1 < coverEnd) : (payYears == null || py + 1 <= payYears));
     const units = kbUnits(product, ct.sa, ct.saUnit);
     const periods = KB_MODE_PERIODS[ct.pay_mode] || 1;
-    const currency = (product && product.currency) || ct.currency || 'TWD';
+    const currency = (product && product.currency) || ct.currency || 'TWD'; // 知識庫幣別留空＝多幣別商品，依保單
     const fxRate = fxRates[currency] ?? null; // null＝這個幣別沒有匯率，不換算
     // 年繳標準保費：分期繳的保費除以繳別係數還原（「年繳保費總和」用）
     const factor = (product && product.modal_factors && product.modal_factors[ct.pay_mode]) || (ct.pay_mode === '年繳' ? 1 : null);
