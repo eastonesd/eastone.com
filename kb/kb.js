@@ -73,6 +73,11 @@ const benefitValue = (b, item, prod) => {
   // 計劃別給付（basis plan）：金額存在 product.plans[項目]，依計劃 1、2、3… 列出
   const pa = b.basis === "plan" && prod && prod.plans && prod.plans[b.item_code];
   if (pa) return (Array.isArray(pa) ? pa.map((x, i) => `計劃${i + 1}：${Number(x).toLocaleString()}`) : Object.entries(pa).map(([k, x]) => `計劃${esc(k)}：${Number(x).toLocaleString()}`)).join("<br>") + ` ${esc(unit)}`;
+  if (b.basis === "growth") {
+    const g = prod && prod.plans && prod.plans._growth;
+    const sp = (x) => (x ? (x.compound != null ? `複利 ${x.compound}%` : `單利 ${x.simple}%`) : "");
+    return `${b.min_label ? "至少 " : ""}當年度保險金額（第 1 年 ${Number(b.amount).toLocaleString()} ${esc(unit)}${g ? `，繳費期間${sp(g.pay)}、期滿後${sp(g.after)}遞增` : ""}${g && g.orPaidPremium ? "；與應繳保費總和取大" : ""}）`;
+  }
   if (b.basis === "paid_premium") return `${b.min_label ? "至少 " : ""}已繳保費總和${Number(b.amount) !== 1 ? " × " + b.amount : ""}`;
   const v = Number(b.amount).toLocaleString();
   return `${b.min_label ? "至少 " : ""}${b.amount_low != null ? Number(b.amount_low).toLocaleString() + "～" : ""}${v} ${esc(unit)}`;
@@ -262,7 +267,7 @@ function editProduct(p, opts = {}) {
 function benefitRow(b, itemOpts, nul) {
   return `<tr>
  <td><select class="e-item">${itemOpts(b.item_code)}</select></td>
-    <td><select class="e-basis"><option value="unit"${!["paid_premium", "plan"].includes(b.basis) ? " selected" : ""}>每單位保額</option><option value="paid_premium"${b.basis === "paid_premium" ? " selected" : ""}>已繳保費總和</option><option value="plan"${b.basis === "plan" ? " selected" : ""}>依計劃別</option></select></td>
+    <td><select class="e-basis"><option value="unit"${!["paid_premium", "plan", "growth"].includes(b.basis) ? " selected" : ""}>每單位保額</option><option value="growth"${b.basis === "growth" ? " selected" : ""}>當年度保額（遞增）</option><option value="paid_premium"${b.basis === "paid_premium" ? " selected" : ""}>已繳保費總和</option><option value="plan"${b.basis === "plan" ? " selected" : ""}>依計劃別</option></select></td>
     <td><input class="e-amount" type="number" step="any" value="${nul(b.amount)}"></td>
     <td><input class="e-low" type="number" step="any" value="${nul(b.amount_low)}"></td>
     <td><div class="kb-pair"><input class="e-fy" type="number" value="${nul(b.from_year)}" placeholder="起"><input class="e-ty" type="number" value="${nul(b.to_year)}" placeholder="迄"></div></td>

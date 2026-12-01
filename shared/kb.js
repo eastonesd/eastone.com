@@ -117,6 +117,17 @@ function kbEndAge(text, issueAge) {
 // 「繳費年期+N年」（例：SDH 保障＝繳費年期加 15 年）→ 依實際繳費年期換成「M年」
 // 合併過的保險公司視為同一家（舊商品仍掛原公司名，客戶保單上是新公司名）；資料庫的 kb_co() 同一份對照
 const KB_COMPANY_GROUP = { '安泰人壽': '富邦人壽', '台新人壽': '台新新光人壽', '新光人壽': '台新新光人壽', '大都會國際人壽': '台灣人壽' };
+// 當年度保險金額的遞增倍數（第 1 保單年度＝1）
+// g：{ pay: { simple|compound: 年利率% }, after: { simple|compound: 年利率% }, stopAge: 遞增到這個年齡的保單年度為止 }
+//   繳費期間依 pay 遞增；繳費期滿後以期滿當年度金額為基礎依 after 遞增
+function kbGrowthFactor(g, py, payYears, age) {
+  let y = Math.max(1, Number(py) || 1);
+  if (g.stopAge != null && age != null && age > g.stopAge) y = Math.max(1, y - (age - g.stopAge));
+  const step = (spec, n) => (!spec ? 1 : spec.compound != null ? Math.pow(1 + spec.compound / 100, n) : 1 + (spec.simple || 0) / 100 * n);
+  const P = payYears == null ? y : payYears;
+  if (y <= P) return step(g.pay, y - 1);
+  return step(g.pay, P - 1) * step(g.after || g.pay, y - P);
+}
 function kbCompanyGroup(c) { const k = String(c || '').trim(); return KB_COMPANY_GROUP[k] || k; }
 
 function kbResolveCover(text, term) {
@@ -334,8 +345,12 @@ function kbCompute({ allClients, insured, asOf, fx }) {
       // plans[項目] 可以是陣列（計劃 1、2、3…）或物件（以保額欄位填的計劃數字為鍵，例 FX8 {"5":…, "10":…}）
       const planArr = b.basis === 'plan' && ct.product && ct.product.plans && ct.product.plans[b.item_code];
       if (b.basis === 'plan' && planArr && !Array.isArray(planArr) && planArr[String(Number(ct.units))] == null) return; // 查不到這個計劃別就不計，避免亂加
-      const orig = planArr ? (Array.isArray(planArr) ? Number(planArr[Math.max(1, Math.min(planArr.length, Math.round(ct.units))) - 1] || 0) : Number(planArr[String(Number(ct.units))]))
-        : b.basis === 'paid_premium' ? Number(b.amount) * ct.annualStd * ct.paidYears : Number(b.amount) * ct.units;
+      // basis 'growth'：當年度保險金額逐年遞增（規則在 product.plans._growth），例：國泰 VV 添鑫
+      const growth = b.basis === 'growth' && ct.product.plans && ct.product.plans._growth;
+      let orig = planArr ? (Array.isArray(planArr) ? Number(planArr[Math.max(1, Math.min(planArr.length, Math.round(ct.units))) - 1] || 0) : Number(planArr[String(Number(ct.units))]))
+        : b.basis === 'paid_premium' ? Number(b.amount) * ct.annualStd * ct.paidYears
+        : growth ? Number(b.amount) * ct.units * kbGrowthFactor(growth, ct.py, ct.payYears, ct.age) : Number(b.amount) * ct.units;
+      if (growth && growth.orPaidPremium) orig = Math.max(orig, ct.annualStd * ct.paidYears); // 與已繳（應繳）保費總和取大
       const origLow = b.amount_low != null ? Number(b.amount_low) * ct.units : null;
       const rate = ct.fxRate ?? 1;
       const value = Math.round(orig * rate);
@@ -362,7 +377,7 @@ function kbCompute({ allClients, insured, asOf, fx }) {
     ct.product.benefits.forEach((b) => {
       const item = KB.item(b.item_code);
       if (!item) return;
-      if (b.basis === 'paid_premium' || b.basis === 'plan' || b.later_tier) return; // 依已繳保費／計劃別計算的不列節點
+      if (b.basis === 'paid_premium' || b.basis === 'plan' || b.basis === 'growth' || b.later_tier) return; // 依已繳保費／計劃別／遞增保額計算的不列節點
       const value = Math.round(Number(b.amount) * ct.units * (ct.fxRate ?? 1));
       if (b.from_year != null && b.from_year > 1) {
         pushEvent(kbIso(kbAddYears(eff, b.from_year - 1)), ct.issueAge + b.from_year - 1, `${item.name} 變為 ${value.toLocaleString()} ${item.unit_label}（第 ${b.from_year} 保單年度起）`, ct, 'change');
