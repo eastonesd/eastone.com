@@ -42,7 +42,7 @@ const KB = {
     const c = String(code || '').trim().toUpperCase();
     if (!c) return null;
     const co = kbCompanyGroup(company);
-    const list = this.products.filter((p) => p.code.toUpperCase() === c && (!company || kbCompanyGroup(p.company) === co))
+    const list = this.products.filter((p) => kbCodes(p.code).includes(c) && (!company || kbCompanyGroup(p.company) === co))
       .sort((a, b) => String(b.sale_from || b.version || '').localeCompare(String(a.sale_from || a.version || '')));
     if (atIso) {
       const hit = list.find((p) => (!p.sale_from || p.sale_from <= atIso) && (!p.sale_to || atIso <= p.sale_to));
@@ -116,7 +116,9 @@ function kbEndAge(text, issueAge) {
 }
 // 「繳費年期+N年」（例：SDH 保障＝繳費年期加 15 年）→ 依實際繳費年期換成「M年」
 // 合併過的保險公司視為同一家（舊商品仍掛原公司名，客戶保單上是新公司名）；資料庫的 kb_co() 同一份對照
-const KB_COMPANY_GROUP = { '安泰人壽': '富邦人壽', '台新人壽': '台新新光人壽', '新光人壽': '台新新光人壽', '大都會國際人壽': '台灣人壽' };
+const KB_COMPANY_GROUP = { '安泰人壽': '富邦人壽', '台新人壽': '台新新光人壽', '新光人壽': '台新新光人壽', '大都會國際人壽': '台灣人壽', '中國信託人壽': '台灣人壽', '中國人壽': '凱基人壽', '保誠人壽': '凱基人壽' };
+// 商品代號可填多個（同一商品不同代號），以 / 、 , 分隔
+const kbCodes = (code) => String(code || '').split(/[\/、,，]/).map((x) => x.trim().toUpperCase()).filter(Boolean);
 // 當年度保險金額的遞增倍數（第 1 保單年度＝1）
 // g：{ pay: { simple|compound: 年利率% }, after: { simple|compound: 年利率% }, stopAge: 遞增到這個年齡的保單年度為止 }
 //   繳費期間依 pay 遞增；繳費期滿後以期滿當年度金額為基礎依 after 遞增

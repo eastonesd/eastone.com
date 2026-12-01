@@ -677,7 +677,7 @@ async function occFromPremium(r) {
   if (!KB.loaded || !(premium > 0)) return null;
   const at = r.effective_date || $("pf-effective").value;
   const OCC_MODES = ["occ", "occ_age", "occ_tier"];
-  const versions = KB.products.filter((p) => p.code.toUpperCase() === String(r.code).toUpperCase() && OCC_MODES.includes(p.rate_mode));
+  const versions = KB.products.filter((p) => kbCodes(p.code).includes(String(r.code).trim().toUpperCase()) && OCC_MODES.includes(p.rate_mode));
   if (!versions.length) return null;
   const current = KB.product(r.code, undefined, at);
   versions.sort((a, b) => (a === current ? -1 : b === current ? 1 : String(b.sale_from || "").localeCompare(String(a.sale_from || ""))));
