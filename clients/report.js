@@ -186,10 +186,6 @@ function unitText(v) { return v && v.item.pay_type !== "flag" ? v.item.unit_labe
 function sources(v) {
   return [...new Set(v.rows.map((r) => `${r.ct.code}`))].join("、");
 }
-function conds(v) {
-  const list = [...new Set(v.rows.map((r) => [r.cond, r.max_times].filter(Boolean).join("；")).filter(Boolean))];
-  return list.join("／");
-}
 function honorific(c) { return c.gender === "女" ? "女士" : c.gender === "男" ? "先生" : ""; }
 function mask(no) { return String(no || ""); }
 
@@ -217,7 +213,7 @@ function valueCard(code, opts = {}) {
   return `<div class="vc${v ? "" : " empty"}">
     <div class="vc-name">${esc(opts.label || item.name)}</div>
     <div class="vc-val">${v ? valueText(v) : "—"}<small>${v ? esc(unitText(v)) : ""}</small></div>
-    ${v ? `<div class="vc-src">來源 ${esc(sources(v))}${conds(v) ? "｜" + esc(conds(v)) : ""}</div>` : `<div class="vc-src">目前沒有對應保障</div>`}
+    ${v ? `<div class="vc-src">來源 ${esc(sources(v))}</div>` : `<div class="vc-src">目前沒有對應保障</div>`}
     ${v && v.item.pay_type === "limit" && v.rows.length > 1 ? `<div class="vc-warn">多張限額合計，實際依理賠協調</div>` : ""}
   </div>`;
 }
@@ -333,7 +329,6 @@ function render() {
       <div><span>明年預計總繳</span><b>${money(premium.nextYear)}</b><em>${premium.nextYear - premium.thisYear === 0 ? "今年 +0" : `今年 ${premium.nextYear > premium.thisYear ? "+" : "−"}${money(Math.abs(premium.nextYear - premium.thisYear))}`}</em></div>
       <div><span>已繳清保單</span><b>${paidUp}</b><em>張</em></div>
     </div>
-    ${legalPolicies.length ? `<div class="bene-box">⚠ <b>受益人提醒：</b>${legalPolicies.map(esc).join("、")} 的身故受益人為「法定繼承人」。法定繼承人依民法順位分配，未必是您想照顧的人；若有指定對象（配偶、子女、父母等），請與服務人員確認是否辦理受益人變更。</div>` : ""}
     <p class="rp-note">年繳化保費＝每期保費 × 每年期數（月繳 ×12、季繳 ×4、半年繳 ×2），已扣保費折扣。${esc(fxLine)}</p>`);
 
   // 保費配置分析
@@ -427,17 +422,27 @@ function render() {
     <p class="rp-note">不同保單對「癌症」「重大疾病」的認定條件不一定相同；實支實付的多張限額不代表單次事故必然可領取總和。每日、每次、每年度的單位請留意。</p>`);
 
   // 保障年齡時間軸（依保險公司分組）
-  const live = ok.filter((c) => c.issueAge != null && !["停效", "失效", "解約"].includes(c.status));
+  const live = ok.filter((c) => c.issueAge != null && !["停效", "失效", "解約"].includes(c.status)
+    && (c.coverEnd == null || age == null || c.coverEnd > age)); // 已到期的附約不畫
   const startAge = age ?? 0;
   const endAge = Math.min(110, Math.max(startAge + 10, ...live.map((c) => (c.coverEnd != null && c.coverEnd < 900 ? c.coverEnd : 110))));
   const X = (a) => Math.max(0, Math.min(100, ((a - startAge) / Math.max(1, endAge - startAge)) * 100));
   const ticks = []; for (let a = Math.ceil(startAge / 10) * 10; a <= endAge; a += 10) if (X(a) > 8) ticks.push(a);
+  // 同一家公司放在一起（合併過的公司視為同一家）；組內依保單排列，主約在前、附約跟在後面
   const byCompany = {};
-  live.forEach((c) => (byCompany[c.company || (c.product && c.product.company) || "其他"] = byCompany[c.company || (c.product && c.product.company) || "其他"] || []).push(c));
+  live.forEach((c) => {
+    const co = c.company || (c.product && c.product.company) || "其他";
+    const key = kbCompanyGroup(co);
+    (byCompany[key] = byCompany[key] || { name: co, list: [] }).list.push(c);
+  });
+  Object.values(byCompany).forEach((g) => {
+    const order = [...new Set(g.list.map((c) => c.policy_no))];
+    g.list.sort((a, b) => order.indexOf(a.policy_no) - order.indexOf(b.policy_no) || (a.kind === "main" ? 0 : 1) - (b.kind === "main" ? 0 : 1));
+  });
   const pTime = page("", "PROTECTION TIMELINE", "保障年齡時間軸", "保單不只看今天的保障，也要知道它何時可能改變或終止。", `
     <div class="tl">
       <div class="tl-axis">${ticks.map((a) => `<span style="left:${X(a)}%">${a}歲</span>`).join("")}<span class="now" style="left:0%">現在 ${startAge}</span></div>
-      ${Object.entries(byCompany).map(([co, list]) => `<div class="tl-co">${esc(co)}</div>${list.map((c) => {
+      ${Object.values(byCompany).map(({ name: co, list }) => `<div class="tl-co">${esc(co)}</div>${list.map((c) => {
         const ce = c.coverEnd != null && c.coverEnd < 900 ? c.coverEnd : 110;
         const pe = c.payYears != null && c.payYears < 900 ? c.issueAge + c.payYears : null;
         return `<div class="tl-row"><div class="tl-name"><b>${esc(c.code)}</b><span>${esc(c.name)}</span></div>

@@ -275,7 +275,8 @@ function kbCollectContracts(allClients, insuredId) {
 
 // 保障型或理財型：知識庫有標就照標；沒有就用規則（理財類別，或主約壽險且整張沒有附約＝儲蓄）
 function kbNature(ct, product) {
-  if (product) return product.nature;
+  // 意外、醫療、癌症、重疾、失能、長照這類保障型商品，不會是理財保單（知識庫標錯也不採用）
+  if (product) return product.nature === 'wealth' && /意外|傷害|骨折|醫療|實支|住院|手術|癌|重大|特定傷病|失能|長照|長期照顧/.test(product.category || '') ? 'protection' : product.nature;
   if ([ct.cat1, ct.cat2].some((c) => KB_WEALTH_CATS.includes(c))) return 'wealth';
   if (ct.kind === 'main' && ct.cat1 === '壽險' && !ct.riderCount) return 'wealth';
   return 'protection';
