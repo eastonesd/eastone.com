@@ -83,7 +83,7 @@ const benefitValue = (b, item, prod) => {
   return `${b.min_label ? "至少 " : ""}${b.amount_low != null ? Number(b.amount_low).toLocaleString() + "～" : ""}${v} ${esc(unit)}`;
 };
 const rangeText = (b) => [
-  b.from_year != null || b.to_year != null ? `第 ${b.from_year ?? 1}～${b.to_year ?? "∞"} 保單年度` : "",
+  b.to_year === -1 ? "繳費期間內" : b.from_year === -1 ? "繳費期滿後" : b.from_year != null || b.to_year != null ? `第 ${b.from_year ?? 1}～${b.to_year ?? "∞"} 保單年度` : "",
   b.from_age != null || b.to_age != null ? `${b.from_age ?? 0}～${b.to_age ?? "∞"} 歲` : "",
 ].filter(Boolean).join("，") || "全期";
 
@@ -270,7 +270,7 @@ function benefitRow(b, itemOpts, nul) {
     <td><select class="e-basis"><option value="unit"${!["paid_premium", "plan", "growth"].includes(b.basis) ? " selected" : ""}>每單位保額</option><option value="growth"${b.basis === "growth" ? " selected" : ""}>當年度保額（遞增）</option><option value="paid_premium"${b.basis === "paid_premium" ? " selected" : ""}>已繳保費總和</option><option value="plan"${b.basis === "plan" ? " selected" : ""}>依計劃別</option></select></td>
     <td><input class="e-amount" type="number" step="any" value="${nul(b.amount)}"></td>
     <td><input class="e-low" type="number" step="any" value="${nul(b.amount_low)}"></td>
-    <td><div class="kb-pair"><input class="e-fy" type="number" value="${nul(b.from_year)}" placeholder="起"><input class="e-ty" type="number" value="${nul(b.to_year)}" placeholder="迄"></div></td>
+    <td><div class="kb-pair"><input class="e-fy" type="number" value="${nul(b.from_year)}" placeholder="起" title="填 -1＝繳費期滿後"><input class="e-ty" type="number" value="${nul(b.to_year)}" placeholder="迄" title="填 -1＝繳費期間內"></div></td>
     <td><div class="kb-pair"><input class="e-fa" type="number" value="${nul(b.from_age)}" placeholder="起"><input class="e-ta" type="number" value="${nul(b.to_age)}" placeholder="迄"></div></td>
     <td><input class="e-min" type="checkbox"${b.min_label ? " checked" : ""}></td>
     <td><input class="e-tier" type="checkbox"${b.later_tier ? " checked" : ""} title="分段給付的後段（例：住院第31日起2倍），不計入合計"></td>

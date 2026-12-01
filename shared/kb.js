@@ -333,8 +333,11 @@ function kbCompute({ allClients, insured, asOf, fx }) {
     if (ct.pending || !ct.product || !ct.covered || ct.units == null) return;
     ct.product.benefits.forEach((b) => {
       if (b.later_tier) return; // 分段給付的後段（例：住院第31日起2倍）只寫在條件說明，不計入合計
-      if (b.from_year != null && ct.py < b.from_year) return;
-      if (b.to_year != null && ct.py > b.to_year) return;
+      // 保單年度區間；-1＝依繳費年期：to_year -1「繳費期間內」、from_year -1「繳費期滿後」
+      const inPay = ct.payYears == null || ct.py <= ct.payYears;
+      if (b.to_year === -1 ? !inPay : b.from_year === -1 ? inPay : false) return;
+      if (b.from_year != null && b.from_year !== -1 && ct.py < b.from_year) return;
+      if (b.to_year != null && b.to_year !== -1 && ct.py > b.to_year) return;
       if (b.from_age != null && ct.age < b.from_age) return;
       if (b.to_age != null && ct.age > b.to_age) return;
       const item = KB.item(b.item_code);
