@@ -13,7 +13,7 @@
   const uid = () => Math.random().toString(36).slice(2, 10);
   const REL = { spouse: '配偶', child: '子女', grandchild: '孫子女', parent: '父母', sibling: '兄弟姊妹', in_law: '女婿／媳婦', other: '其他（非繼承人）' };
   const LISTS = {
-    gifts: { title: '贈與紀錄', hint: '每位贈與人每年免稅 244 萬（配偶之間互贈不計入）；死亡前 2 年內贈與配偶、子女等繼承人的財產會併入遺產。', add: '＋ 新增贈與',
+    gifts: { title: '贈與紀錄', hint: '每位贈與人每年免稅 244 萬（116 年起 273 萬；配偶之間互贈不計入）；死亡前 2 年內贈與配偶、子女等繼承人的財產會併入遺產。', add: '＋ 新增贈與',
       cols: [
         { k: 'date', label: '日期', type: 'date' },
         { k: 'from', label: '贈與人', type: 'person' },

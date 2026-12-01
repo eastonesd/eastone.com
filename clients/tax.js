@@ -115,7 +115,7 @@
     $('gf-list').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { gifts.splice(+b.dataset.del, 1); renderGifts(); }));
     const r = T.gift(gifts);
     const ex = r.exemption;
-    // 進度條放「年度贈與總額」：前 244 萬免稅，之後依贈與淨額 2,811 萬、5,621 萬分段
+    // 進度條放「年度贈與總額」：前段免稅額（115 年 244 萬／116 年 273 萬），之後依贈與淨額 2,811 萬、5,621 萬分段
     const segs = [{ to: ex, rate: 0 }, ...T.RULES.gift.brackets.map(([to, rate]) => ({ to: to === Infinity ? Infinity : to + ex, rate }))];
     $('gf-result').innerHTML = `
       <h2>贈與稅試算</h2>
@@ -124,7 +124,7 @@
         <div><span>免稅額</span><b>${wan(ex)}</b></div><em>＝</em>
         <div class="em"><span>贈與淨額</span><b>${wan(r.net)}</b></div>
       </div>
-      <p class="tax-note">${r.remaining > 0 ? `今年還可以免稅再送 <b>${wan(r.remaining)}</b>。` : '今年的 244 萬免稅額已用完，超過部分要課贈與稅。'}</p>
+      <p class="tax-note">${r.remaining > 0 ? `今年還可以免稅再送 <b>${wan(r.remaining)}</b>。` : `今年的 ${wan(ex)}免稅額已用完，超過部分要課贈與稅。`}</p>
       <h3>課稅級距（以年度贈與總額顯示）</h3>
       ${bar(segs, r.total, wan(r.total))}
       <table class="tax-table"><tbody>
@@ -136,7 +136,7 @@
         <div><h3>依受贈人</h3>${Object.entries(r.byRecipient).map(([k, v]) => `<p><span>${esc(k)}</span><b>${wan(v)}</b></p>`).join('')}</div>
         <div><h3>依贈與形式</h3>${Object.entries(r.byForm).map(([k, v]) => `<p><span>${k}</span><b>${wan(v)}</b></p>`).join('')}</div>
       </div>` : ''}
-      <p class="tax-note">贈與總額超過 244 萬時，應在超過免稅額的那筆贈與後 30 日內申報。配偶間贈與、子女婚嫁時各 100 萬以內的贈與不計入贈與總額，這類請不要記進來。</p>
+      <p class="tax-note">贈與總額超過 ${wan(ex)}時，應在超過免稅額的那筆贈與後 30 日內申報。配偶間贈與、子女婚嫁時各 100 萬以內的贈與不計入贈與總額，這類請不要記進來。</p>
       <div class="tax-actions"><button type="button" class="btn-secondary" onclick="window.print()">列印／另存 PDF</button></div>`;
   }
 
@@ -279,6 +279,7 @@
 
   // ---------- 啟動 ----------
   async function init() {
+    if ($('es-ex-label')) $('es-ex-label').textContent = wan(T.RULES.estate.exemption);
     try { await requireLogin('../'); } catch { $('tax-load').textContent = '目前無法確認登入，請重新整理後再試。'; return; }
 
     document.querySelectorAll('.tax-mode').forEach((b) => b.addEventListener('click', () => {

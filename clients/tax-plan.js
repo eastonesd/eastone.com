@@ -38,7 +38,7 @@
     { k: 'parentSelfUse', label: '父母出售符合自用住宅（土增稅 10%）', type: 'check', def: false, hint: '一生一次；都市土地 300 平方公尺內' },
   ];
   const TP_PLAN = [
-    { k: 'giftUsed', label: '父母今年已贈與（萬）', def: 0, hint: '每人每年免稅 244 萬' },
+    { k: 'giftUsed', label: '父母今年已贈與（萬）', def: 0, hint: '每人每年免稅 244 萬（116 年起 273 萬）' },
     { k: 'otherEstate', label: '父母其他遺產課稅淨額（萬）', def: 3000, hint: '算繼承時這筆房產多繳的遺產稅' },
     { k: 'inheritIn', label: '幾年後繼承', def: 15 },
     { k: 'sellIn', label: '子女幾年後出售（從現在起）', def: 20 },

@@ -1,13 +1,15 @@
 // ============================================================
 // 稅務規劃：遺產稅、贈與稅、個人最低稅負（基本稅額）試算核心（純函式，金額一律用「元」整數計算）
-// 參數：民國 115 年（2026）。115 年財政部公告免稅額、扣除額、級距均未調整，沿用前次金額。
-// 每年 11～12 月財政部公告新年度金額後，更新下面的 RULES 即可。
+// 參數依「稅制年度」切換：115 年（2026）、116 年（2027）。116 年起遺產稅免稅額 1,492 萬、贈與稅 273 萬，
+// 扣除額、不計入遺產總額、課稅級距均未調整（財政部 115/12/1 公告）。
+// 預設：2027/1/1 起用 116 年，之前用 115 年；頁面上的切換按鈕可手動改（記在這台裝置）。
+// 每年 11～12 月財政部公告新年度金額後，在 RULES_BY_YEAR 加一年即可。
 // ============================================================
 (function (root) {
   'use strict';
   const W = 10000;
 
-  const RULES = Object.freeze({
+  const R115 = Object.freeze({
     year: 2026,
     estate: Object.freeze({
       exemption: 1333 * W,            // 免稅額
@@ -37,6 +39,56 @@
       brackets: Object.freeze([[2811 * W, 10], [5621 * W, 15], [Infinity, 20]]), // 以「贈與淨額」（扣除免稅額後）計
     }),
   });
+
+  // 116 年（2027）：只有遺產稅、贈與稅免稅額調整
+  const R116 = Object.freeze({
+    ...R115,
+    year: 2027,
+    estate: Object.freeze({ ...R115.estate, exemption: 1492 * W }),
+    gift: Object.freeze({ ...R115.gift, exemption: 273 * W }),
+  });
+  const RULES_BY_YEAR = Object.freeze({ 2026: R115, 2027: R116 });
+  const YEARS = Object.freeze([2026, 2027]);
+  const KEY = 'eastone_tax_year';
+  const defaultYear = () => (new Date() >= new Date(2027, 0, 1) ? 2027 : 2026);
+  let saved = null;
+  try { saved = Number(root.localStorage && root.localStorage.getItem(KEY)) || null; } catch (e) { saved = null; }
+  let RULES = RULES_BY_YEAR[saved] || RULES_BY_YEAR[defaultYear()];
+
+  // 切換稅制年度；remember=false 時只在這次有效（測試用）
+  function setYear(y, remember = true) {
+    if (!RULES_BY_YEAR[y]) throw new Error(`沒有 ${y} 年的稅制參數`);
+    RULES = RULES_BY_YEAR[y];
+    if (remember) { try { root.localStorage && root.localStorage.setItem(KEY, String(y)); } catch (e) { /* 無痕模式 */ } }
+    return RULES;
+  }
+  const roc = (y) => y - 1911;
+
+  // 頁面上有 #tax-year-switch 時，放「稅制年度 115｜116」切換鈕；切換後重新整理頁面讓所有數字重算
+  function mountYearSwitch(el) {
+    if (!el || !root.document) return;
+    if (!root.document.getElementById('tax-year-css')) {
+      const st = root.document.createElement('style'); st.id = 'tax-year-css';
+      st.textContent = '.tax-year-switch{display:inline-flex;align-items:center;gap:4px;font-size:13px}.tax-year-switch span{opacity:.75;margin-right:2px}'
+        + '.tax-year-switch button{font:inherit;padding:4px 10px;border-radius:99px;border:1px solid #b8892b;background:transparent;color:inherit;cursor:pointer}'
+        + '.tax-year-switch button.on{background:#b8892b;color:#fff;font-weight:600}@media print{.tax-year-switch{display:none}}';
+      root.document.head.appendChild(st);
+    }
+    el.classList.add('tax-year-switch');
+    el.innerHTML = `<span>稅制年度</span>${YEARS.map((y) => `<button type="button" data-y="${y}" class="${y === RULES.year ? 'on' : ''}">${roc(y)} 年</button>`).join('')}`;
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      if (+b.dataset.y === RULES.year) return;
+      setYear(+b.dataset.y);
+      root.location.reload();
+    }));
+  }
+  if (root.document) {
+    const go = () => {
+      mountYearSwitch(root.document.getElementById('tax-year-switch'));
+      root.document.querySelectorAll('.tax-roc-year').forEach((e) => { e.textContent = roc(RULES.year); });
+    };
+    if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', go); else go();
+  }
 
   const int = (x, label) => {
     const n = Number(x || 0);
@@ -167,7 +219,10 @@
     return { items, base, deduction: R.deduction, taxable, rate: R.rate, basicTax, regularTax, autoTax, due, death, deathIn, safeDeath };
   }
 
-  const api = Object.freeze({ RULES, FORMS, estate, gift, progressive, incomeTax, amt, W });
+  const api = Object.freeze({
+    get RULES() { return RULES; }, get year() { return RULES.year; }, get rocYear() { return roc(RULES.year); },
+    RULES_BY_YEAR, YEARS, setYear, mountYearSwitch, FORMS, estate, gift, progressive, incomeTax, amt, W,
+  });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.EastoneTax = api;
 })(globalThis);

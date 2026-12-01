@@ -35,6 +35,7 @@
 
 <header class="topbar">
   <h1>稅務規劃<small>ESTATE · GIFT · AMT</small></h1>
+  <div id="tax-year-switch"></div>
   <div class="topbar-right">
     <nav class="tabs life-tabs">
       <a class="tab-btn tab-link" href="family.html">👪 家族</a>
@@ -76,7 +77,7 @@
     <div class="card tax-card">
       <h2>免稅額與不計入遺產總額</h2>
       <div class="tax-chips">
-        <button type="button" class="tax-chip on" data-k="exemption"><b>免稅額</b><span>1,333 萬</span></button>
+        <button type="button" class="tax-chip on" data-k="exemption"><b>免稅額</b><span id="es-ex-label">1,333 萬</span></button>
         <button type="button" class="tax-chip" data-k="necessities"><b>日常生活必需器具</b><span>100 萬</span></button>
         <button type="button" class="tax-chip" data-k="tools"><b>職業上之工具</b><span>56 萬</span></button>
       </div>
@@ -123,7 +124,7 @@
           <button type="button" class="tax-chip sm" data-form="securities"><b>股票／<br>基金贈與</b></button>
           <button type="button" class="tax-chip sm" data-form="property"><b>實物贈與</b></button>
         </div>
-        <label>贈與金額（萬元）<input type="number" id="gf-amount" min="0" step="any" inputmode="decimal" placeholder="例：244"></label>
+        <label>贈與金額（萬元）<input type="number" id="gf-amount" min="0" step="any" inputmode="decimal" placeholder="例：273"></label>
         <button type="button" class="btn-primary" id="gf-add">記一筆</button>
       </div>
       <div id="gf-list"></div>
@@ -171,7 +172,7 @@
     </div>
     <div class="card tax-card tax-result" id="sd-result"></div>
   </section>
-  <p class="tax-foot">依民國 115 年財政部公告金額試算（遺贈稅免稅額、扣除額、級距未調整；最低稅負扣除額 750 萬、身故保險金免計 3,740 萬沿用 113 年度金額）。實際應納稅額以稽徵機關核定為準。本頁不存檔，重新整理會清空，需要保留請列印／另存 PDF。</p>
+  <p class="tax-foot">依民國 <span class="tax-roc-year">115</span> 年財政部公告金額試算（115 年遺產稅免稅額 1,333 萬、贈與稅 244 萬；116 年調高為 1,492 萬、273 萬，扣除額與級距不變；最低稅負扣除額 750 萬、身故保險金免計 3,740 萬沿用 113 年度金額）。實際應納稅額以稽徵機關核定為準。本頁不存檔，重新整理會清空，需要保留請列印／另存 PDF。</p>
 </main>
 <p id="tax-load" class="tax-loading" role="status">正在確認登入狀態…</p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
@@ -181,10 +182,10 @@
 <script src="db.js?v=20261129-2"></script>
 <script src="picker.js?v=20261118-1"></script>
 <script src="finance-calc.js?v=20261128-1"></script>
-<script src="tax-calc.js?v=20261128-1"></script>
-<script src="tax.js?v=20261128-1"></script>
+<script src="tax-calc.js?v=20261201-1"></script>
+<script src="tax.js?v=20261201-1"></script>
 <script src="transfer-calc.js?v=20261128-1"></script>
-<script src="tax-plan.js?v=20261128-1"></script>
+<script src="tax-plan.js?v=20261201-1"></script>
 <script src="../shared/cm-nav.js?v=20261130-1"></script>
 </body>
 </html>

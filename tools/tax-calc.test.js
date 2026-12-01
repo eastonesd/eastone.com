@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const T = require('../clients/tax-calc.js');
+T.setYear(2026, false); // 以下測試以 115 年金額為準
 const W = 10000;
 const base = { exemption: true, necessities: false, tools: false, funeral: false, spouse: { on: false }, descendants: [], parents: [], dependents: [], debts: 0 };
 
@@ -84,4 +85,16 @@ test('最低稅負：一般所得稅額可抵；海外所得未達 100 萬免計
   assert.equal(r.due, (1560 - 750) * W * 0.2 - regular);
   const m = T.amt({ netIncome: 300 * W, regularTax: 0, deathBenefit: 0, overseas: 100 * W, other: 400 * W });
   assert.equal(m.base, 800 * W); assert.equal(m.due, 10 * W); assert.equal(m.autoTax, false);
+});
+
+test('116 年：遺產稅免稅額 1,492 萬、贈與稅 273 萬，扣除額與級距不變', () => {
+  T.setYear(2027, false);
+  assert.equal(T.RULES.estate.exemption, 1492 * W);
+  assert.equal(T.RULES.gift.exemption, 273 * W);
+  assert.equal(T.RULES.estate.spouse, 553 * W);
+  assert.deepEqual(T.RULES.estate.brackets, T.RULES_BY_YEAR[2026].estate.brackets);
+  // 財政部例：配偶＋2 子女＋喪葬費，遺產總額 2,295 萬以下免稅
+  const r = T.estate({ gross: 2295 * W, exemption: true, funeral: true, spouse: { on: true }, descendants: [{ age: 30 }, { age: 30 }] });
+  assert.equal(r.tax, 0);
+  T.setYear(2026, false);
 });
