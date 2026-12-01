@@ -345,9 +345,21 @@ async function renderGaps() {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const people = data.reduce((s, r) => s + Number(r.insured), 0);
   box.hidden = false;
-  box.innerHTML = `<details${data.length <= 8 ? " open" : ""}><summary><b>未建檔商品 ${data.length} 個</b><span>客戶有投保、知識庫還沒有，健診與傳承規劃算不出這些保障（合計影響 ${people} 人次）</span></summary>
-    <div class="kb-gap-list">${data.map((r) => `<div class="kb-gap"><span class="kb-gap-n">${r.insured}<small>人</small></span>
-      <div><b>${esc(r.company || "（未填公司）")}｜${esc(r.code)}</b><span>${esc(r.name || "")}${r.kind === "rider" ? "・附約" : ""}</span></div>
-      <em>${r.policies} 張${Number(r.agents) > 1 ? `・${r.agents} 位業務員` : ""}</em></div>`).join("")}</div>
+  // 依保險公司分組（合併過的公司算同一家）；公司依影響人次排，組內依影響人數、代號排
+  const groupOf = (co) => (typeof kbCompanyGroup === "function" ? kbCompanyGroup(co || "") : co) || "（未填公司）";
+  const groups = new Map();
+  data.forEach((r) => {
+    const k = groupOf(r.company);
+    if (!groups.has(k)) groups.set(k, { name: k, list: [], people: 0 });
+    const g = groups.get(k); g.list.push(r); g.people += Number(r.insured);
+  });
+  const sorted = [...groups.values()].sort((a, b) => b.people - a.people || b.list.length - a.list.length || a.name.localeCompare(b.name, "zh-Hant"));
+  sorted.forEach((g) => g.list.sort((a, b) => Number(b.insured) - Number(a.insured) || String(a.code).localeCompare(String(b.code))));
+  const card = (r) => `<div class="kb-gap"><span class="kb-gap-n">${r.insured}<small>人</small></span>
+      <div><b>${esc(r.code)}${groupOf(r.company) !== (r.company || "（未填公司）") ? `<small>${esc(r.company)}</small>` : ""}</b><span>${esc(r.name || "")}${r.kind === "rider" ? "・附約" : ""}</span></div>
+      <em>${r.policies} 張${Number(r.agents) > 1 ? `・${r.agents} 位業務員` : ""}</em></div>`;
+  box.innerHTML = `<details${data.length <= 8 ? " open" : ""}><summary><b>未建檔商品 ${data.length} 個</b><span>${sorted.length} 家公司；客戶有投保、知識庫還沒有，健診與傳承規劃算不出這些保障（合計影響 ${people} 人次）</span></summary>
+    <div class="kb-gap-groups">${sorted.map((g) => `<details class="kb-gap-co"${sorted.length <= 3 ? " open" : ""}><summary><b>${esc(g.name)}</b><span>${g.list.length} 個商品・影響 ${g.people} 人次</span></summary>
+      <div class="kb-gap-list">${g.list.map(card).join("")}</div></details>`).join("")}</div>
     <p class="kb-gap-hint">有條款與費率 PDF 的，可以用「AI 讀取條款建檔」，或直接交給亞瑟建檔。</p></details>`;
 }
