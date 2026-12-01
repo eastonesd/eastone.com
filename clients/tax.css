@@ -90,7 +90,7 @@
 .tax-table tr.total td { font-weight: 800; font-size: 1rem; color: var(--tc-fg-121d33); border-top: 2px solid var(--tc-bd-b8892b); border-bottom: 0; }
 .tax-detail { margin-top: 12px; font-size: .86rem; }
 .tax-detail summary { cursor: pointer; color: var(--tc-fg-1b2a4a); font-weight: 700; }
-.tax-actions { margin-top: 16px; display: flex; justify-content: flex-end; }
+.tax-actions { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .tax-actions .btn-secondary { width: auto; padding: 9px 18px; }
 
 /* 贈與記帳 */
@@ -192,3 +192,18 @@
 .tp-verdict { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; border-left: 5px solid #B8892B; background: var(--tc-bg-f6f3ec); font-size: .9rem; line-height: 1.6; }
 @media (max-width: 860px) { .tp-cols { grid-template-columns: 1fr; } .tp-grid { grid-template-columns: 1fr 1fr; } }
 .tp-grid .tp-check input[type=checkbox] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: #B8892B; }
+
+/* 綜所稅 */
+.ti-married { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; margin-bottom: 10px; color: var(--tc-fg-1b2a4a); }
+.ti-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ti-col h3 { margin: 0 0 8px; font-size: .95rem; color: var(--tc-fg-121d33); }
+.ti-grid { grid-template-columns: repeat(2, 1fr); }
+.ti-dep select, .ti-dep input[type=number] { height: 34px; padding: 0 8px; font: inherit; border: 1px solid var(--tc-bd-d8d0bc); border-radius: 8px; max-width: 140px; }
+.ti-dep input[type=number] { width: 70px; }
+.ti-add { margin-top: 8px; }
+#ti-result h3 { margin: 18px 0 4px; font-size: .92rem; color: var(--tc-fg-121d33); }
+#ti-result .tax-eq b { font-size: 1.05rem; }
+@media (max-width: 720px) { .ti-cols { grid-template-columns: 1fr; } }
+.ti-cmp { min-width: 0; } .ti-cmp td.best { font-weight: 700; color: var(--tc-fg-121d33); }
+.ti-married input, .ti-dep input[type=checkbox], .ti-grid .tp-check input { width: 18px; height: 18px; flex: none; margin: 0; }
+.ti-married { font-size: .9rem; }

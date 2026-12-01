@@ -25,7 +25,25 @@
     }),
     // 綜合所得稅（115 年度）：所得淨額級距，用來估「一般所得稅額」
     income: Object.freeze({
+      label: '115 年度所得（116 年 5 月申報）',
       brackets: Object.freeze([[61 * W, 5], [138 * W, 12], [277 * W, 20], [519 * W, 30], [Infinity, 40]]),
+      exemption: 10.1 * W,            // 免稅額每人
+      exemptionSenior: 15.15 * W,     // 年滿 70 歲的本人、配偶、受扶養直系尊親屬
+      standard: 13.6 * W,             // 標準扣除額（有配偶加倍）
+      salary: 22.7 * W,               // 薪資所得特別扣除額（每人，以薪資為限）
+      disability: 22.7 * W,           // 身心障礙特別扣除額（每人）
+      savings: 27 * W,                // 儲蓄投資特別扣除額（每戶，以利息為限）
+      education: 2.5 * W,             // 教育學費特別扣除額（大專以上子女每人）
+      preschool1: 15 * W,             // 幼兒學前：6 歲以下第 1 名子女
+      preschool2: 22.5 * W,           // 幼兒學前：第 2 名起每人
+      ltc: 18 * W,                    // 長期照顧特別扣除額（每人）
+      rent: 18 * W,                   // 房屋租金支出特別扣除額（每戶，不得與購屋借款利息同時）
+      mortgage: 30 * W,               // 購屋借款利息列舉上限（先減儲蓄投資特別扣除額）
+      premium: 2.4 * W,               // 人身保險費列舉：每人上限（健保費不受限）
+      donationRate: 20,               // 一般捐贈列舉：綜合所得總額 20% 為限
+      basicLiving: 22 * W,            // 每人基本生活所需費用（115 年度）
+      divCreditRate: 8.5, divCreditCap: 8 * W, divSeparateRate: 28, // 股利：合併計稅抵減 8.5%（每戶 8 萬為限）或分開 28%
+      richRate: 20,                   // 幼兒學前、長照、租金：適用稅率 20% 以上、股利分開計稅、基本所得額超過 750 萬者不適用
     }),
     // 個人最低稅負（所得基本稅額條例）：113 年度起金額，114、115 年度未達調整標準、沿用
     amt: Object.freeze({
@@ -185,6 +203,122 @@
     return progressive(int(net, '綜合所得淨額'), RULES.income.brackets).tax;
   }
 
+  // ---------- 綜合所得稅完整試算 ----------
+  // input（金額皆元）：
+  //   self / spouse：{ age, salary, interest, dividend, other, disabled }（spouse 為 null 表示單身）
+  //   deps：[{ age, relation: 'child'|'parent'|'other', disabled, college, ltc }]（受扶養親屬）
+  //   ltcSelf / ltcSpouse：本人、配偶符合長照需要
+  //   itemized：{ premium, premiumPersons, nhi, medical, donation, mortgage, other }；rent：房屋租金支出
+  //   amtExtra：計入基本所得額的其他項目（海外所得、保險給付超額等），判斷 750 萬排富用
+  function incomeFull(input) {
+    const R = RULES.income;
+    const p0 = person(input.self || {}, '本人');
+    const p1 = input.spouse ? person(input.spouse, '配偶') : null;
+    const deps = (input.deps || []).map((d, i) => ({ age: age(d.age, `受扶養親屬 ${i + 1}`), relation: d.relation || 'child', disabled: !!d.disabled, college: !!d.college, ltc: !!d.ltc }));
+    const rentPaid = int(input.rent, '房屋租金');
+    const it = input.itemized || {};
+    const amtExtra = int(input.amtExtra, '其他計入基本所得額項目');
+    const people = 1 + (p1 ? 1 : 0) + deps.length;
+    const senior = (a) => a !== null && a >= 70;
+    const exOf = (a, canSenior = true) => (canSenior && senior(a) ? R.exemptionSenior : R.exemption);
+    const exSelf = exOf(p0.age), exSpouse = p1 ? exOf(p1.age) : 0;
+    const exDeps = deps.reduce((t, d) => t + exOf(d.age, d.relation === 'parent'), 0);
+    const exemption = exSelf + exSpouse + exDeps;
+    const all = [p0, ...(p1 ? [p1] : [])];
+    const sum = (k) => all.reduce((t, p) => t + p[k], 0);
+    const grossNoDiv = sum('salary') + sum('interest') + sum('other');
+    const dividend = sum('dividend');
+
+    // 一般扣除額：標準 vs 列舉（自動取大）
+    const standard = R.standard * (p1 ? 2 : 1);
+    const premiumPersons = Math.max(1, Math.round(Number(it.premiumPersons || people)));
+    const premium = Math.min(int(it.premium, '人身保險費'), R.premium * premiumPersons);
+    const savingsBase = Math.min(sum('interest'), R.savings);
+    const mortgageRaw = int(it.mortgage, '購屋借款利息');
+    const mortgage = rentPaid ? 0 : Math.max(0, Math.min(mortgageRaw, R.mortgage) - savingsBase);
+    const itemizedFor = (gross) => {
+      const rows = [
+        { label: '人身保險費（每人 2.4 萬為限）', amount: premium },
+        { label: '全民健保費', amount: int(it.nhi, '健保費') },
+        { label: '醫藥及生育費', amount: int(it.medical, '醫藥費') },
+        { label: '捐贈（綜合所得總額 20% 為限）', amount: Math.min(int(it.donation, '捐贈'), Math.floor(gross * R.donationRate / 100)) },
+        { label: '購屋借款利息（30 萬為限，先減儲蓄投資特扣）', amount: mortgage },
+        { label: '其他列舉', amount: int(it.other, '其他列舉') },
+      ];
+      return { rows, total: rows.reduce((t, x) => t + x.amount, 0) };
+    };
+
+    // 特別扣除額（排富項目另算）
+    const salaryDed = (p) => Math.min(p.salary, R.salary);
+    const disabledN = all.filter((p) => p.disabled).length + deps.filter((d) => d.disabled).length;
+    const disability = disabledN * R.disability;
+    const education = deps.filter((d) => d.college && d.relation === 'child').length * R.education;
+    const kids = deps.filter((d) => d.relation === 'child' && d.age !== null && d.age <= 6).length;
+    const preschoolFull = kids ? R.preschool1 + (kids - 1) * R.preschool2 : 0;
+    const ltcN = (input.ltcSelf ? 1 : 0) + (p1 && input.ltcSpouse ? 1 : 0) + deps.filter((d) => d.ltc).length;
+    const ltcFull = ltcN * R.ltc;
+    const rentFull = Math.min(rentPaid, R.rent);
+
+    // 單一組合計算：split＝'none'|'salary'|'all'，divSep＝股利分開計稅
+    function calc(split, divSep) {
+      const gross = grossNoDiv + (divSep ? 0 : dividend);
+      const itm = itemizedFor(gross);
+      const general = Math.max(standard, itm.total);
+      const generalType = itm.total > standard ? 'itemized' : 'standard';
+      const base = { gross, exemption, general, generalType, itemized: itm, savings: savingsBase, salary: all.reduce((t, p) => t + salaryDed(p), 0), disability, education };
+      const tryRich = (withRich) => {
+        const pre = withRich ? preschoolFull : 0, ltc = withRich ? ltcFull : 0, rent = withRich ? rentFull : 0;
+        const compare = exemption + general + savingsBase + disability + education + pre + ltc + rent;
+        const living = Math.max(0, R.basicLiving * people - compare);
+        const net = Math.max(0, gross - exemption - general - base.salary - savingsBase - disability - education - pre - ltc - rent - living);
+        return { pre, ltc, rent, living, compare, net };
+      };
+      let d = tryRich(true);
+      const richReason = divSep ? '股利選擇分開計稅' : (topRate(d.net) >= R.richRate ? `所得淨額適用稅率達 ${R.richRate}%` : (d.net + amtExtra > RULES.amt.deduction ? '基本所得額超過 750 萬' : ''));
+      if (richReason && (preschoolFull || ltcFull || rentFull)) d = tryRich(false);
+
+      // 配偶分開計稅的部分
+      let sepNet = 0, sepLabel = '';
+      if (p1 && split !== 'none') {
+        if (split === 'salary') {
+          sepNet = Math.max(0, p1.salary - salaryDed(p1) - exSpouse - (p1.disabled ? R.disability : 0));
+          sepLabel = '配偶薪資分開計稅';
+        } else {
+          const spSav = Math.min(p1.interest, R.savings);
+          const spGross = p1.salary + p1.interest + p1.other + (divSep ? 0 : p1.dividend);
+          sepNet = Math.max(0, spGross - salaryDed(p1) - exSpouse - spSav - (p1.disabled ? R.disability : 0));
+          sepLabel = '配偶各類所得分開計稅';
+        }
+      }
+      const sepPart = p1 && split !== 'none' ? (split === 'salary'
+        ? p1.salary - salaryDed(p1) - exSpouse - (p1.disabled ? R.disability : 0)
+        : (p1.salary + p1.interest + p1.other + (divSep ? 0 : p1.dividend)) - salaryDed(p1) - exSpouse - Math.min(p1.interest, R.savings) - (p1.disabled ? R.disability : 0)) : 0;
+      // 主申報部分＝全戶淨額扣掉配偶分出去的部分（分出部分若為負，原本就抵用不到，不搬回來）
+      const mainNet = Math.max(0, d.net - Math.max(0, sepPart));
+      const mainTax = progressive(mainNet, R.brackets).tax;
+      const sepTax = progressive(sepNet, R.brackets).tax;
+      const divCredit = divSep ? 0 : Math.min(Math.round(dividend * R.divCreditRate / 100), R.divCreditCap);
+      const divSepTax = divSep ? Math.round(dividend * R.divSeparateRate / 100) : 0;
+      const tax = mainTax + sepTax + divSepTax - divCredit; // 可抵減稅額超過應納稅額可退還，所以可能為負
+      return { split, divSep, ...base, ...d, richReason: (preschoolFull || ltcFull || rentFull) ? richReason : '', mainNet, sepNet, sepLabel, mainTax, sepTax, divCredit, divSepTax, tax,
+        rate: Math.max(topRate(mainNet), sepNet ? topRate(sepNet) : 0) };
+    }
+    const splits = p1 ? ['none', 'salary', 'all'] : ['none'];
+    const combos = [];
+    splits.forEach((sp) => [false, ...(dividend ? [true] : [])].forEach((ds) => combos.push(calc(sp, ds))));
+    const best = combos.reduce((a, b) => (b.tax < a.tax ? b : a));
+    const plain = combos[0];
+    return { people, combos, best, plain, saving: plain.tax - best.tax, dividend, label: R.label };
+  }
+  function person(p, label) {
+    return { age: age(p.age, label), salary: int(p.salary, `${label}薪資`), interest: int(p.interest, `${label}利息`), dividend: int(p.dividend, `${label}股利`), other: int(p.other, `${label}其他所得`), disabled: !!p.disabled };
+  }
+  // 所得淨額落在哪一級的稅率
+  function topRate(net) {
+    const hit = RULES.income.brackets.find(([top]) => net <= top);
+    return (hit || RULES.income.brackets[RULES.income.brackets.length - 1])[1];
+  }
+
   // ---------- 個人最低稅負（基本稅額）----------
   // input: { netIncome, regularTax?（null＝依級距自動估）, deathBenefit, otherBenefit, overseas, other }
   //   deathBenefit：要保人與受益人不同的人壽／年金保險「死亡給付」（同一申報戶全年合計）
@@ -221,7 +355,7 @@
 
   const api = Object.freeze({
     get RULES() { return RULES; }, get year() { return RULES.year; }, get rocYear() { return roc(RULES.year); },
-    RULES_BY_YEAR, YEARS, setYear, mountYearSwitch, FORMS, estate, gift, progressive, incomeTax, amt, W,
+    RULES_BY_YEAR, YEARS, setYear, mountYearSwitch, FORMS, estate, gift, progressive, incomeTax, incomeFull, topRate, amt, W,
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.EastoneTax = api;
