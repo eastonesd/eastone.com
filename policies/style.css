@@ -654,3 +654,8 @@ table.codes-table td.presets{ color:var(--tc-fg-6b6656); font-size:.84rem; }
 .member-bar b { color: var(--tc-fg-b8892b); }
 .member-bar a { margin-left: auto; color: var(--tc-fg-b8892b); font-weight: 700; text-decoration: none; }
 #navForm[hidden], #btnEditRecord[hidden], #btnImportBackup[hidden], .member-bar[hidden] { display: none !important; }
+
+/* 保單條款：選保險公司 */
+.pc-co { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--tc-fg-1b2a4a); margin-bottom: 14px; }
+.pc-co select { height: 38px; padding: 0 10px; font: inherit; font-weight: 700; color: var(--tc-fg-1b2a4a); border: 1.5px solid var(--tc-bd-1b2a4a); border-radius: 8px; background: var(--tc-bg-ffffff); min-width: 200px; }
+#codeKindTabs[hidden] { display: none; }

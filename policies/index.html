@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="../shared/site-header.css?v=20261127-1">
 <link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
 <link rel="stylesheet" href="../clients/picker.css?v=20261116-1">
-<link rel="stylesheet" href="style.css?v=20261130-2">
+<link rel="stylesheet" href="style.css?v=20261202-1">
 </head>
 <body data-cm="pc" data-cm-root="../">
 
@@ -35,7 +35,7 @@
 </div>
 
 <header class="topbar">
-  <h1>客戶保單管理<small>PROPERTY INSURANCE MANAGEMENT</small></h1>
+  <h1>產物保險資料庫<small>PROPERTY INSURANCE DATABASE</small></h1>
   <nav class="tabs">
     <button type="button" class="tab-btn active" id="navForm">＋ 新增保單</button>
     <button type="button" class="tab-btn" id="navList">📁 保單彙總</button>
@@ -93,6 +93,7 @@
 <!-- 保單條款 -->
 <div id="codesWrap" style="display:none;">
   <div class="card">
+    <label class="pc-co">保險公司<select id="pcCompany"></select></label>
     <div class="kind-tabs" role="tablist" id="codeKindTabs">
       <button type="button" class="kind-tab active" data-kind="vehicle">車險</button>
       <button type="button" class="kind-tab" data-kind="personal">個人險</button>
@@ -111,8 +112,8 @@
 <script src="zipcodes.js?v=20261116-1"></script>
 <script src="db.js?v=20261130-1"></script>
 <script src="../clients/picker.js?v=20261116-1"></script>
-<script src="script.js?v=20261130-2"></script>
-<script src="clauses.js?v=20261116-1"></script>
+<script src="script.js?v=20261202-1"></script>
+<script src="clauses.js?v=20261202-1"></script>
 <script src="../shared/cm-nav.js?v=20261130-1"></script>
 </body>
 </html>

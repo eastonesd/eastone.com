@@ -23,6 +23,12 @@
     loaded = true;
   }
 
+  window.pcClausesLoad = async () => { if (!loaded) await load(); };
+  window.pcClauseCompanies = () => [...new Set(clauses.map((c) => c.company).filter(Boolean))];
+  window.pcClauseCounts = () => clauses.reduce((m, c) => { m[c.company] = (m[c.company] || 0) + 1; return m; }, {});
+  const curCo = () => (window.pcCompany ? window.pcCompany() : '富邦產險');
+  const mine = () => clauses.filter((c) => (c.company || '富邦產險') === curCo());
+
   function panel() {
     let box = document.getElementById('clausePanel');
     if (!box) {
@@ -37,7 +43,7 @@
   window.pcClausesAfter = async function () {
     if (!loaded) await load();
     document.querySelectorAll('#codesHolder .cl-cell').forEach((td) => {
-      const hit = clauses.filter((c) => c.code === td.dataset.code);
+      const hit = mine().filter((c) => c.code === td.dataset.code);
       td.innerHTML = hit.length
         ? hit.map((c) => `<button type="button" class="cl-link" data-id="${c.id}">查看${c.verified ? '' : '<i>待核對</i>'}</button>`).join('')
         : '';
@@ -45,11 +51,11 @@
     const box = panel();
     box.innerHTML = `
       <div class="cl-head">
-        <div class="step-title" style="margin:0;">已建檔條款 <small>${clauses.length} 份</small></div>
+        <div class="step-title" style="margin:0;">${e(curCo())}已建檔條款 <small>${mine().length} 份</small></div>
         ${isAdmin ? '<button type="button" class="btn btn-primary cl-ai" id="clAiOpen">AI 讀取條款</button>' : ''}
       </div>
       <div id="clAiBox"></div>
-      ${clauses.length ? `<div class="cl-list">${clauses.map((c) => `
+      ${mine().length ? `<div class="cl-list">${mine().map((c) => `
         <button type="button" class="cl-item" data-id="${c.id}">
           <b>${e(c.code || '—')}</b><span>${e(c.name)}</span>
           <em>${e(c.section)}${c.verified ? '' : '・待核對'}</em>
@@ -108,7 +114,7 @@
     box.innerHTML = `
       <div class="cl-ai-form">
         <p class="hint">上傳產險條款 PDF（或貼條款網址），AI 會整理保障內容、注意事項與不保事項。結果不會直接存檔，核對修改後按「儲存」才會建檔。</p>
-        <div class="field"><label>保險公司</label><input type="text" id="clCompany" value="富邦產險"></div>
+        <div class="field"><label>保險公司</label><input type="text" id="clCompany" value="${e(curCo())}"></div>
         <div class="field"><label>條款 PDF</label><input type="file" id="clFile" accept="application/pdf,.pdf"></div>
         <div class="field"><label>或條款網址</label><input type="text" id="clUrl" placeholder="https://…pdf"></div>
         <div class="cl-row"><span class="hint" id="clStatus"></span>

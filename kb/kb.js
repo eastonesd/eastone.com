@@ -36,12 +36,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("kb-ai").addEventListener("click", openImport);
   $("kb-new").addEventListener("click", () => editProduct(null));
   $("kb-search").addEventListener("input", renderList);
+  $("kb-company").addEventListener("change", () => {
+    try { localStorage.setItem("eastone.kbCompany", $("kb-company").value); } catch { /* 無痕 */ }
+    renderList();
+  });
   document.querySelectorAll("#kb-filter button").forEach((b) => b.addEventListener("click", () => {
     kbFilter = b.dataset.f;
     document.querySelectorAll("#kb-filter button").forEach((x) => x.classList.toggle("on", x === b));
     renderList();
   }));
   try { await KB.load(); } catch (err) { $("kb-list").textContent = "讀取失敗：" + (err.message || err); return; }
+  fillCompanies();
   renderList();
   renderGaps();
   const hash = decodeURIComponent(location.hash.slice(1));
@@ -49,14 +54,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (p) openProduct(p.id);
 });
 
+// 保險公司下拉：合併過的公司算同一家（安泰→富邦、中國人壽→凱基…），依商品數多到少
+function fillCompanies() {
+  const n = {};
+  KB.products.forEach((p) => { const g = kbCompanyGroup(p.company); n[g] = (n[g] || 0) + 1; });
+  const sel = $("kb-company");
+  let saved = "";
+  try { saved = localStorage.getItem("eastone.kbCompany") || ""; } catch { /* 無痕 */ }
+  sel.innerHTML = `<option value="">全部公司（${KB.products.length}）</option>` + Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b, "zh-Hant"))
+    .map((g) => `<option value="${esc(g)}">${esc(g)}（${n[g]}）</option>`).join("");
+  sel.value = n[saved] ? saved : "";
+}
+
 function renderList() {
   const q = $("kb-search").value.trim().toUpperCase();
-  const list = KB.products.filter((p) => (kbFilter !== "todo" || !p.verified) && (!q || [p.code, p.name, p.company].some((x) => String(x).toUpperCase().includes(q))));
-  const todo = KB.products.filter((p) => !p.verified).length;
+  const co = $("kb-company").value;
+  const list = KB.products.filter((p) => (!co || kbCompanyGroup(p.company) === co) && (kbFilter !== "todo" || !p.verified) && (!q || [p.code, p.name, p.company].some((x) => String(x).toUpperCase().includes(q))))
+    .sort((a, b) => String(a.code).localeCompare(String(b.code)));
+  const pool = KB.products.filter((p) => !co || kbCompanyGroup(p.company) === co);
+  const todo = pool.filter((p) => !p.verified).length;
   const tb = document.querySelector('#kb-filter [data-f="todo"]');
   if (tb) tb.textContent = `待驗證 ${todo}`;
   const ab = document.querySelector('#kb-filter [data-f="all"]');
-  if (ab) ab.textContent = `全部 ${KB.products.length}`;
+  if (ab) ab.textContent = `全部 ${pool.length}`;
   $("kb-list").innerHTML = list.length ? `<div class="kb-scroll"><table class="kb-table">
     <thead><tr><th>代號</th><th>名稱</th><th>主／附</th><th>類型</th><th>保障至</th><th class="kb-st">狀態</th></tr></thead>
     <tbody>${list.map((p) => `<tr data-id="${p.id}" class="${p.id === current ? "active" : ""}">

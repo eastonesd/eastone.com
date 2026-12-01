@@ -101,3 +101,5 @@
 .kb-gap-n { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--tc-bg-fff6dd, #FFF6DD); color: #8C6A2A; font-weight: 900; line-height: 1; }
 .kb-gap-n small { font-size: .6rem; font-weight: 500; }
 .kb-gap-hint { font-size: .8rem; color: var(--tc-fg-6b6656); margin: 10px 0 0; }
+
+.kb-company { height: 38px; padding: 0 10px; font: inherit; font-weight: 700; color: var(--tc-fg-1b2a4a); border: 1.5px solid var(--tc-bd-1b2a4a); border-radius: 8px; background: var(--tc-bg-ffffff); flex: none; max-width: 240px; }

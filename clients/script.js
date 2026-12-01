@@ -34,8 +34,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   addPolicyRow(); // 預設一列
   // 從保單頁「← 返回客戶資料」回來時，直接打開客戶清單
   const backTo = decodeURIComponent((location.hash.match(/^#client=([\w-]+)/) || [])[1] || "");
-  if (location.hash === "#filelist" || backTo) document.querySelector('.tab-btn[data-tab="filelist"]').click();
+  // 打開這一頁預設是客戶清單；#codes 才進人壽保險資料庫，#new 直接新增客戶
   if (location.hash === "#codes") document.querySelector('.tab-btn[data-tab="codes"]').click();
+  else if (location.hash === "#new") document.querySelector('.tab-btn[data-tab="wizard"]').click();
+  else document.querySelector('.tab-btn[data-tab="filelist"]').click();
   await refreshFileList();
   if (backTo) {
     history.replaceState(null, "", location.pathname + location.search + "#filelist");
@@ -82,8 +84,7 @@ function bindTabs() {
       document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
       if (btn.dataset.tab === "filelist") refreshFileList();
       if (btn.dataset.tab === "codes") refreshCodeList();
-      // 新增客戶在客戶總覽、人壽管理都有，點它不換模組
-      if (window.cmSetModule && btn.dataset.tab !== "wizard") window.cmSetModule(btn.dataset.tab === "codes" ? "life" : "overview");
+      if (window.cmSetModule) window.cmSetModule(btn.dataset.tab === "codes" ? "life" : "overview");
     });
   });
   // 上方模組列點「人壽管理／客戶總覽」只會改網址 #，同一頁要自己切分頁

@@ -1393,8 +1393,38 @@ document.querySelectorAll('#flAll .kind-tab').forEach(b => b.addEventListener('c
 
 // ========================= 保單條款 =========================
 let codeKind = 'vehicle';
-function showCodes() {
+// 產險公司：險種代號表目前只有富邦產險；其他公司只顯示已建檔條款
+const PC_COMPANIES = ['富邦產險', '國泰世紀產險', '新光產險', '明台產險', '和泰產險', '新安東京海上產險', '第一產險', '兆豐產險', '台灣產險', '華南產險', '旺旺友聯產險', '泰安產險', '南山產險', '安達產險', '中國信託產險'];
+const PC_CODE_TABLE = '富邦產險';
+function pcCompany() {
+  try { return localStorage.getItem('eastone.pcCompany') || PC_CODE_TABLE; } catch { return PC_CODE_TABLE; }
+}
+window.pcCompany = pcCompany;
+function fillPcCompanies() {
+  const sel = document.getElementById('pcCompany');
+  const extra = (window.pcClauseCompanies ? window.pcClauseCompanies() : []).filter(c => !PC_COMPANIES.includes(c));
+  const counts = window.pcClauseCounts ? window.pcClauseCounts() : {};
+  sel.innerHTML = [...PC_COMPANIES, ...extra].map(c => `<option value="${escH(c)}">${escH(c)}${counts[c] ? `（條款 ${counts[c]}）` : ''}</option>`).join('');
+  sel.value = pcCompany();
+  if (!sel.value) sel.value = PC_CODE_TABLE;
+}
+document.getElementById('pcCompany').addEventListener('change', (e) => {
+  try { localStorage.setItem('eastone.pcCompany', e.target.value); } catch { /* 無痕 */ }
+  showCodes();
+});
+async function showCodes() {
   setView('codes');
+  if (window.pcClausesLoad) await window.pcClausesLoad();
+  fillPcCompanies();
+  const co = pcCompany();
+  const hasTable = co === PC_CODE_TABLE;
+  document.getElementById('codeKindTabs').hidden = !hasTable;
+  if (!hasTable) {
+    document.getElementById('codeHint').textContent = `${co}的險種代號表還沒建立；下方是這家公司已建檔的條款。`;
+    document.getElementById('codesHolder').innerHTML = '';
+    if (window.pcClausesAfter) window.pcClausesAfter(codeKind);
+    return;
+  }
   document.querySelectorAll('#codeKindTabs .kind-tab').forEach(b => b.classList.toggle('active', b.dataset.kind === codeKind));
   const hint = document.getElementById('codeHint');
   const holder = document.getElementById('codesHolder');

@@ -485,3 +485,12 @@ html[data-theme="dark"] .cs-lamp.on { color: #b9e0c0; } html[data-theme="dark"] 
 .detail-row:has(> .dt-ck) { flex-wrap: wrap; align-items: flex-start; }
 .detail-row > .dt-ck { flex: 0 1 auto; min-width: 230px; }
 .detail-row > .dt-cs { flex: 1 1 280px; }
+
+/* 客戶總覽／人壽保險資料庫：右上角改成按鍵 */
+.act-tabs { gap: 8px; }
+.act-tabs .tab-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: 1.5px solid var(--tc-bd-1b2a4a); border-radius: 10px;
+  background: var(--tc-bg-ffffff); color: var(--tc-fg-1b2a4a); font-weight: 700; text-decoration: none; letter-spacing: .03em; }
+.act-tabs .tab-btn:hover { background: var(--tc-bg-fff8e6); color: var(--tc-fg-121d33); }
+.act-tabs .tab-btn.active { background: var(--tc-bg-1b2a4a); color: #fff; border-color: var(--tc-bd-1b2a4a); }
+.act-tabs .tab-btn[hidden] { display: none; }
+.topbar h1 span[hidden] { display: none; }
