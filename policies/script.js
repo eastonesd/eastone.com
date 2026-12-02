@@ -43,6 +43,13 @@ const VEHICLE_TYPES = ['00 小輕', '01 普輕', '02 普重', '32 大重', '35 �
 // 舊資料只有「汽車／普重／大重」三種，讀取時換成新的車種代號
 const LEGACY_VTYPE = { '汽車': '03 自小客', '普重': '02 普重', '大重': '32 大重' };
 const normVType = (v) => LEGACY_VTYPE[v] || v || '';
+// 機車／汽車：依車種判斷，任意險清單跟著切換（沒選車種時先當機車）
+const MOTO_VT = ['00', '01', '02', '32', '35'];
+function vehKind(vt) {
+  const c = String(normVType(vt)).slice(0, 2);
+  return !c || MOTO_VT.includes(c) ? 'moto' : 'car';
+}
+const KIND_NAME = { moto: '機車', car: '汽車' };
 
 // ------------------------------------------------------------
 // 任意險：每個代號的名稱與常用保額
@@ -88,7 +95,53 @@ const VOL_CODES = {
   '6AA1':     { name: '租賃電池損失責任保險', presets: ['2.5萬', '3萬', '4萬', '5萬'] },
   '83F1':     { name: '享安心家庭綜合保險-家庭財物被竊', presets: ['5000/50%/5萬', '10000/50%/10萬', '10000/100%/15萬'] },
   '83F2':     { name: '享安心家庭綜合保險-家庭日常生活責任', presets: ['50萬', '100萬', '150萬', '200萬'] },
+
+  // ================= 汽車險（富邦 汽車險-標準版） =================
+  // ----- 車體／竊盜（保額選填） -----
+  '05':       { name: '車體損失險乙式', presets: [], optional: true },
+  '09':       { name: '車體損失險丙式', presets: [], optional: true },
+  '07':       { name: '車體全損免折舊', noAmount: true },
+  '11':       { name: '竊盜損失保險(自負額10%)', presets: [], optional: true },
+  '17':       { name: '竊盜全損免折舊', noAmount: true },
+  // ----- 責任險 -----
+  '58A':      { name: '交通事故傷害險-含住院日額', presets: [], optional: true },
+  '58B':      { name: '交通事故傷害險-不含住院日額', presets: [], optional: true },
+  '30A':      { name: '超額責任險-甲式', presets: P_EXCESS },
+  '30B':      { name: '超額責任附加條款-乙式(每一期間)', presets: P_EXCESS },
+  '30B1':     { name: '超額責任附加條款-乙式(每一事故)', presets: P_EXCESS },
+  '33':       { name: '多倍保障保險失能責任增額附加條款', presets: ['400萬', '600萬'] },
+  '38A':      { name: '刑事訴訟律師費用補償險(38A)', presets: ['5萬', '10萬', '20萬'] },
+  '50':       { name: '駕駛人傷害險', presets: ['100萬', '200萬'] },
+  '50A':      { name: '駕駛人傷害險-實支實付', presets: ['100萬', '200萬'] },
+  '51C1':     { name: '乘客體傷責任險', presets: ['100萬', '400萬', '800萬'], old: ['第三人責任險-附加乘客體傷責任'] },
+  '52A':      { name: '僱主體傷責任險', presets: [], optional: true },
+  '53A1':     { name: '旅客責任保險', presets: [], optional: true },
+  '55A':      { name: '增額乘客責任險-甲式', presets: [], optional: true },
+  '55B':      { name: '增額乘客責任險-乙式', presets: [], optional: true },
+  '59D1':     { name: '單一事故駕駛人傷害險(汽車)', presets: [], optional: true },
+  '79A':      { name: '汽車國道拖吊交通費用補償保險', presets: [], optional: true },
+  '83G1':     { name: '享安心家庭綜合保險-車內動產被竊', presets: [], optional: true },
+  '83G2':     { name: '享安心家庭綜合保險-車內寵物意外費用', presets: [], optional: true },
+  '83G3':     { name: '享安心家庭綜合保險-車內寵物意外責任', presets: [], optional: true },
+  '2Q31':     { name: '第三人體傷例假日或國道附加條款', noAmount: true },
+  '2Q32':     { name: '第三人財損例假日或國道附加條款', noAmount: true },
+  '2Q50':     { name: '駕駛人傷害例假日或國道附加條款', noAmount: true },
+  '2Q51':     { name: '乘客體傷例假日或國道附加條款', noAmount: true },
+  // ----- 附加條款 -----
+  'KM01':     { name: '約定月折舊', noAmount: true },
+  'KM02':     { name: '車體險零配件增額', presets: [], optional: true },
+  'KP22':     { name: '汽車車體損失保險稀有廠牌高價車型附加條款', noAmount: true },
 };
+// 同一個代號在汽車險的常用保額不同時，另外列
+const CAR_PRESETS = {
+  '31': ['200萬', '400萬', '1000萬', '3000萬'],
+  '32': ['10萬', '20萬', '30萬', '50萬'],
+  '38': ['5萬', '10萬', '20萬'],
+  '27A': ['5萬'], '27A1': ['5萬'],
+};
+function presetsOf(code, kind = vehKind(state.vehicleType)) {
+  return (kind === 'car' && CAR_PRESETS[code]) || VOL_CODES[code].presets || [];
+}
 // 畫面上的列（依這個順序顯示）
 //   variants：勾選後用下拉選其中一種
 //   bundle：勾選就是整組一起投保（不能拆開）
@@ -98,51 +151,83 @@ const VOL_SECTIONS = [
   { key: 'liab',   title: '責任險' },
   { key: 'clause', title: '附加條款' },
 ];
+// kinds：只在機車（moto）或汽車（car）出現；沒寫＝兩邊都有
+//   badge：卡片上顯示的代號（列 id 需唯一，汽車版同代號的列用 C 結尾區分）
+const VK_M = ['moto'], VK_C = ['car'];
 const VOL_ROWS = [
-  { row: '0G', codes: ['0G'], section: 'damage' },
+  // ---- 機車 ----
+  { row: '0G', codes: ['0G'], section: 'damage', kinds: VK_M },
   { row: '0J', codes: ['0J'], section: 'damage' },
-  { row: '0K', codes: ['0K'], section: 'damage' },
-  { row: '0L', codes: ['0L'], section: 'damage' },
-  { row: '0X', codes: ['0X'], section: 'damage' },
-  { row: '18', codes: ['18'], section: 'damage', autoWith: ['0K'] },   // 勾 18 自動勾 0K，0K 可再取消
+  { row: '0K', codes: ['0K'], section: 'damage', kinds: VK_M },
+  { row: '0L', codes: ['0L'], section: 'damage', kinds: VK_M },
+  { row: '0X', codes: ['0X'], section: 'damage', kinds: VK_M },
+  { row: '18', codes: ['18'], section: 'damage', autoWith: ['0K'], kinds: VK_M },   // 勾 18 自動勾 0K，0K 可再取消
+  // ---- 汽車：車體／竊盜 ----
+  { row: '05', codes: ['05'], section: 'damage', kinds: VK_C },
+  { row: '09', codes: ['09'], section: 'damage', kinds: VK_C },
+  { row: '07', codes: ['07'], section: 'damage', kinds: VK_C },
+  { row: '11', codes: ['11'], section: 'damage', kinds: VK_C },
+  { row: '17', codes: ['17'], section: 'damage', kinds: VK_C },
+  // ---- 責任險 ----
   { row: '27', label: '慰問金保險', variants: ['27A', '27A1'], group: 'tp', section: 'liab' },
   { row: '31', codes: ['31'], group: 'tp', section: 'liab' },
   { row: '32', codes: ['32'], group: 'tp', section: 'liab' },
-  { row: '30', label: '超額責任險', variants: ['30G', '30G1', '30G2'], section: 'liab' },
-  { row: '3B', label: '機車第三人責任（慰問金＋傷害＋財損）', bundle: ['3B27', '3B31', '3B32'], section: 'liab' },
-  { row: '3FA', codes: ['3FA'], section: 'liab' },
-  { row: '38', codes: ['38'], section: 'liab' },
-  { row: '50B', codes: ['50B'], section: 'liab' },
-  { row: '59', codes: ['59'], section: 'liab' },
-  { row: '51A', label: '乘客體傷責任險', variants: ['51A', '51A+275A', '51A+275B'], section: 'liab' },
+  { row: '30', label: '超額責任險', variants: ['30G', '30G1', '30G2'], section: 'liab', kinds: VK_M },
+  { row: '30C', badge: '30', label: '超額責任險', variants: ['30A', '30B', '30B1'], section: 'liab', kinds: VK_C },
+  { row: '33', codes: ['33'], section: 'liab', kinds: VK_C },
+  { row: '3B', label: '機車第三人責任（慰問金＋傷害＋財損）', bundle: ['3B27', '3B31', '3B32'], section: 'liab', kinds: VK_M },
+  { row: '3FA', codes: ['3FA'], section: 'liab', kinds: VK_M },
+  { row: '38', codes: ['38'], section: 'liab', kinds: VK_M },
+  { row: '38C', badge: '38', label: '刑事訴訟律師費用補償險', variants: ['38', '38A'], section: 'liab', kinds: VK_C },
+  { row: '50B', codes: ['50B'], section: 'liab', kinds: VK_M },
+  { row: '50C', badge: '50', label: '駕駛人傷害險', variants: ['50', '50A'], section: 'liab', kinds: VK_C },
+  { row: '59', codes: ['59'], section: 'liab', kinds: VK_M },
+  { row: '59D1', codes: ['59D1'], section: 'liab', kinds: VK_C },
+  { row: '51A', label: '乘客體傷責任險', variants: ['51A', '51A+275A', '51A+275B'], section: 'liab', kinds: VK_M },
+  { row: '51C1', codes: ['51C1'], section: 'liab', kinds: VK_C },
+  { row: '52A', codes: ['52A'], section: 'liab', kinds: VK_C },
+  { row: '53A1', codes: ['53A1'], section: 'liab', kinds: VK_C },
+  { row: '55', label: '增額乘客責任險', variants: ['55A', '55B'], section: 'liab', kinds: VK_C },
+  { row: '58', label: '交通事故傷害險', variants: ['58A', '58B'], section: 'liab', kinds: VK_C },
   { row: '77C', codes: ['77C'], section: 'liab' },
-  { row: '6AA1', codes: ['6AA1'], section: 'liab' },
-  { row: '83', label: '享安心家庭綜合保險', variants: ['83F1', '83F2'], section: 'liab' },
-  { row: 'KP02', codes: ['KP02'], section: 'clause' },
-  { row: 'KP05', codes: ['KP05'], section: 'clause' },
-  { row: 'KP12', codes: ['KP12'], section: 'clause' },
-  { row: 'KP17', codes: ['KP17'], section: 'clause' },
+  { row: '79A', codes: ['79A'], section: 'liab', kinds: VK_C },
+  { row: '6AA1', codes: ['6AA1'], section: 'liab', kinds: VK_M },
+  { row: '83', label: '享安心家庭綜合保險', variants: ['83F1', '83F2'], section: 'liab', kinds: VK_M },
+  { row: '83C', badge: '83', label: '享安心家庭綜合保險', variants: ['83F1', '83F2', '83G1', '83G2', '83G3'], section: 'liab', kinds: VK_C },
+  { row: '2Q31', codes: ['2Q31'], section: 'liab', kinds: VK_C },
+  { row: '2Q32', codes: ['2Q32'], section: 'liab', kinds: VK_C },
+  { row: '2Q50', codes: ['2Q50'], section: 'liab', kinds: VK_C },
+  { row: '2Q51', codes: ['2Q51'], section: 'liab', kinds: VK_C },
+  // ---- 附加條款 ----
+  { row: 'KP02', codes: ['KP02'], section: 'clause', kinds: VK_M },
+  { row: 'KP05', codes: ['KP05'], section: 'clause', kinds: VK_M },
+  { row: 'KP12', codes: ['KP12'], section: 'clause', kinds: VK_M },
+  { row: 'KP17', codes: ['KP17'], section: 'clause', kinds: VK_M },
+  { row: 'KM01', codes: ['KM01'], section: 'clause', kinds: VK_C },
+  { row: 'KM02', codes: ['KM02'], section: 'clause', kinds: VK_C },
+  { row: 'KP22', codes: ['KP22'], section: 'clause', kinds: VK_C },
 ];
+const rowsFor = (kind = vehKind(state.vehicleType)) => VOL_ROWS.filter(d => !d.kinds || d.kinds.includes(kind));
 // 這一列目前要投保的代號（變體列只算選中的那一個）
 function rowCodes(def, st) {
   if (def.variants) return [st.variant || def.variants[0]];
   return def.bundle || def.codes;
 }
-function rowOfCode(code) {
-  return VOL_ROWS.find(d => (d.variants || d.bundle || d.codes).includes(code));
+function rowOfCode(code, kind) {
+  return rowsFor(kind).find(d => (d.variants || d.bundle || d.codes).includes(code));
 }
 function codeFromSaved(v) {
   if (v.id && VOL_CODES[v.id]) return v.id;
   return Object.keys(VOL_CODES).find(c => VOL_CODES[c].name === v.item || (VOL_CODES[c].old || []).includes(v.item)) || null;
 }
 // 整理存檔的投保內容：舊名稱換成代號；同一列已經有新資料時，重複的舊項目丟掉
-function normalizeVoluntary(items) {
+function normalizeVoluntary(items, kind) {
   const list = (items || []).slice().sort((a, b) => (b.id ? 1 : 0) - (a.id ? 1 : 0));
   const usedRows = new Set();
   const out = [];
   list.forEach(v => {
     const code = codeFromSaved(v);
-    const def = code && rowOfCode(code);
+    const def = code && rowOfCode(code, kind);
     if (!def) { out.push({ ...v, id: null }); return; }
     if (usedRows.has(def.row) && !(def.bundle && !out.some(o => o.id === code))) return;
     usedRows.add(def.row);
@@ -174,7 +259,7 @@ function multiAmount(kind, parts) {
 // 目前勾選的任意險（給確認頁與存檔用）
 function selectedVoluntary() {
   const out = [];
-  VOL_ROWS.forEach(def => {
+  rowsFor().forEach(def => {
     const st = state.volRows[def.row];
     if (!st || !st.checked) return;
     rowCodes(def, st).forEach(code => out.push({ id: code, item: VOL_CODES[code].name, amount: (st.amounts || {})[code] || '' }));
@@ -432,11 +517,12 @@ function stepVoluntaryItems() {
         <label><span>${l}</span><input type="text" data-i="${i}" value="${escH(parts[i] || '')}" ${def.fields === 'daily' && i === 2 ? 'readonly' : ''}
           placeholder="${def.fields === 'daily' ? ['例 1000', '例 15', '自動計算'][i] : '例 60萬'}"></label>`).join('')}</div>`;
     }
-    if (!def.presets.length) return `<input type="text" class="amount-custom show" data-code="${code}" placeholder="保額（選填）" value="${cur || ''}">`;
-    const isCustom = cur && !def.presets.includes(cur);
+    const presets = presetsOf(code);
+    if (!presets.length) return `<input type="text" class="amount-custom show" data-code="${code}" placeholder="保額（選填）" value="${cur || ''}">`;
+    const isCustom = cur && !presets.includes(cur);
     return `
       <div class="amount-row">
-        ${def.presets.map(p => `<div class="amount-chip ${cur === p ? 'selected' : ''}" data-code="${code}" data-val="${p}">${p}</div>`).join('')}
+        ${presets.map(p => `<div class="amount-chip ${cur === p ? 'selected' : ''}" data-code="${code}" data-val="${p}">${p}</div>`).join('')}
         <div class="amount-chip ${isCustom ? 'selected' : ''}" data-code="${code}" data-val="__other__">其他</div>
       </div>
       <input type="text" class="amount-custom ${isCustom ? 'show' : ''}" data-code="${code}" placeholder="請輸入保額" value="${isCustom ? cur : ''}">`;
@@ -466,14 +552,15 @@ function stepVoluntaryItems() {
         }
         return `
         <div class="vol-panel ${st.checked ? 'show' : ''}" id="vpanel_${def.row}">
-          <div class="vol-panel-head"><span class="vol-code">${def.row}</span><b>${title}</b>
+          <div class="vol-panel-head"><span class="vol-code">${def.badge || def.row}</span><b>${title}</b>
             ${def.bundle ? '<span class="vol-hint">三項綁定</span>' : ''}
             ${!def.variants && !def.bundle && VOL_CODES[def.codes[0]].optional ? '<span class="vol-opt">保額選填</span>' : ''}
           </div>
           ${detail}
         </div>`;
       };
-      const anyVol = VOL_ROWS.some(d => rowState(d.row).checked) || state.legacyVoluntary.length > 0;
+      const kindRows = rowsFor();
+      const anyVol = kindRows.some(d => rowState(d.row).checked) || state.legacyVoluntary.length > 0;
       const comp = `
         <section class="vol-section">
           <div class="vol-head">強制險
@@ -483,11 +570,12 @@ function stepVoluntaryItems() {
             <button type="button" class="vol-card ${state.hasCompulsory ? 'on' : ''}" id="vcard_21"><b>21</b><small>強制險</small></button>
           </div>
         </section>
-        <div class="vol-head">任意險
+        <div class="vol-head">任意險<span class="vol-hint">${KIND_NAME[vehKind(state.vehicleType)]}險清單</span>
           <input type="text" class="vol-no" id="f_voluntary_no" placeholder="任意險保單號碼" value="${escH(state.voluntaryPolicyNo)}" ${anyVol ? '' : 'hidden'}>
         </div>`;
       return comp + VOL_SECTIONS.map(sec => {
-        const defs = VOL_ROWS.filter(d => d.section === sec.key);
+        const defs = kindRows.filter(d => d.section === sec.key);
+        if (!defs.length) return '';
         const hint = sec.key === 'liab' ? '<span class="vol-hint">27／31／32 一組</span>' : sec.key === 'clause' ? '<span class="vol-opt">不需保額</span>' : '';
         return `
         <section class="vol-section">
@@ -497,7 +585,7 @@ function stepVoluntaryItems() {
               const st = rowState(def.row);
               const title = def.label || VOL_CODES[def.codes[0]].name;
               return `<button type="button" class="vol-card ${st.checked ? 'on' : ''}" id="vcard_${def.row}" data-row="${def.row}">
-                <b>${def.row}</b><small>${title}</small></button>`;
+                <b>${def.badge || def.row}</b><small>${title}</small></button>`;
             }).join('')}
           </div>
           <div class="vol-panels">${defs.map(def => panelOf(def, rowState(def.row))).join('')}</div>
@@ -519,7 +607,7 @@ function stepVoluntaryItems() {
         if (state.hasCompulsory) compNo.focus();
       });
       const syncVolNo = () => {
-        volNo.hidden = !(VOL_ROWS.some(d => rowState(d.row).checked) || state.legacyVoluntary.length > 0);
+        volNo.hidden = !(rowsFor().some(d => rowState(d.row).checked) || state.legacyVoluntary.length > 0);
       };
       const setChecked = (row, on) => {
         rowState(row).checked = on;
@@ -534,7 +622,7 @@ function stepVoluntaryItems() {
           const on = !rowState(def.row).checked;
           if (on && def.group) {
             // 27／31／32：同組都還沒勾時，勾任何一個就三個一起勾；之後可以個別取消
-            const mates = VOL_ROWS.filter(d => d.group === def.group && d.row !== def.row);
+            const mates = rowsFor().filter(d => d.group === def.group && d.row !== def.row);
             if (mates.every(m => !rowState(m.row).checked)) mates.forEach(m => setChecked(m.row, true));
           }
           setChecked(def.row, on);
@@ -585,7 +673,7 @@ function stepVoluntaryItems() {
           const st = rowState(sel.dataset.row);
           const prev = st.amounts[st.variant];
           st.variant = sel.value;
-          st.amounts = { [sel.value]: prev && VOL_CODES[sel.value].presets.includes(prev) ? prev : (st.amounts[sel.value] || '') };
+          st.amounts = { [sel.value]: prev && presetsOf(sel.value).includes(prev) ? prev : (st.amounts[sel.value] || '') };
           const box = root.querySelector(`.vol-amount[data-row="${sel.dataset.row}"]`);
           box.innerHTML = amountPicker(sel.value, st.amounts[sel.value]);
           wireAmounts(box);
@@ -1447,14 +1535,17 @@ async function showCodes() {
     hint.textContent = '汽／機車保險的險種代號與常用保額，與「投保內容明細」的卡片相同。';
     const sec = (title, rows) => `<tr class="sec"><td colspan="4">${title}</td></tr>` + rows.map(([code, name, presets]) =>
       `<tr><td class="code">${escH(code)}</td><td>${escH(name)}</td><td class="presets">${escH(presets)}</td><td class="cl-cell" data-code="${escH(code)}"></td></tr>`).join('');
-    const rowsOf = (key) => VOL_ROWS.filter(d => d.section === key)
+    const rowsOf = (kind, key) => rowsFor(kind).filter(d => d.section === key)
       .flatMap(d => d.variants || d.bundle || d.codes)
-      .map(c => { const v = VOL_CODES[c]; return [c, v.name, v.noAmount ? '不需保額' : (v.presets || []).length ? v.presets.join('、') : '保額選填']; });
+      .map(c => { const v = VOL_CODES[c]; const ps = presetsOf(c, kind); return [c, v.name, v.noAmount ? '不需保額' : ps.length ? ps.join('、') : '保額選填']; });
+    const kindBlock = (kind) => `<tr class="sec"><td colspan="4"><b>【${KIND_NAME[kind]}險】</b></td></tr>`
+      + VOL_SECTIONS.map(s => { const rs = rowsOf(kind, s.key); return rs.length ? sec(`${KIND_NAME[kind]}｜${s.title}`, rs) : ''; }).join('');
     holder.innerHTML = `<div class="records-scroll"><table class="codes-table">
       <thead><tr><th>代號</th><th>險種名稱</th><th>常用保額</th><th>條款</th></tr></thead>
       <tbody>
         ${sec('強制險', [['21', '強制險', '依法定保額']])}
-        ${VOL_SECTIONS.map(s => sec(s.title, rowsOf(s.key))).join('')}
+        ${kindBlock('moto')}
+        ${kindBlock('car')}
       </tbody></table></div>`;
   } else {
     hint.textContent = '個人保險商品與可選的計畫。';
@@ -1529,9 +1620,10 @@ function loadStateFromRecord(r) {
   // 任意險：依代號（或舊名稱）放回對應的列；新清單沒有的舊項目原樣保留
   const volRows = {};
   const legacyVoluntary = [];
-  normalizeVoluntary(r.voluntary_items).forEach(v => {
+  const recKind = vehKind(r.vehicle_type);
+  normalizeVoluntary(r.voluntary_items, recKind).forEach(v => {
     const code = v.id;
-    const def = code && rowOfCode(code);
+    const def = code && rowOfCode(code, recKind);
     if (!def) { legacyVoluntary.push(v); return; }
     const st = (volRows[def.row] = volRows[def.row] || { checked: true, variant: '', amounts: {} });
     if (def.variants) st.variant = code;
@@ -1602,7 +1694,7 @@ function renderRecordDetail(r) {
     const license = isoToRoc(r.vehicle_license_date);
     const mfg = r.vehicle_manufacture_date ? r.vehicle_manufacture_date.split('-') : null;
     const voluntaryLines = (r.has_compulsory ? `<div class="row"><span class="k">21　強制險</span><span class="v">${COMPULSORY_AMOUNT}</span></div>` : '')
-      + normalizeVoluntary(r.voluntary_items).map(v => {
+      + normalizeVoluntary(r.voluntary_items, vehKind(r.vehicle_type)).map(v => {
       const code = v.id;
       const label = code ? `${code}　${VOL_CODES[code].name}` : v.item;
       return `<div class="row"><span class="k">${label}</span><span class="v">${v.amount || '已投保'}</span></div>`;
