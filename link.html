@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>東石家族辦公室｜連結</title>
+<meta name="description" content="加 LINE 預約諮詢、每日財經日報、認識東石家族辦公室。">
+<meta name="theme-color" content="#0E1730">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="東石家族辦公室">
+<meta property="og:title" content="東石家族辦公室｜先看清楚，再做決定">
+<meta property="og:description" content="加 LINE 預約諮詢、每日財經日報、認識東石家族辦公室。">
+<meta property="og:image" content="https://eastonesd.github.io/eastone.com/icons/og-cover.jpg">
+<meta property="og:url" content="https://eastonesd.github.io/eastone.com/link.html">
+<link rel="icon" href="favicon.ico?v=3" sizes="any">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --night:#0E1730; --gold:#C9A04A; --gold2:#E4C77E; --paper:#F6F3EC; --mute:#AEB7CC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; font-family: "Noto Sans TC", sans-serif; color: #fff; line-height: 1.6;
+    background: radial-gradient(900px 500px at 85% -10%, #2A3F70 0%, transparent 60%), linear-gradient(180deg, #0E1730 0%, #131F3D 70%, #182748 100%); }
+  .wrap { max-width: 440px; margin: 0 auto; padding: calc(40px + env(safe-area-inset-top)) 22px calc(36px + env(safe-area-inset-bottom)); }
+  .head { text-align: center; margin-bottom: 26px; }
+  .head img { width: 88px; height: 88px; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold), 0 10px 30px rgba(0,0,0,.35); }
+  .head h1 { margin: 14px 0 0; font: 900 1.5rem "Noto Serif TC", serif; letter-spacing: .14em; }
+  .head .en { font-size: .62rem; letter-spacing: .34em; color: var(--gold2); }
+  .head p { margin: 10px 0 0; color: var(--mute); font-size: .92rem; }
+
+  .btn { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px 18px; margin-bottom: 12px; border-radius: 16px; text-decoration: none; color: #fff;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(228,199,126,.28); transition: transform .15s, background .15s; }
+  .btn:active { transform: scale(.98); }
+  .btn:hover { background: rgba(255,255,255,.1); }
+  .btn i { font-style: normal; font-size: 1.4rem; width: 32px; text-align: center; flex: none; }
+  .btn b { display: block; font-size: 1rem; }
+  .btn small { display: block; color: var(--mute); font-size: .8rem; }
+  .btn .go { margin-left: auto; color: var(--gold2); font-size: 1.1rem; }
+  .btn.main { background: linear-gradient(135deg, #D9B35C, #B8892B); border: 0; color: #1a1408; box-shadow: 0 8px 22px rgba(184,137,43,.35); padding: 18px; }
+  .btn.main small { color: #4a3a12; } .btn.main .go { color: #1a1408; }
+
+  .help { margin: -2px 0 18px; padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: .84rem; color: var(--mute); }
+  .help.warn { border: 1px solid rgba(228,199,126,.5); color: #EDE3C8; }
+  .idrow { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .idrow code { font: 700 1rem "Noto Sans TC"; color: var(--gold2); letter-spacing: .04em; }
+  .copy { margin-left: auto; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--gold2); font: 700 .82rem "Noto Sans TC"; cursor: pointer; }
+  .copy.ok { background: var(--gold); color: #1a1408; }
+
+  .sec { margin: 22px 0 10px; font-size: .74rem; letter-spacing: .3em; color: var(--gold2); text-align: center; }
+  .foot { margin-top: 28px; text-align: center; font-size: .72rem; color: #7E89A3; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <img src="icons/logo.png" alt="東石家族辦公室">
+    <h1>東石家族辦公室</h1>
+    <div class="en">EASTONE FAMILY OFFICE</div>
+    <p>保單健診・家族資產整理・傳承與退休規劃<br>先看清楚，再做決定。</p>
+  </header>
+
+  <a class="btn main" id="line-btn" href="#" target="_blank" rel="noopener">
+    <i>💬</i><div><b>加 LINE 預約諮詢</b><small>一對一聊聊您家的狀況，不推銷</small></div><span class="go">›</span>
+  </a>
+  <div class="help" id="line-help">
+    <span id="line-tip">按了沒反應？到 LINE 搜尋 ID 加入：</span>
+    <div class="idrow"><code id="line-id"></code><button type="button" class="copy" id="copy">複製 ID</button></div>
+  </div>
+
+  <div class="sec">免費資源</div>
+  <a class="btn" href="market/index.html?utm_source=ig&amp;utm_medium=link_in_bio">
+    <i>📰</i><div><b>今日財經日報</b><small>每天早上的市場重點、指數與匯率</small></div><span class="go">›</span>
+  </a>
+
+  <div class="sec">認識我們</div>
+  <a class="btn" href="home.html?utm_source=ig&amp;utm_medium=link_in_bio">
+    <i>🏛️</i><div><b>東石家族辦公室</b><small>我們能為您的家族做什麼</small></div><span class="go">›</span>
+  </a>
+  <a class="btn" href="home.html?utm_source=ig&amp;utm_medium=link_in_bio#contact">
+    <i>✉️</i><div><b>留言給我們</b><small>不方便用 LINE？一個工作天內回覆</small></div><span class="go">›</span>
+  </a>
+
+  <div class="foot">東石系統｜願您的保障堅若磐石</div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const oa = '@686icngd';   // 與 shared/supabase-client.js 的 LINE_OA_ID 相同
+  $('line-btn').href = `https://line.me/R/ti/p/${encodeURIComponent(oa)}`;
+  $('line-id').textContent = oa;
+
+  // IG／FB／Threads 內建瀏覽器常常開不了 LINE：直接把備案講清楚
+  const ua = navigator.userAgent || '';
+  if (/Instagram|FBAN|FBAV|Barcelona|Threads/i.test(ua)) {
+    $('line-help').classList.add('warn');
+    $('line-tip').textContent = /iPhone|iPad/i.test(ua)
+      ? '若按了沒反應：點右上角「⋯」→「在外部瀏覽器開啟」，或複製 ID 到 LINE 搜尋：'
+      : '若按了沒反應：點右上角「⋮」→「在 Chrome 中開啟」，或複製 ID 到 LINE 搜尋：';
+  }
+
+  $('copy').onclick = async () => {
+    const b = $('copy');
+    try { await navigator.clipboard.writeText(oa); }
+    catch {
+      const t = document.createElement('textarea'); t.value = oa; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } catch {} t.remove();
+    }
+    b.textContent = '已複製'; b.classList.add('ok');
+    setTimeout(() => { b.textContent = '複製 ID'; b.classList.remove('ok'); }, 1800);
+  };
+})();
+</script>
+</body>
+</html>
