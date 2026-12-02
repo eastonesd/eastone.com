@@ -209,6 +209,20 @@ function rocToIso(y, m, d) {
   const iso = `${Number(y) + 1911}-${pad2(m || 1)}-${pad2(d || 1)}`;
   return iso;
 }
+// 車牌統一加「-」：英數交界處斷開；舊式混合牌照 6 碼依 3-3 或 4-2
+function fmtPlate(p) {
+  const raw = String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!raw) return '';
+  const m = raw.match(/^([A-Z]+)(\d+)$/) || raw.match(/^(\d+)([A-Z]+)$/);
+  if (m) return `${m[1]}-${m[2]}`;
+  if (raw.length === 6) return /^\d{4}/.test(raw) ? `${raw.slice(0, 4)}-${raw.slice(4)}` : `${raw.slice(0, 3)}-${raw.slice(3)}`;
+  if (raw.length === 7) return `${raw.slice(0, 3)}-${raw.slice(3)}`;
+  return raw;
+}
+// 民國年三碼／月兩碼／日兩碼，例：115/12/02、078/04/25
+function rocYmd(y, m, d) { return y ? `${String(y).padStart(3, '0')}/${pad2(m || 1)}/${pad2(d || 1)}` : ''; }
+// 西元年四碼／月兩碼，例：2021/11
+function adYm(y, m) { return y ? `${y}/${pad2(m || 1)}` : ''; }
 function range(a, b) { const arr = []; for (let i = a; i <= b; i++) arr.push(i); return arr; }
 
 // ---------- wheel picker ----------
@@ -386,7 +400,7 @@ function stepPlate() {
       });
     },
     collect(root) {
-      state.plate = root.querySelector('#f_plate').value.trim().toUpperCase();
+      state.plate = fmtPlate(root.querySelector('#f_plate').value);
       if (!state.plate) { alert('請輸入車牌號碼'); return false; }
       if (!state.editingId) {
         // 保單歸戶：同車牌已經建過檔，就把之前的資料帶進來接著補（例如先有強制險，再加任意險）
@@ -1091,8 +1105,8 @@ function stepReview() {
 
       const vehicleInfoBlock = state.category === 'vehicle' ? `
           <div class="grp-title">車籍資料</div>
-          <div class="row"><span class="k">原發照日</span><span class="v">民國${state.license.y}年${state.license.m}月${state.license.d}日</span></div>
-          <div class="row"><span class="k">出廠年月</span><span class="v">${state.mfg.y} 年 ${state.mfg.m} 月</span></div>
+          <div class="row"><span class="k">原發照日</span><span class="v">${rocYmd(state.license.y, state.license.m, state.license.d)}</span></div>
+          <div class="row"><span class="k">出廠年月</span><span class="v">${adYm(state.mfg.y, state.mfg.m)}</span></div>
           <div class="row"><span class="k">排氣量</span><span class="v">${state.displacement} c.c.</span></div>
           <div class="row"><span class="k">乘載人數</span><span class="v">${state.seatingCapacity} 人</span></div>
           <div class="row"><span class="k">引擎號碼</span><span class="v">${state.engineNumber}</span></div>
@@ -1118,7 +1132,7 @@ function stepReview() {
           <div class="row"><span class="k">被保人</span><span class="v">${state.insuredName}</span></div>
           ${employmentBlock}
           <div class="row"><span class="k">身分證字號</span><span class="v">${state.insuredIdNumber}</span></div>
-          <div class="row"><span class="k">出生日期</span><span class="v">民國${state.birth.y}年${state.birth.m}月${state.birth.d}日</span></div>
+          <div class="row"><span class="k">出生日期</span><span class="v">${rocYmd(state.birth.y, state.birth.m, state.birth.d)}</span></div>
           <div class="row"><span class="k">電話</span><span class="v">09${state.phoneSuffix}</span></div>
           <div class="row"><span class="k">信箱</span><span class="v">${state.emailLocal}@${domain}</span></div>
           <div class="row"><span class="k">住址</span><span class="v">${state.zipcode} ${state.city}${state.district}${state.addressDetail}</span></div>
@@ -1169,7 +1183,7 @@ function buildPayload() {
   // 預設走車險（category === 'vehicle'）
   return {
     ...common,
-    plate_number: state.plate,
+    plate_number: fmtPlate(state.plate),
     vehicle_type: state.vehicleType,
     has_compulsory: state.hasCompulsory,
     compulsory_premium: state.hasCompulsory ? state.compulsoryPremium : '',
@@ -1332,12 +1346,13 @@ function recAddrText(r) { return [r.insured_city, r.insured_district, r.insured_
 function recSummary(r) {
   return r.category === 'personal'
     ? ((r.personal_items || []).map(i => i.item).join('、') || '—')
-    : (r.plate_number || '—');
+    : (fmtPlate(r.plate_number) || '—');
 }
 function recMatch(r, kw) {
   if (!kw) return true;
+  const k2 = kw.replace(/[\s\-－]/g, '');
   return [r.plate_number, r.insured_name, recSummary(r), recAddrText(r)]
-    .some(x => String(x || '').toLowerCase().includes(kw));
+    .some(x => { const t = String(x || '').toLowerCase(); return t.includes(kw) || (k2 && t.replace(/-/g, '').includes(k2)); });
 }
 async function showList() {
   setView('list');
@@ -1602,7 +1617,7 @@ function renderRecordDetail(r) {
       <div class="row"><span class="k">迄保日</span><span class="v">${end ? `民國${end.y}年${end.m}月${end.d}日` : ''}</span></div>`;
     topBlock = `
       <div class="grp-title">車輛與險種</div>
-      <div class="row"><span class="k">車牌號碼</span><span class="v">${r.plate_number}</span></div>
+      <div class="row"><span class="k">車牌號碼</span><span class="v">${fmtPlate(r.plate_number)}</span></div>
       <div class="row"><span class="k">車種</span><span class="v">${normVType(r.vehicle_type)}</span></div>
       ${r.has_compulsory ? `<div class="row"><span class="k">強制險保單號碼</span><span class="v">${r.compulsory_policy_no || ''}</span></div>` : ''}
       ${r.has_voluntary ? `<div class="row"><span class="k">任意險保單號碼</span><span class="v">${r.voluntary_policy_no || ''}</span></div>` : ''}
@@ -1615,8 +1630,8 @@ function renderRecordDetail(r) {
       ${periodLines}
 
       <div class="grp-title">車籍資料</div>
-      <div class="row"><span class="k">原發照日</span><span class="v">${license ? `民國${license.y}年${license.m}月${license.d}日` : ''}</span></div>
-      <div class="row"><span class="k">出廠年月</span><span class="v">${mfg ? `${mfg[0]} 年 ${Number(mfg[1])} 月` : ''}</span></div>
+      <div class="row"><span class="k">原發照日</span><span class="v">${license ? rocYmd(license.y, license.m, license.d) : ''}</span></div>
+      <div class="row"><span class="k">出廠年月</span><span class="v">${mfg ? adYm(mfg[0], mfg[1]) : ''}</span></div>
       <div class="row"><span class="k">排氣量</span><span class="v">${r.displacement || ''} c.c.</span></div>
       <div class="row"><span class="k">乘載人數</span><span class="v">${r.seating_capacity || ''} 人</span></div>
       <div class="row"><span class="k">引擎號碼</span><span class="v">${r.engine_number || ''}</span></div>
@@ -1646,7 +1661,7 @@ function renderRecordDetail(r) {
       <div class="row"><span class="k">被保人</span><span class="v">${r.insured_name || ''}</span></div>
       ${employmentBlock}
       <div class="row"><span class="k">身分證字號</span><span class="v">${r.insured_id_number || ''}</span></div>
-      <div class="row"><span class="k">出生日期</span><span class="v">${birth ? `民國${birth.y}年${birth.m}月${birth.d}日` : ''}</span></div>
+      <div class="row"><span class="k">出生日期</span><span class="v">${birth ? rocYmd(birth.y, birth.m, birth.d) : ''}</span></div>
       <div class="row"><span class="k">電話</span><span class="v">${r.insured_phone || ''}</span></div>
       <div class="row"><span class="k">信箱</span><span class="v">${r.insured_email || ''}</span></div>
       <div class="row"><span class="k">住址</span><span class="v">${r.insured_zipcode || ''} ${r.insured_city || ''}${r.insured_district || ''}${r.insured_address_detail || ''}</span></div>
