@@ -10,6 +10,13 @@
   const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   const addDays = (iso, d) => new Date(Date.parse(iso) + d * 864e5).toISOString().slice(0, 10);
   const PRI = { high: '高', mid: '中', low: '低' };
+  // 重複待辦：完成後由資料庫依「原訂日期＋天數」自動排下一次
+  const REPEAT = [['', '不重複'], ['7', '每週'], ['14', '每 2 週'], ['21', '每 3 週'], ['28', '每 4 週'], ['30', '每月'], ['90', '每季'], ['365', '每年']];
+  const repeatOpts = (cur) => {
+    const c = cur ? String(cur) : '';
+    const list = REPEAT.some(([v]) => v === c) ? REPEAT : [...REPEAT, [c, `每 ${c} 天`]];
+    return list.map(([v, l]) => `<option value="${v}"${v === c ? ' selected' : ''}>${l}</option>`).join('');
+  };
   const NOTE = { meeting: '面談', call: '電話', line: 'LINE／訊息', email: 'Email', review: '年度檢視', other: '其他' };
   const DOC = { will: '遺囑', trust: '信託契約', deed: '權狀／謄本', policy: '保單', tax: '稅單／核定書', contract: '契約／協議', id: '身分證件', report: '報告（已簽名）', consent: '同意書', other: '其他' };
 
@@ -58,12 +65,13 @@
         <input class="fd-title" data-f="title" value="${esc(x.title)}">
         <span class="fd-tags"><span class="fd-pri ${x.priority}">${PRI[x.priority]}</span>${x.source === 'report' ? '<span class="fd-src">報告</span>' : x.source === 'note' ? '<span class="fd-src">紀錄</span>' : ''}</span>
         <input type="date" data-f="due" value="${x.due || ''}">
+        <select data-f="repeat_days" class="fd-repeat${x.repeat_days ? ' on' : ''}" title="完成後自動排下一次">${repeatOpts(x.repeat_days)}</select>
         <select data-f="assignee">${teamOpts(x.assignee)}</select>
         <button type="button" class="fo-link danger" data-del-task>刪除</button></div>`;
       const done = T.filter((x) => x.status === 'done');
       $('fd-body').innerHTML = `<div class="fd-add"><input id="fd-new-title" placeholder="新增待辦，例：確認保險金信託受託銀行">
           <input type="date" id="fd-new-due" value="${addDays(today(), 14)}"><select id="fd-new-pri">${Object.entries(PRI).map(([k, v]) => `<option value="${k}"${k === 'mid' ? ' selected' : ''}>優先 ${v}</option>`).join('')}</select>
-          <select id="fd-new-who">${teamOpts(APP_UID)}</select><button type="button" class="btn-primary fo-sm" data-add-task>加入</button></div>
+          <select id="fd-new-repeat" title="完成後自動排下一次">${repeatOpts('')}</select><select id="fd-new-who">${teamOpts(APP_UID)}</select><button type="button" class="btn-primary fo-sm" data-add-task>加入</button></div>
         ${open.length ? open.map(row).join('') : '<p class="fo-none">沒有未完成的待辦。報告頁可以一鍵把建議加進來。</p>'}
         ${done.length ? `<details class="fd-done"><summary>已完成 ${done.length} 項</summary>${done.map(row).join('')}</details>` : ''}`;
     } else if (tab === 'notes') {
@@ -127,7 +135,7 @@
     }
     if (t.closest('[data-add-task]')) {
       const title = $('fd-new-title').value.trim(); if (!title) { $('fd-new-title').focus(); return; }
-      const { error } = await sb.from('fo_tasks').insert({ family_id: FID, title, due: $('fd-new-due').value || null, priority: $('fd-new-pri').value, assignee: $('fd-new-who').value || null });
+      const { error } = await sb.from('fo_tasks').insert({ family_id: FID, title, due: $('fd-new-due').value || null, priority: $('fd-new-pri').value, assignee: $('fd-new-who').value || null, repeat_days: Number($('fd-new-repeat').value) || null });
       if (error) { alert(error.message); return; }
       return reload();
     }

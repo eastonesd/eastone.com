@@ -165,7 +165,8 @@
 }
 .fd-add > input, .fd-add > select, .fd-up > input, .fd-up > select { width: auto; flex: 0 0 auto; }
 .fd-add > #fd-new-title, .fd-up > #fd-doc-note { flex: 1 1 260px; }
-.fd-task { grid-template-columns: 22px 1fr 6.5em 9.5em 7em auto; }
+.fd-task { grid-template-columns: 22px 1fr 6.5em 9.5em 6.5em 7em auto; }
+.fd-task .fd-repeat.on { border-color: #C9A227; color: #8A6A10; font-weight: 600; }
 .fd-task > input, .fd-task > select { width: 100%; }
 .fd-task > input[type=checkbox] { width: 20px; }
 .fd-tags { display: flex; gap: 4px; justify-content: flex-end; }
