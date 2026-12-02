@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>預約諮詢｜東石家族辦公室</title>
+<meta name="description" content="預約東石家族辦公室一對一諮詢：保單整理、家族資產與傳承、退休規劃。">
+<meta name="theme-color" content="#0E1730">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="東石家族辦公室">
+<meta property="og:title" content="預約諮詢｜東石家族辦公室">
+<meta property="og:description" content="一對一聊聊您家的狀況：保單整理、家族資產與傳承、退休規劃。">
+<meta property="og:image" content="https://eastonesd.github.io/eastone.com/icons/og-cover.jpg">
+<meta property="og:url" content="https://eastonesd.github.io/eastone.com/book.html">
+<link rel="icon" href="favicon.ico?v=3" sizes="any">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --night:#0E1730; --navy:#1B2A4A; --gold:#C9A04A; --gold2:#E4C77E; --paper:#F6F3EC; --ink:#1F2433; --soft:#6B6656; --line:#E2DACA; --red:#C0392B; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans TC", sans-serif; color: var(--ink); background: var(--paper); line-height: 1.65; }
+  .top { background: radial-gradient(800px 400px at 85% -20%, #2A3F70 0%, transparent 60%), linear-gradient(180deg, #0E1730, #182748); color: #fff; padding: calc(28px + env(safe-area-inset-top)) 20px 30px; text-align: center; }
+  .top a.back { position: absolute; left: 16px; top: calc(16px + env(safe-area-inset-top)); color: var(--gold2); text-decoration: none; font-size: .9rem; }
+  .top img { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold); }
+  .top h1 { margin: 10px 0 2px; font: 900 1.45rem "Noto Serif TC", serif; letter-spacing: .12em; }
+  .top p { margin: 6px auto 0; max-width: 360px; color: #C9D1E3; font-size: .9rem; }
+  .steps { display: flex; justify-content: center; gap: 6px; margin-top: 16px; font-size: .76rem; color: var(--gold2); flex-wrap: wrap; }
+  .steps span { padding: 3px 10px; border: 1px solid rgba(228,199,126,.45); border-radius: 999px; }
+  main { max-width: 520px; margin: -14px auto 0; padding: 0 14px calc(30px + env(safe-area-inset-bottom)); position: relative; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(14,23,48,.05); }
+  .card h2 { margin: 0 0 12px; font: 700 1.02rem "Noto Serif TC", serif; display: flex; align-items: center; gap: 8px; }
+  .card h2 .n { width: 24px; height: 24px; border-radius: 50%; background: var(--navy); color: var(--gold2); font: 700 .8rem "Noto Sans TC"; display: grid; place-items: center; }
+  label.f { display: block; margin-bottom: 12px; font-size: .88rem; font-weight: 500; }
+  label.f .req { color: var(--red); margin-left: 2px; }
+  label.f small { color: var(--soft); font-weight: 400; }
+  input[type=text], input[type=tel], textarea, select { width: 100%; margin-top: 5px; padding: 11px 12px; border: 1px solid #D6CFBF; border-radius: 10px; font: 400 1rem "Noto Sans TC"; background: #FFFDF8; color: var(--ink); }
+  textarea { resize: vertical; min-height: 70px; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { display: inline-block; padding: 8px 14px; border: 1px solid #D6CFBF; border-radius: 999px; font-size: .9rem; background: #FFFDF8; cursor: pointer; user-select: none; }
+  .chip input:checked + span { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .chip input:focus-visible + span { outline: 2px solid var(--gold); }
+  .hint { font-size: .8rem; color: var(--soft); margin: -4px 0 10px; }
+
+  .days { display: grid; gap: 12px; }
+  .day b { display: block; font-size: .86rem; margin-bottom: 6px; color: var(--navy); }
+  .slots { display: flex; flex-wrap: wrap; gap: 8px; }
+  .slot { padding: 9px 14px; border: 1px solid #D6CFBF; border-radius: 10px; background: #FFFDF8; font: 500 .95rem "Noto Sans TC"; cursor: pointer; color: var(--ink); }
+  .slot.p1 { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .slot.p2 { background: #FFF3D6; border-color: var(--gold); }
+  .slot small { display: block; font-size: .68rem; opacity: .85; }
+  .pick { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #F3EEE2; font-size: .86rem; }
+  .empty { padding: 14px; border-radius: 10px; background: #F3EEE2; font-size: .9rem; color: var(--soft); }
+
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-size: .84rem; }
+  .consent input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--navy); flex: none; }
+  details { margin-top: 10px; font-size: .8rem; color: var(--soft); }
+  details summary { cursor: pointer; color: var(--navy); }
+  details p { margin: 6px 0; }
+
+  .submit { width: 100%; padding: 15px; border: 0; border-radius: 14px; font: 700 1.05rem "Noto Sans TC"; color: #1a1408; background: linear-gradient(135deg, #D9B35C, #B8892B); box-shadow: 0 8px 22px rgba(184,137,43,.35); cursor: pointer; }
+  .submit:disabled { opacity: .6; cursor: wait; }
+  .err { display: none; margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: #FBEAEA; color: var(--red); font-size: .88rem; }
+
+  .line { background: var(--night); color: #fff; border-radius: 16px; padding: 18px 16px; text-align: center; margin-top: 18px; }
+  .line h3 { margin: 0 0 4px; font: 700 1rem "Noto Serif TC", serif; color: var(--gold2); }
+  .line p { margin: 0 0 12px; font-size: .84rem; color: #C9D1E3; }
+  .lbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px; border-radius: 12px; background: #06C755; color: #fff; font: 700 1rem "Noto Sans TC"; text-decoration: none; }
+  .idrow { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; font-size: .84rem; color: #C9D1E3; }
+  .idrow code { font: 700 .95rem "Noto Sans TC"; color: var(--gold2); }
+  .copy { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--gold2); font: 700 .78rem "Noto Sans TC"; cursor: pointer; }
+  .tip { display: none; margin-top: 8px; font-size: .78rem; color: #EDE3C8; }
+
+  .done { display: none; text-align: center; }
+  .done .ok { font-size: 3rem; }
+  .done h2 { justify-content: center; }
+  .done ol { text-align: left; padding-left: 20px; font-size: .92rem; }
+  .done ol li { margin-bottom: 6px; }
+  .foot { text-align: center; font-size: .72rem; color: var(--soft); margin-top: 18px; }
+</style>
+</head>
+<body>
+<header class="top" style="position:relative">
+  <a class="back" href="link.html">‹ 返回</a>
+  <img src="icons/logo.png" alt="東石家族辦公室">
+  <h1>預約諮詢</h1>
+  <p>一對一聊聊您家的狀況。先看清楚，再做決定，不推銷。</p>
+  <div class="steps"><span>① 填表約 2 分鐘</span><span>② 加 LINE 傳「預約」</span><span>③ 一個工作天內確認</span></div>
+</header>
+
+<main>
+  <form id="f" novalidate>
+    <section class="card">
+      <h2><span class="n">1</span>怎麼稱呼您</h2>
+      <label class="f">稱呼<span class="req">*</span><input type="text" name="name" maxlength="30" placeholder="例：王先生、林小姐" autocomplete="name" required></label>
+      <label class="f">手機<span class="req">*</span><input type="tel" name="phone" maxlength="12" placeholder="09xx-xxx-xxx" inputmode="numeric" autocomplete="tel" required></label>
+      <label class="f">LINE 顯示名稱 <small>（方便我們在 LINE 認出您）</small><input type="text" name="line_name" maxlength="40"></label>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">2</span>想聊什麼</h2>
+      <div class="hint">可以複選</div>
+      <div class="chips" id="topics">
+        <label class="chip"><input type="checkbox" name="topics" value="保單整理健診"><span>保單整理健診</span></label>
+        <label class="chip"><input type="checkbox" name="topics" value="遺產與贈與"><span>遺產與贈與</span></label>
+        <label class="chip"><input type="checkbox" name="topics" value="家族資產整理"><span>家族資產整理</span></label>
+        <label class="chip"><input type="checkbox" name="topics" value="退休規劃"><span>退休規劃</span></label>
+        <label class="chip"><input type="checkbox" name="topics" value="子女保障"><span>子女保障</span></label>
+        <label class="chip"><input type="checkbox" name="topics" value="車險房屋險"><span>車險房屋險</span></label>
+        <label class="chip"><input type="checkbox" name="topics" value="其他"><span>其他</span></label>
+      </div>
+      <label class="f" style="margin-top:14px">家庭狀況
+        <select name="family">
+          <option value="">請選擇</option>
+          <option>單身</option><option>已婚，還沒有小孩</option><option>已婚，有小孩</option>
+          <option>孩子已成年</option><option>已經有孫子女</option><option>其他</option>
+        </select>
+      </label>
+      <label class="f">目前手上的保單大約
+        <select name="policy_count">
+          <option value="">請選擇</option>
+          <option>還沒有</option><option>1～3 張</option><option>4～10 張</option><option>10 張以上</option><option>不清楚</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">3</span>選時間</h2>
+      <div class="hint">先點「首選」，再點一個「備選」，我們會優先安排首選。</div>
+      <div id="slots"><div class="empty">讀取可預約時段中…</div></div>
+      <div class="pick" id="pick" hidden></div>
+      <label class="f" style="margin-top:12px">都不方便？寫下您方便的時間 <small>（選填）</small>
+        <input type="text" name="other_time" maxlength="100" placeholder="例：平日晚上、週末下午">
+      </label>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">4</span>見面方式</h2>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="mode" value="實體" checked><span>當面聊（建議）</span></label>
+        <label class="chip"><input type="radio" name="mode" value="線上"><span>線上視訊</span></label>
+      </div>
+      <div class="hint" style="margin-top:8px">第一次見面，當面聊最能把家裡的狀況說清楚。</div>
+      <label class="f" id="area-f">方便碰面的地區<input type="text" name="area" maxlength="40" placeholder="例：台北信義區、新北板橋"></label>
+      <label class="f">想先讓我們知道的事 <small>（選填）</small><textarea name="note" maxlength="500" placeholder="例：想把爸媽的保單一起整理"></textarea></label>
+    </section>
+
+    <section class="card">
+      <label class="consent"><input type="checkbox" name="consent" id="consent">
+        <span>我已閱讀並同意東石家族辦公室依下列告知事項，蒐集、處理及利用我在本表填寫的個人資料。</span></label>
+      <details>
+        <summary>個人資料告知事項</summary>
+        <p>依個人資料保護法第 8 條告知：東石家族辦公室為安排與提供保險及家族財務諮詢服務（特定目的：001 人身保險、093 財產保險、090 客戶管理與服務、182 其他諮詢與顧問服務），蒐集您於本表填寫的姓名、電話、LINE 名稱、家庭與保單概況。</p>
+        <p>資料僅供本服務團隊安排與進行諮詢使用，保存至諮詢結束後一年（成為客戶者依正式同意書辦理），於中華民國境內利用，因使用雲端服務可能儲存於境外主機。</p>
+        <p>您可隨時透過 LINE 官方帳號請求查詢、更正、停止利用或刪除。不填寫必填欄位將無法完成預約，但不影響您以其他方式聯繫我們。</p>
+        <p><a href="forms/privacy-consent-v1.0.html" target="_blank" rel="noopener">完整版個人資料告知暨同意書</a></p>
+      </details>
+    </section>
+
+    <button class="submit" id="go" type="submit">送出預約</button>
+    <div class="err" id="err"></div>
+  </form>
+
+  <section class="card done" id="done">
+    <div class="ok">✅</div>
+    <h2>已收到您的預約</h2>
+    <ol>
+      <li><b>加入下方 LINE 官方帳號</b>，傳一句「<b>預約</b>」。</li>
+      <li>我們會在一個工作天內，在 LINE 跟您確認時間與地點。</li>
+      <li>見面前一天會再跟您確認一次。臨時不方便，在 LINE 說一聲就能改期。</li>
+    </ol>
+    <div class="pick" id="done-pick"></div>
+  </section>
+
+  <section class="line" id="line">
+    <h3>加入東石 LINE 官方帳號</h3>
+    <p id="line-p">預約確認、改期、任何問題，都在 LINE 找我們。</p>
+    <a class="lbtn" id="line-btn" href="#" target="_blank" rel="noopener">💬 加 LINE 好友</a>
+    <div class="idrow">搜尋 ID：<code id="line-id"></code><button type="button" class="copy" id="copy">複製</button></div>
+    <div class="tip" id="tip"></div>
+  </section>
+
+  <div class="foot">東石系統｜願您的保障堅若磐石</div>
+</main>
+
+<script>
+(() => {
+  const URL_ = 'https://kocyedkngpxckixtudku.supabase.co';
+  const KEY = 'sb_publishable_n309GkhFeBRtg7thi9cSdQ_m6MiBpoU';   // 公開金鑰（與 shared/supabase-client.js 相同），資料只能透過 booking_* 函式存取
+  const OA = '@686icngd';
+  const CONSENT_VERSION = 'book-v1';
+  const $ = (id) => document.getElementById(id);
+  const rpc = async (fn, body) => {
+    const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
+    if (!r.ok) throw new Error((j && j.message) || '連線失敗，請稍後再試，或直接加 LINE 預約。');
+    return j;
+  };
+
+  // ---------- LINE ----------
+  $('line-btn').href = `https://line.me/R/ti/p/${encodeURIComponent(OA)}`;
+  $('line-id').textContent = OA;
+  const ua = navigator.userAgent || '';
+  if (/Instagram|FBAN|FBAV|Barcelona|Threads/i.test(ua)) {
+    $('tip').style.display = 'block';
+    $('tip').textContent = /iPhone|iPad/i.test(ua) ? '按了沒反應？點右上角「⋯」→「在外部瀏覽器開啟」，或複製 ID 到 LINE 搜尋。'
+                                                  : '按了沒反應？點右上角「⋮」→「在 Chrome 中開啟」，或複製 ID 到 LINE 搜尋。';
+  }
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(OA); } catch { const t = document.createElement('textarea'); t.value = OA; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch {} t.remove(); }
+    $('copy').textContent = '已複製'; setTimeout(() => ($('copy').textContent = '複製'), 1600);
+  };
+
+  // ---------- 時段 ----------
+  const WD = '日一二三四五六';
+  const tpe = (iso) => new Date(Date.parse(iso) + 8 * 3600e3);
+  const dayKey = (iso) => tpe(iso).toISOString().slice(0, 10);
+  const hm = (iso) => tpe(iso).toISOString().slice(11, 16);
+  const dayLabel = (k) => { const d = new Date(k + 'T00:00:00Z'); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（週${WD[d.getUTCDay()]}）`; };
+  let slots = [], p1 = null, p2 = null;
+  const label = (id) => { const s = slots.find((x) => x.id === id); return s ? `${dayLabel(dayKey(s.start_at))} ${hm(s.start_at)}` : ''; };
+  function paint() {
+    document.querySelectorAll('.slot').forEach((b) => {
+      b.className = 'slot' + (b.dataset.id === p1 ? ' p1' : b.dataset.id === p2 ? ' p2' : '');
+      const tag = b.dataset.id === p1 ? '首選' : b.dataset.id === p2 ? '備選' : '';
+      b.innerHTML = `${hm(slots.find((x) => x.id === b.dataset.id).start_at)}${tag ? `<small>${tag}</small>` : ''}`;
+    });
+    $('pick').hidden = !p1;
+    $('pick').innerHTML = p1 ? `首選：<b>${label(p1)}</b>${p2 ? `　備選：<b>${label(p2)}</b>` : '　（可再點一個當備選）'}` : '';
+  }
+  async function loadSlots() {
+    try { slots = (await rpc('booking_open_slots')) || []; }
+    catch (e) { $('slots').innerHTML = `<div class="empty">${e.message}</div>`; return; }
+    if (!slots.length) { $('slots').innerHTML = '<div class="empty">這三週的時段都約滿了。請在下方寫下您方便的時間，或直接加 LINE 跟我們約。</div>'; return; }
+    const by = {};
+    for (const s of slots) (by[dayKey(s.start_at)] ||= []).push(s);
+    $('slots').innerHTML = `<div class="days">${Object.keys(by).sort().map((k) => `<div class="day"><b>${dayLabel(k)}</b><div class="slots">${by[k].map((s) => `<button type="button" class="slot" data-id="${s.id}">${hm(s.start_at)}</button>`).join('')}</div></div>`).join('')}</div>`;
+    $('slots').onclick = (e) => {
+      const b = e.target.closest('.slot'); if (!b) return;
+      const id = b.dataset.id;
+      if (id === p1) { p1 = p2; p2 = null; }
+      else if (id === p2) p2 = null;
+      else if (!p1) p1 = id;
+      else p2 = id;
+      paint();
+    };
+  }
+  loadSlots();
+
+  // 線上就不用問地區
+  document.querySelectorAll('input[name=mode]').forEach((r) => r.onchange = () => { $('area-f').hidden = r.value === '線上' && r.checked; });
+
+  // ---------- 送出 ----------
+  const err = (m) => { $('err').textContent = m; $('err').style.display = m ? 'block' : 'none'; if (m) $('err').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('f').onsubmit = async (e) => {
+    e.preventDefault(); err('');
+    const fd = new FormData($('f'));
+    const phone = String(fd.get('phone') || '').replace(/\D/g, '');
+    if (!String(fd.get('name') || '').trim()) return err('請填寫稱呼。');
+    if (!/^09\d{8}$/.test(phone)) return err('請填寫正確的手機號碼（09 開頭共 10 碼）。');
+    if (!p1 && !String(fd.get('other_time') || '').trim()) return err('請選一個時段，或寫下您方便的時間。');
+    if (!$('consent').checked) return err('請勾選同意個人資料告知事項。');
+    const p = new URLSearchParams(location.search);
+    const body = { p: {
+      name: fd.get('name'), phone, line_name: fd.get('line_name'), topics: fd.getAll('topics'),
+      family: fd.get('family'), policy_count: fd.get('policy_count'), slot_id: p1 || '', slot2_id: p2 || '',
+      other_time: fd.get('other_time'), mode: fd.get('mode'), area: fd.get('mode') === '線上' ? '' : fd.get('area'), note: fd.get('note'),
+      consent: true, consent_version: CONSENT_VERSION,
+      source: [p.get('utm_source'), p.get('utm_medium')].filter(Boolean).join('/') || (document.referrer ? new URL(document.referrer).hostname : 'direct'),
+    } };
+    $('go').disabled = true; $('go').textContent = '送出中…';
+    try {
+      await rpc('booking_submit', body);
+      $('done-pick').innerHTML = p1 ? `您選的時段：<b>${label(p1)}</b>${p2 ? `，備選 <b>${label(p2)}</b>` : ''}` : `您方便的時間：<b>${String(fd.get('other_time')).replace(/[<>&]/g, '')}</b>`;
+      $('f').style.display = 'none'; $('done').style.display = 'block';
+      $('line-p').textContent = '最後一步：加 LINE 傳「預約」，我們就能跟您確認時間。';
+      scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (x) {
+      err(x.message);
+      if (/剛被預約走/.test(x.message)) { p1 = p2 = null; loadSlots(); }
+    } finally { $('go').disabled = false; $('go').textContent = '送出預約'; }
+  };
+})();
+</script>
+</body>
+</html>
