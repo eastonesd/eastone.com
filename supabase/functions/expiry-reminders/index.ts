@@ -6,7 +6,8 @@
 //   3. 到期前 10 天的「最後提醒」
 //   4. 今天到期、指派給他的家族待辦（fo_tasks；同一天只提醒一次，記在 fo_task_remind_log）
 //   2～4 送到哪裡依 line_links.remind_channel：line（預設）／discord（dkyp2377）
-// discord 用 Secret DISCORD_REPORT_WEBHOOK；還沒設定時先照常發 LINE，避免漏收
+// discord：提醒含客戶資料，由 A.R.T.H.U.R. 機器人私訊該業務員本人（arthur_discord.discord_user_id，Secret DISCORD_BOT_TOKEN）；
+//          沒綁 Discord 帳號或私訊不通才用 Secret DISCORD_REPORT_WEBHOOK 發到頻道；兩者都沒有就照常發 LINE，避免漏收（主人 115/12/03）
 // 呼叫時必須帶 x-cron-token。body {"dry_run": true}：只回報會發什麼。
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
@@ -51,6 +52,23 @@ async function discordTexts(webhook: string, texts: string[]) {
   return { ok: true, text: "" };
 }
 
+// 機器人私訊：先開私訊頻道，再逐則送出（單則上限 2000 字）
+async function discordDm(userId: string, texts: string[]) {
+  const bot = Deno.env.get("DISCORD_BOT_TOKEN") ?? "";
+  if (!bot) return { ok: false, text: "no DISCORD_BOT_TOKEN" };
+  const H = { Authorization: `Bot ${bot}`, "Content-Type": "application/json" };
+  const dm = await fetch("https://discord.com/api/v10/users/@me/channels", { method: "POST", headers: H, body: JSON.stringify({ recipient_id: userId }) });
+  if (!dm.ok) return { ok: false, text: `open dm ${dm.status}` };
+  const ch = (await dm.json()).id;
+  for (const t of texts) {
+    for (let i = 0; i < t.length; i += 1900) {
+      const res = await fetch(`https://discord.com/api/v10/channels/${ch}/messages`, { method: "POST", headers: H, body: JSON.stringify({ content: t.slice(i, i + 1900) }) });
+      if (!res.ok) return { ok: false, text: `${res.status} ${(await res.text()).slice(0, 200)}` };
+    }
+  }
+  return { ok: true, text: "" };
+}
+
 // deno-lint-ignore no-explicit-any
 function byOwner(rows: any[]) {
   const m = new Map<string, DueRow[]>();
@@ -80,7 +98,7 @@ Deno.serve(async (req) => {
   // 推播只在平日跑：週末到期的家族待辦，下一個平日補提醒（往回看 7 天、還沒提醒過的）
   const weekAgo = new Date(Date.parse(todayIso) - 7 * 864e5).toISOString().slice(0, 10);
 
-  const [dueRes, finalRes, linksRes, sentRes, report, taskRes, taskLogRes, famRes] = await Promise.all([
+  const [dueRes, finalRes, linksRes, sentRes, report, taskRes, taskLogRes, famRes, dcRes] = await Promise.all([
     db.rpc("due_reminders", { days: 30 }),
     db.rpc("due_reminders_final", { days: FINAL_DAYS }),
     db.from("line_links").select("owner, line_user_id, remind_days, report_channel, remind_channel"),
@@ -89,6 +107,7 @@ Deno.serve(async (req) => {
     db.from("fo_tasks").select("id, title, detail, assignee, family_id, due, repeat_days").gte("due", weekAgo).lte("due", todayIso).neq("status", "done").order("due"),
     db.from("fo_task_remind_log").select("task_id").gte("remind_date", weekAgo),
     db.from("families").select("id, name"),
+    db.from("arthur_discord").select("owner, discord_user_id"),
   ]);
   const err = dueRes.error || finalRes.error || linksRes.error || sentRes.error || taskRes.error || taskLogRes.error || famRes.error;
   if (err) return json({ error: err.message }, 500);
@@ -101,6 +120,7 @@ Deno.serve(async (req) => {
   const famName = new Map((famRes.data ?? []).map((f: { id: string; name: string }) => [f.id, f.name]));
   const accessToken = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") ?? "";
   const discordHook = Deno.env.get("DISCORD_REPORT_WEBHOOK") ?? "";
+  const dmOf = new Map(((dcRes.data ?? []) as { owner: string; discord_user_id: string | null }[]).filter((d) => d.discord_user_id).map((d) => [d.owner, d.discord_user_id!]));
   const report_ = [];
 
   for (const link of linksRes.data ?? []) {
@@ -112,7 +132,8 @@ Deno.serve(async (req) => {
     let channel: string = link.report_channel || "line";
     if (channel === "discord" && !discordHook) channel = "line";
     let remindCh: string = link.remind_channel || "line";
-    if (remindCh === "discord" && !discordHook) remindCh = "line";
+    const dmId = dmOf.get(owner);
+    if (remindCh === "discord" && !discordHook && !dmId) remindCh = "line";
     const wantImage = !!report && !imageSent.has(owner) && channel !== "none";
 
     const texts = rows.length ? buildReminderTexts(rows, todayIso) : [];
@@ -135,8 +156,13 @@ Deno.serve(async (req) => {
       else { const d = await discordReport(discordHook, report!.image, todayIso); entry.discord_report = d.ok ? "sent" : "error " + d.text; imageDone = d.ok; }
     }
     if (reminderTexts.length && remindCh === "discord") {
-      if (dryRun) entry.discord_remind = reminderTexts;
-      else { const d = await discordTexts(discordHook, reminderTexts); entry.discord_remind = d.ok ? "sent" : "error " + d.text; remindDone = d.ok; }
+      if (dryRun) entry.discord_remind = { via: dmId ? "dm" : "webhook", texts: reminderTexts };
+      else {
+        let d = dmId ? await discordDm(dmId, reminderTexts) : { ok: false, text: "no dm" };
+        entry.discord_via = d.ok ? "dm" : "webhook";
+        if (!d.ok && discordHook) d = await discordTexts(discordHook, reminderTexts);   // 私訊不通才退回頻道
+        entry.discord_remind = d.ok ? "sent" : "error " + d.text; remindDone = d.ok;
+      }
     }
 
     if (!messages.length) {
