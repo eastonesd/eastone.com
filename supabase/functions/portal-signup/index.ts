@@ -13,6 +13,8 @@ const out = (body: unknown, status = 200) => new Response(JSON.stringify(body), 
 const normPhone = (s: unknown) => { let d = String(s ?? '').replace(/\D/g, ''); if (d.startsWith('886')) d = '0' + d.slice(3); return d; };
 const phoneEmail = (p: string) => `${p}@phone.eastone.invalid`;
 
+const BAD = '資料不正確，請確認邀請碼與手機號碼；仍有問題請聯絡您的業務員';
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return out({ error: '不支援的請求' }, 405);
@@ -27,15 +29,13 @@ Deno.serve(async (req) => {
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const { data: inv } = await db.from('portal_invites').select('*').eq('code', code).maybeSingle();
-  if (!inv) return out({ error: '邀請碼不正確' }, 400);
-  if (inv.used_by) return out({ error: '這組邀請碼已經被使用過，請向業務員索取新的' }, 400);
-  if (new Date(inv.expires_at) < new Date()) return out({ error: '邀請碼已過期，請向業務員索取新的' }, 400);
+  // 邀請碼不對、用過、過期、手機不符一律回同一句，避免被拿來試出哪組邀請碼有效或客戶的手機號碼（資安自檢 115/12/03）
+  if (!inv || inv.used_by || new Date(inv.expires_at) < new Date()) return out({ error: BAD }, 400);
 
   // 手機要和客戶資料上的一致，避免邀請碼被轉給別人使用
   const { data: cl } = await db.from('clients').select('data').eq('owner', inv.owner).eq('id', inv.client_id).maybeSingle();
   const onFile = normPhone(cl?.data?.phone);
-  if (!onFile) return out({ error: '業務員還沒登記您的手機號碼，請聯絡您的業務員' }, 400);
-  if (onFile !== phone) return out({ error: '手機號碼和業務員登記的不一樣，請確認或聯絡您的業務員' }, 400);
+  if (!onFile || onFile !== phone) return out({ error: BAD }, 400);
 
   const email = phoneEmail(phone);
   const take = async (uid: string) => {
