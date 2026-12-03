@@ -1,0 +1,4 @@
+# Visual Studio 暫存
+.vs/
+*.suo
+*.user

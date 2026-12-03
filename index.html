@@ -373,7 +373,7 @@
   const signDocs = [
     { name:"保戶個人資料蒐集、處理及利用告知書（信安保險經紀人）", file:"信安個資告知書.pdf", dl:"信安_保戶個人資料告知書.pdf" },
     { name:"書面分析報告書（人身保險）", file:"書面分析報告書.pdf", dl:"書面分析報告書.pdf" },
-    { name:"個人資料蒐集、處理及利用告知暨同意書（東石家族辦公室）", file:"東石個資同意書.pdf", dl:"東石家族辦公室_個資告知暨同意書.pdf" },
+    { name:"個人資料蒐集、處理及利用告知暨同意書（東石家族辦公室）", href:"forms/privacy-consent-v1.0.pdf", dl:"東石家族辦公室_個資告知暨同意書.pdf" },
   ];
 
   // 產生一組文件下載卡片網格。folder：PDF 所在資料夾／docLabel：按鈕文字用的文件類型名稱／docSuffix：下載檔名後綴
@@ -410,7 +410,7 @@
         } else {
           // 觸發下載
           const a = document.createElement('a');
-          a.href = folder + '/' + c.file;
+          a.href = c.href || (folder + '/' + c.file);
           a.download = c.dl || (c.name + docSuffix);
           document.body.appendChild(a);
           a.click();
