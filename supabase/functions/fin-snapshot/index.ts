@@ -1,7 +1,7 @@
 // ============================================================
 // 資產負債報表：由伺服器端產生最新版快照（與資產負債頁「更新給客戶」相同邏輯）
 // 讀該客戶全部 fin_* 資料＋匯率＋每單位配息 → FinCalc.compute → 存 fin_snapshots
-// body：{ "owner": uuid, "client_id": "A222271702", "share": true（分享給客戶並收回舊分享）, "dry_run": false }
+// body：{ "owner": uuid, "client_id": "身分證字號", "share": true（分享給客戶並收回舊分享）, "dry_run": false }
 // 呼叫時必須帶 x-cron-token。計算核心即時讀取網站上的 clients/finance-calc.js。
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
