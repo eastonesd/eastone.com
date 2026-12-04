@@ -254,6 +254,10 @@
   // 線上就不用問地區
   document.querySelectorAll('input[name=mode]').forEach((r) => r.onchange = () => { $('area-f').hidden = r.value === '線上' && r.checked; });
 
+  // 從 LINE 選單「保單健檢」進來時（?topic=保單整理健診）預先勾好主題
+  const preTopic = new URLSearchParams(location.search).get('topic');
+  if (preTopic) document.querySelectorAll('input[name=topics]').forEach((c) => { if (c.value === preTopic) c.checked = true; });
+
   // ---------- 送出 ----------
   const err = (m) => { $('err').textContent = m; $('err').style.display = m ? 'block' : 'none'; if (m) $('err').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   $('f').onsubmit = async (e) => {

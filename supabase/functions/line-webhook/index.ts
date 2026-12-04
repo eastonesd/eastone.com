@@ -1,14 +1,14 @@
 // ============================================================
 // LINE 官方帳號 webhook：
-//   1. 產險快速報價（圖文選單按鈕或傳「產險快速報價」開始，流程在 quote.ts）
-//   2. 綁定碼、解除綁定、「綁定」說明（加好友與其他訊息都不回覆）
+//   1. 客戶選單的「理賠服務」「契約變更」：自動回覆準備清單，原訊息留在聊天室給顧問與助理接手
+//   2. 綁定碼、解除綁定、「綁定」說明（加好友與其他訊息都不回覆，由顧問與助理親自回）
+//   （產險快速報價已於 115/12/04 停用，quote.ts 保留未接線）
 // 網址：https://<project>.supabase.co/functions/v1/line-webhook
 // 需要的 Secrets：LINE_CHANNEL_SECRET、LINE_CHANNEL_ACCESS_TOKEN
 // verify_jwt 必須關閉（LINE 不會帶 Supabase 的 JWT），改用 LINE 簽章驗證。
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
-import { HELP_TEXT, lineApi, parseCommand, verifyLineSignature } from "./line.ts";
-import { handleQuote } from "./quote.ts";
+import { CHANGE_TEXT, CLAIM_TEXT, HELP_TEXT, lineApi, parseCommand, verifyLineSignature } from "./line.ts";
 
 function adminClient() {
   const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -38,14 +38,6 @@ Deno.serve(async (req) => {
       const lineUserId: string | undefined = ev.source?.userId;
       if (!ev.replyToken || ev.source?.type !== "user" || !lineUserId) continue;
 
-      // 產險快速報價：在流程中的訊息、照片、按鈕都由它處理
-      const handled = await handleQuote({
-        db, ev, lineUserId, token: accessToken,
-        reply: (messages) => lineApi("reply", accessToken, { replyToken: ev.replyToken, messages: messages.slice(0, 5) }),
-        push: (to, messages) => lineApi("push", accessToken, { to, messages }),
-      });
-      if (handled) continue;
-
       // 加好友時不回覆（官方帳號後台已有自己的歡迎訊息）
       if (ev.type !== "message" || ev.message?.type !== "text") continue;
 
@@ -61,7 +53,7 @@ Deno.serve(async (req) => {
         const { data: code } = await db.from("line_link_codes")
           .select("owner, expires_at").eq("code", cmd.code).maybeSingle();
         if (!code || new Date(code.expires_at) < new Date()) {
-          await reply(ev.replyToken, "綁定碼錯誤或已過期（有效 30 分鐘）。請回到東石保險服務平台重新產生一組。");
+          await reply(ev.replyToken, "綁定碼錯誤或已過期（有效 30 分鐘）。請回到東石家族辦公室重新產生一組。");
           continue;
         }
         await db.from("line_links").delete().eq("line_user_id", lineUserId);
@@ -71,11 +63,13 @@ Deno.serve(async (req) => {
         await db.from("line_link_codes").delete().eq("code", cmd.code);
         const { data: u } = await db.auth.admin.getUserById(code.owner);
         await reply(ev.replyToken,
-          `綁定成功！帳號：${u?.user?.email ?? ""}\n之後保單到期前 30 天（可在東石保險服務平台「LINE 提醒」改成 60 或 90 天），會在週一到週五早上 9 點傳提醒到這裡。\n要停止提醒請傳「解除綁定」。`);
+          `綁定成功！帳號：${u?.user?.email ?? ""}\n之後保單到期前 30 天（可在東石家族辦公室「LINE 提醒」改成 60 或 90 天），會在週一到週五早上 9 點傳提醒到這裡。\n要停止提醒請傳「解除綁定」。`);
         continue;
       }
 
       if (cmd.type === "help") await reply(ev.replyToken, HELP_TEXT);
+      if (cmd.type === "claim") await reply(ev.replyToken, CLAIM_TEXT);
+      if (cmd.type === "change") await reply(ev.replyToken, CHANGE_TEXT);
     } catch (err) {
       console.error("event failed", err);
     }

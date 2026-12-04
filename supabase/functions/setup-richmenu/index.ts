@@ -1,16 +1,21 @@
 // ============================================================
-// 一次性設定：LINE 官方帳號下方的圖文選單（左：東石保險服務平台，中：產險快速報價，右：東石診股）
+// 一次性設定：LINE 官方帳號下方的圖文選單（客戶版，115/12/04 起）
+// 上排：預約諮詢｜客戶專區｜保單健檢；下排：理賠服務｜契約變更｜財經日報
+// 理賠、契約變更是「傳出文字」，由 line-webhook 自動回覆準備清單，顧問與助理在聊天室接手
 // 呼叫方式：POST，帶 x-cron-token（資料庫 Vault 的通行碼）。重跑會先刪掉舊的同名選單再建新的。
-// 選單圖片放在 GitHub：eastone.com/tools/line-richmenu.jpg（2500×843，三等分）
+// 選單圖片放在 GitHub：eastone.com/tools/line-richmenu.jpg（2500×1686，三欄兩列）
 // 需要的 Secret：LINE_CHANNEL_ACCESS_TOKEN
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 
 const NAME = "eastone-main";
 const imageUrl = (ref: string) => `https://raw.githubusercontent.com/eastonesd/eastone.com/${ref}/tools/line-richmenu.jpg`;
+const BASE = "https://eastonesd.github.io/eastone.com/";
 const LINKS = {
-  system: "https://eastonesd.github.io/eastone.com/",
-  stock: "https://eastonesd.github.io/eastone.stock/",
+  book: `${BASE}book.html?utm_source=line&utm_medium=richmenu`,
+  my: `${BASE}my/`,
+  checkup: `${BASE}book.html?topic=${encodeURIComponent("保單整理健診")}&utm_source=line&utm_medium=richmenu_checkup`,
+  market: `${BASE}market/`,
 };
 
 function adminClient() {
@@ -40,19 +45,22 @@ Deno.serve(async (req) => {
     }
   }
 
-  // 三等分：834 + 833 + 833
+  // 三欄 834 + 833 + 833，兩列各 843
   const create = await fetch("https://api.line.me/v2/bot/richmenu", {
     method: "POST",
     headers: { ...auth, "Content-Type": "application/json" },
     body: JSON.stringify({
-      size: { width: 2500, height: 843 },
+      size: { width: 2500, height: 1686 },
       selected: true,
       name: NAME,
-      chatBarText: "東石選單",
+      chatBarText: "服務選單",
       areas: [
-        { bounds: { x: 0, y: 0, width: 834, height: 843 }, action: { type: "uri", label: "東石保險服務平台", uri: LINKS.system } },
-        { bounds: { x: 834, y: 0, width: 833, height: 843 }, action: { type: "postback", label: "產險快速報價", data: "q=start", displayText: "產險快速報價" } },
-        { bounds: { x: 1667, y: 0, width: 833, height: 843 }, action: { type: "uri", label: "東石診股", uri: LINKS.stock } },
+        { bounds: { x: 0, y: 0, width: 834, height: 843 }, action: { type: "uri", label: "預約諮詢", uri: LINKS.book } },
+        { bounds: { x: 834, y: 0, width: 833, height: 843 }, action: { type: "uri", label: "客戶專區", uri: LINKS.my } },
+        { bounds: { x: 1667, y: 0, width: 833, height: 843 }, action: { type: "uri", label: "保單健檢", uri: LINKS.checkup } },
+        { bounds: { x: 0, y: 843, width: 834, height: 843 }, action: { type: "message", label: "理賠服務", text: "理賠服務" } },
+        { bounds: { x: 834, y: 843, width: 833, height: 843 }, action: { type: "message", label: "契約變更", text: "契約變更" } },
+        { bounds: { x: 1667, y: 843, width: 833, height: 843 }, action: { type: "uri", label: "財經日報", uri: LINKS.market } },
       ],
     }),
   });
