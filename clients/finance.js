@@ -29,6 +29,8 @@ let data = null;        // 目前客戶的所有 fin_* 資料
 let fx = [];
 let result = null;
 let section = 'overview';
+const openCats = new Set();   // 資產分頁：展開中的類別
+let calIdx = 0;               // 收支日曆：目前顯示第幾個月（0＝本月）
 
 // ---------- 格式 ----------
 function fmt(big, ccy = 'TWD') {
@@ -393,7 +395,8 @@ function renderAssets() {
   const byCat = Object.keys(CATS).map((cat) => {
     const list = rows.filter((r) => r.category === cat);
     if (!list.length) return '';
-    return `<h3>${CATS[cat]}</h3><div class="fin-list">${list.map((r) => {
+    const sub = list.reduce((t, r) => (r.counted && r.base !== null ? t + r.base : t), 0n);
+    return `<details class="fin-grp" data-cat="${cat}"${openCats.has(cat) ? ' open' : ''}><summary><b>${CATS[cat]}</b><span class="fin-grp-n">${list.length} 項</span><span class="fin-grp-v">${fmt(sub)} <small>TWD</small></span></summary><div class="fin-list">${list.map((r) => {
       const a = data.assets.find((x) => x.id === r.id);
       const tag = STATUS_TEXT[r.status] ? `<span class="fin-tag ${r.status}">${STATUS_TEXT[r.status]}</span>` : '';
       return `<button type="button" class="fin-item" data-asset="${r.id}">
@@ -403,16 +406,25 @@ function renderAssets() {
         <div class="fin-item-val"><b>${r.status === 'funds_sum' ? (r.fundsTotal !== null ? fmt(r.fundsTotal) + ' TWD' : '基金未估值') : r.original !== null ? fmt(r.original, r.currency) + ' ' + r.currency : '—'}</b>
           <small>${r.base !== null && r.currency !== 'TWD' ? '≈ ' + fmt(r.base) + ' TWD' : ''}${r.valueDate ? ` ・${r.valueDate}` : ''}</small></div>
       </button>`;
-    }).join('')}</div>`;
+    }).join('')}</div></details>`;
   }).join('');
   $('sec-assets').innerHTML = `
-    <div class="fin-head"><h2>資產</h2><span><button type="button" class="btn-secondary fin-sm" id="fa-deed">📄 上傳權狀建立不動產</button> <button type="button" class="btn-primary fin-sm" id="fa-add">＋ 新增資產</button></span></div>
+    <div class="fin-head"><h2>資產</h2><span><button type="button" class="btn-secondary fin-sm" id="fa-toggle">${openCats.size ? '全部收合' : '全部展開'}</button> <button type="button" class="btn-secondary fin-sm" id="fa-deed">📄 上傳權狀建立不動產</button> <button type="button" class="btn-primary fin-sm" id="fa-add">＋ 新增資產</button></span></div>
     <p class="fin-note">每一項資產都標示可信度：<b>估計</b>（先填數字，文件還沒拿到）→ <b>已補文件</b>（權狀、對帳單已上傳）→ <b>已核實</b>（您核對過文件與數字）。報表照樣能出，只是會標示哪些是估計。</p>
     <p class="fin-note">現值與成本分開記；保額、累計繳費不會被當成現值。每次估值是一筆紀錄，報表依基準日自動選用當時有效的那一筆（同一天以人工覆寫優先）。</p>
     ${byCat || '<p class="fin-empty-row">尚無資產。</p>'}
     ${(() => { const loose = (data.documents || []).filter((d) => !d.asset_id); return loose.length ? `<h3>未歸檔文件</h3><div class="fin-docs">${loose.map((d) => `<div class="fin-doc"><div><b>${esc(DOC_KINDS[d.kind] || d.kind)}</b><small>${esc(d.file_name)}・${new Date(d.created_at).toLocaleDateString('zh-TW')}</small></div><span><button type="button" class="link-btn" data-looseview="${d.id}">開啟</button><button type="button" class="link-btn danger" data-loosedel="${d.id}">刪除</button></span></div>`).join('')}</div>` : ''; })()}
     ${archived.length ? `<details class="fin-archived"><summary>已封存 ${archived.length} 項</summary>${archived.map((a) => `<button type="button" class="fin-item" data-asset="${a.id}"><b>${esc(a.name)}</b></button>`).join('')}</details>` : ''}`;
   $('fa-add').addEventListener('click', () => assetForm());
+  document.querySelectorAll('#sec-assets .fin-grp').forEach((d) => d.addEventListener('toggle', () => {
+    if (d.open) openCats.add(d.dataset.cat); else openCats.delete(d.dataset.cat);
+    $('fa-toggle').textContent = openCats.size ? '全部收合' : '全部展開';
+  }));
+  $('fa-toggle').addEventListener('click', () => {
+    const all = [...document.querySelectorAll('#sec-assets .fin-grp')], open = !openCats.size;
+    all.forEach((d) => { d.open = open; if (open) openCats.add(d.dataset.cat); else openCats.delete(d.dataset.cat); });
+    $('fa-toggle').textContent = open ? '全部收合' : '全部展開';
+  });
   $('fa-deed').addEventListener('click', () => pickFile((f) => newAssetFromDoc(f)));
   document.querySelectorAll('[data-looseview]').forEach((b) => b.addEventListener('click', () => viewDoc(b.dataset.looseview)));
   document.querySelectorAll('[data-loosedel]').forEach((b) => b.addEventListener('click', async () => {
@@ -444,6 +456,42 @@ function renderLiabs() {
   document.querySelectorAll('[data-liab]').forEach((b) => b.addEventListener('click', () => liabDetail(b.dataset.liab)));
 }
 
+// 收支日曆：月曆格（一次一個月，可往前往後翻）＋當月明細
+function calendar(months) {
+  const t0 = todayIso();
+  const base = new Date(Date.UTC(+t0.slice(0, 4), +t0.slice(5, 7) - 1 + calIdx, 1));
+  const y = base.getUTCFullYear(), mo = base.getUTCMonth();
+  const key = `${y}-${String(mo + 1).padStart(2, '0')}`;
+  const g = months.get(key) || { in: 0n, out: 0n, missing: 0, rows: [] };
+  const days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), lead = base.getUTCDay();
+  const short = (u) => {
+    if (u.amount === null) return '金額未知';
+    const t = C.toBase(u.amount, u.currency, fx, u.date);
+    if (t.value === null) return fmt(u.amount, u.currency) + ' ' + u.currency;
+    const n = Number(C.toNum(t.value));
+    return Math.abs(n) >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString('zh-TW') + ' 萬' : Math.round(n).toLocaleString('zh-TW');
+  };
+  const byDay = {};
+  g.rows.forEach((u) => { (byDay[+u.date.slice(8, 10)] = byDay[+u.date.slice(8, 10)] || []).push(u); });
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<div class="cal-c off"></div>');
+  for (let d = 1; d <= days; d++) {
+    const iso = `${key}-${String(d).padStart(2, '0')}`, list = byDay[d] || [];
+    cells.push(`<div class="cal-c${iso === t0 ? ' today' : ''}${list.length ? ' has' : ''}"${list.length ? ` data-day="${d}" role="button" tabindex="0"` : ''}><span class="cal-d">${d}</span>${list.slice(0, 3).map((u) => `<i class="${u.direction}" title="${esc(u.note || u.label)}"><em>${esc(u.note || u.label)}</em>${u.direction === 'in' ? '+' : '−'}${short(u)}</i>`).join('')}${list.length > 3 ? `<small>還有 ${list.length - 3} 筆</small>` : ''}</div>`);
+  }
+  while (cells.length % 7) cells.push('<div class="cal-c off"></div>');
+  return `<div class="cal">
+    <div class="cal-h"><button type="button" class="btn-secondary fin-sm" data-cal="-1"${calIdx ? '' : ' disabled'}>‹ 上個月</button>
+      <b>${y - 1911} 年 ${mo + 1} 月</b>
+      <button type="button" class="btn-secondary fin-sm" data-cal="1"${calIdx >= 11 ? ' disabled' : ''}>下個月 ›</button></div>
+    <div class="cal-sum"><span>收入 <i class="in">+${fmt(g.in)}</i></span><span>支出 <i class="out">−${fmt(g.out)}</i></span><span>淨額 <i class="${g.in - g.out < 0n ? 'out' : 'in'}">${fmt(g.in - g.out)}</i></span>${g.missing ? `<em>${g.missing} 筆缺匯率</em>` : ''}</div>
+    <div class="cal-w">${['日', '一', '二', '三', '四', '五', '六'].map((w) => `<span>${w}</span>`).join('')}</div>
+    <div class="cal-g">${cells.join('')}</div>
+    ${g.rows.length ? `<table class="fin-table cal-list"><tbody>${g.rows.map((u) => `<tr id="cal-row-${+u.date.slice(8, 10)}"><td>${+u.date.slice(5, 7)}/${+u.date.slice(8, 10)}</td><td>${esc(u.note || u.label)}</td>
+      <td class="num ${u.direction}">${u.direction === 'in' ? '+' : '−'}${u.amount === null ? '金額未知' : fmt(u.amount, u.currency) + ' ' + u.currency}</td></tr>`).join('')}</tbody></table>` : '<p class="fin-empty-row">這個月沒有收支。</p>'}
+  </div>`;
+}
+
 // 收支
 function renderCash() {
   const up = result.upcoming;
@@ -469,14 +517,10 @@ function renderCash() {
           <small>${esc((C.KINDS[s.kind] || {}).label || s.kind)}・${FREQ[s.frequency] || s.frequency}・${s.start_date} 起${s.end_date ? ' 至 ' + s.end_date : ''}${s.asset_id ? '・' + esc(assetName(s.asset_id)) : ''}</small></div>
         <div class="fin-item-val"><b class="${s.direction}">${s.direction === 'in' ? '+' : '−'}${s.amount === null ? '金額未知' : fmtRaw(s.amount, s.currency) + ' ' + s.currency}</b></div>
       </button>`).join('')}</div>` : ''}
-    ${months.size ? [...months.entries()].map(([m, g]) => `
-      <div class="fin-month">
-        <div class="fin-month-head"><b>${m.replace('-', ' 年 ')} 月</b>
-          <span>收入 <i class="in">+${fmt(g.in)}</i>　支出 <i class="out">−${fmt(g.out)}</i>　淨額 <i class="${g.in - g.out < 0n ? 'out' : 'in'}">${fmt(g.in - g.out)}</i>${g.missing ? `　<em>${g.missing} 筆缺匯率</em>` : ''}</span></div>
-        <table class="fin-table"><tbody>${g.rows.map((u) => `<tr><td>${u.date.slice(5)}</td><td>${esc(u.note || u.label)}</td>
-          <td class="num ${u.direction}">${u.direction === 'in' ? '+' : '−'}${u.amount === null ? '金額未知' : fmt(u.amount, u.currency) + ' ' + u.currency}</td></tr>`).join('')}</tbody></table>
-      </div>`).join('') : '<p class="fin-empty-row">還沒有固定收支，按「新增固定收支」開始記。</p>'}`;
+    ${months.size ? calendar(months) : '<p class="fin-empty-row">還沒有固定收支，按「新增固定收支」開始記。</p>'}`;
   $('fs-add').addEventListener('click', () => scheduleForm());
+  document.querySelectorAll('[data-cal]').forEach((b) => b.addEventListener('click', () => { calIdx = Math.max(0, Math.min(11, calIdx + Number(b.dataset.cal))); renderCash(); }));
+  document.querySelectorAll('[data-day]').forEach((c) => c.addEventListener('click', () => { const r = document.getElementById('cal-row-' + c.dataset.day); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('hit'); setTimeout(() => r.classList.remove('hit'), 1600); } }));
   document.querySelectorAll('[data-sch]').forEach((b) => b.addEventListener('click', () => scheduleForm(data.cashSchedules.find((s) => s.id === b.dataset.sch))));
 }
 
