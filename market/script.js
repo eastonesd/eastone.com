@@ -15,15 +15,6 @@ const RATE_SYMBOLS = {
   "人民幣": "CNY",
 };
 
-// Google 新聞 RSS（財經關鍵字，zh-TW）
-const NEWS_RSS_URL =
-  "https://news.google.com/rss/search?q=%E8%B2%A1%E7%B6%93&hl=zh-TW&gl=TW&ceid=TW:zh-Hant";
-
-// rss2json：把 RSS 轉成有開放 CORS 的 JSON，讓瀏覽器可以直接讀（Google RSS 本身不開放 CORS）
-// 免費方案有基本流量限制；如果同時使用的人數多、常常抓不到新聞，
-// 可以到 https://rss2json.com 免費註冊一組 API key，把下面 RSS2JSON_API_KEY 填上即可提高額度。
-const RSS2JSON_ENDPOINT = "https://api.rss2json.com/v1/api.json";
-const RSS2JSON_API_KEY = ""; // 選填
 
 function round3(n) {
   return Math.round(n * 1000) / 1000;
@@ -118,44 +109,40 @@ async function refreshMarket() {
 }
 
 // ---------------- 新聞 ----------------
+// 優先讀 AI 重點摘要（news-digest：合併重複報導、改寫成中性標題＋一句重點，每天 07:55／12:55／18:55 更新）；
+// 不再直接顯示 Google 新聞：它的 RSS 限個人非商業使用
+const DIGEST_URL = "https://kocyedkngpxckixtudku.supabase.co/functions/v1/news-digest";
+const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 async function refreshNews() {
   const list = document.getElementById("news-list");
   try {
-    const url =
-      `${RSS2JSON_ENDPOINT}?rss_url=${encodeURIComponent(NEWS_RSS_URL)}` +
-      (RSS2JSON_API_KEY ? `&api_key=${encodeURIComponent(RSS2JSON_API_KEY)}` : "");
-    const res = await fetch(url);
-    const json = await res.json();
-    if (json.status !== "ok") throw new Error("新聞來源回傳失敗");
-
-    const items = (json.items || []).slice(0, 5).map((item) => ({
-      title: (item.title || "").trim(),
-      link: item.link || "#",
-    }));
-
-    if (items.length === 0) {
-      list.innerHTML = '<li class="news-item skeleton">目前無法取得新聞，稍後再試</li>';
-      return;
-    }
-
-    list.innerHTML = items
-      .map(
-        (item) => `
-        <li class="news-item">
-          <a href="${item.link}" target="_blank" rel="noopener noreferrer">${item.title}</a>
-        </li>`
-      )
-      .join("");
+    const res = await fetch(DIGEST_URL, { cache: "no-cache" });
+    const d = await res.json();
+    const items = (d.items || []).filter((x) => x.title && x.link).slice(0, 5);
+    if (!res.ok || items.length < 3) throw new Error("摘要尚未產生");
+    list.innerHTML = items.map((x) => `
+        <li class="news-item digest">
+          <a href="${escHtml(x.link)}" target="_blank" rel="noopener noreferrer">
+            <span class="news-title">${escHtml(x.title)}</span>
+            <span class="news-sum">${escHtml(x.summary)}</span>
+          </a>
+        </li>`).join("");
     fitHeadlines();
+    return;
   } catch (err) {
-    console.error("新聞更新失敗", err);
-    list.innerHTML = '<li class="news-item skeleton">目前無法取得新聞，稍後再試</li>';
+    console.warn("AI 摘要讀取失敗，改用原始標題", err);
   }
+  refreshRawNews(list);
+}
+
+function refreshRawNews(list) {
+  list.innerHTML = '<li class="news-item skeleton">今日重點整理中，稍後再試</li>';
 }
 
 // 標題太長時先把字縮小一點（最多縮到 78%）讓整行顯示；真的放不下才用「…」
 function fitHeadlines() {
-  document.querySelectorAll(".news-item a").forEach((a) => {
+  document.querySelectorAll(".news-item:not(.digest) a, .news-item.digest .news-title").forEach((a) => {
     a.style.fontSize = "";
     const base = parseFloat(getComputedStyle(a).fontSize);
     let size = base;

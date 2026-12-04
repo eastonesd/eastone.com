@@ -308,3 +308,12 @@ html, body { overscroll-behavior-y: contain; }
 .ptr.ready .ptr-icon { transform: rotate(180deg); }
 .ptr.loading .ptr-icon { animation: ptr-spin .8s linear infinite; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
+
+/* ---------- AI 重點摘要（標題＋一句重點） ---------- */
+.news-item.digest a { white-space: normal; display: grid; gap: calc(var(--vh) * 0.25); padding-top: calc(var(--vh) * 0.7); padding-bottom: calc(var(--vh) * 0.7); }
+.news-item.digest .news-title { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.news-item.digest .news-sum {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-family: 'Noto Sans TC', sans-serif; font-weight: 500; color: rgba(245, 246, 250, .82);
+  font-size: min(calc(var(--w) * 0.03), calc(var(--vh) * 1.5), 13.5px); line-height: 1.4;
+}

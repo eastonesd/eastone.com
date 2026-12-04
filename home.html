@@ -393,15 +393,17 @@
     } catch { $('live-time').textContent = '暫時無法更新'; }
   }
   async function news() {
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // 先讀 AI 重點摘要（合併重複報導的中性標題），讀不到就請使用者到財經日報頁
     try {
-      const rss = 'https://news.google.com/rss/search?q=%E8%B2%A1%E7%B6%93&hl=zh-TW&gl=TW&ceid=TW:zh-Hant';
-      const r = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rss)}`);
-      const j = await r.json();
-      const list = (j.items || []).slice(0, 4);
-      if (!list.length) throw 0;
-      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      $('news').innerHTML = list.map((x) => `<li><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></li>`).join('');
-    } catch { $('news').innerHTML = '<li><a href="market/index.html">到財經日報看今日頭條 →</a></li>'; }
+      const d = await (await fetch('https://kocyedkngpxckixtudku.supabase.co/functions/v1/news-digest')).json();
+      const list = (d.items || []).slice(0, 4);
+      if (list.length >= 3) {
+        $('news').innerHTML = list.map((x) => `<li><a href="${esc(x.link)}" target="_blank" rel="noopener" title="${esc(x.summary)}">${esc(x.title)}</a></li>`).join('');
+        return;
+      }
+    } catch { /* 摘要暫時讀不到 */ }
+    $('news').innerHTML = '<li><a href="market/index.html">到財經日報看今日頭條 →</a></li>';
   }
   market(); news(); setInterval(market, 60000);
 })();
