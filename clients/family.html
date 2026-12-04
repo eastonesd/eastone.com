@@ -12,9 +12,9 @@
 <link rel="stylesheet" href="../shared/site-header.css?v=20261127-1">
 <link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
 <link rel="stylesheet" href="style.css?v=20261202-1">
-<link rel="stylesheet" href="family.css?v=20261202-1">
+<link rel="stylesheet" href="family.css?v=20261205-1">
 </head>
-<body data-cm="fo" data-cm-root="../">
+<body class="fam-v2" data-cm="fo" data-cm-root="../">
 
 <div class="ghdr-wrap">
   <div class="ghdr-brand">
@@ -56,12 +56,13 @@
     <div id="fo-todo"></div>
   </aside>
   <section class="fo-body">
-    <div class="card fo-empty" id="fo-empty">選擇左邊的家族，或按「＋ 新家族」建立。<br><small>一個人可以同時屬於多個家族（例如娘家、婆家）；關係記在人與人之間，兩個家族會自動連在一起。</small></div>
+    <div class="fo-overview" id="fo-empty"><p class="fo-none">讀取中…</p></div>
     <div id="fo-detail" hidden>
       <div class="card fo-head">
-        <div><h2 id="fo-name"></h2><div class="fo-sub" id="fo-meta"></div></div>
+        <div class="fo-avatar big" id="fo-av"></div>
+        <div class="fo-head-main"><small class="fo-eyebrow">FAMILY OFFICE</small><h2 id="fo-name"></h2><div class="fo-stats" id="fo-stats"></div><div class="fo-sub" id="fo-meta"></div></div>
         <div class="fo-actions">
-          <button type="button" class="btn-secondary fo-sm" id="fo-edit">編輯家族</button>
+          <button type="button" class="btn-secondary fo-sm" id="fo-home">← 家族總覽</button><button type="button" class="btn-secondary fo-sm" id="fo-edit">編輯家族</button>
           <button type="button" class="btn-secondary fo-sm" id="fo-agents-btn">服務窗口</button>
         </div>
       </div>
@@ -113,7 +114,7 @@
 <script src="family-calc.js?v=20261127-1"></script>
 <script src="family-plan.js?v=20261205-1"></script>
 <script src="family-desk.js?v=20261202-1"></script>
-<script src="family.js?v=20261128-1"></script>
+<script src="family.js?v=20261205-1"></script>
 <script src="../shared/cm-nav.js?v=20261130-1"></script>
 </body>
 </html>

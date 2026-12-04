@@ -206,3 +206,124 @@
   .fpp-t { display: block; max-width: 100%; overflow-x: auto; white-space: nowrap; }
   .fpp-bars { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; }
 }
+
+/* ============================================================
+   改版（115/12/05）：與資產風險體檢同一套視覺——深藍＋金、襯線標題、卡片
+   只作用在 family.html（body.fam-v2），用重新定義色彩代號的方式讓既有元件一起換色
+   ============================================================ */
+body.fam-v2 {
+  --f-bg: #F4F1EA; --f-panel: #FFFFFF; --f-panel2: #FBF8F2; --f-line: #E6DECB; --f-ink: #16213A; --f-sub: #4A556E; --f-muted: #8A93A6;
+  --f-gold: #B07F22; --f-gold-soft: #F6ECD6; --f-shadow: 0 4px 16px rgba(22, 33, 58, .06);
+  --tc-bg-f6f3ec: var(--f-bg); --tc-bg-fffdf8: var(--f-panel); --tc-bg-ffffff: var(--f-panel2); --tc-bd-d8d0bc: var(--f-line);
+  --tc-fg-121d33: var(--f-ink); --tc-fg-1b2a4a: var(--f-ink); --tc-fg-6b6656: var(--f-muted); --tc-fg-b8892b: var(--f-gold); --tc-bd-b8892b: var(--f-gold);
+  background: var(--f-bg);
+}
+html[data-theme="dark"] body.fam-v2 {
+  --f-bg: #0A1120; --f-panel: #101A2E; --f-panel2: #15213A; --f-line: #22304D; --f-ink: #EEF1F7; --f-sub: #AAB4C8; --f-muted: #7F8BA4;
+  --f-gold: #D9AE55; --f-gold-soft: #3A3020; --f-shadow: none;
+  --tc-fg-2a2a26: #DDE3EE; --tc-bg-1b2a4a: #26385E;
+}
+body.fam-v2 .card { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 18px; box-shadow: var(--f-shadow); padding: 20px 22px; }
+body.fam-v2 .fo-eyebrow { display: block; font: 500 10px Inter, "Noto Sans TC", sans-serif; letter-spacing: .22em; color: var(--f-gold); }
+
+/* 標題列與功能分頁 */
+body.fam-v2 .topbar { max-width: 1560px; margin: 26px auto 22px; padding: 0 28px; align-items: center; }
+body.fam-v2 .topbar h1 { font-size: 28px; color: var(--f-ink); }
+body.fam-v2 .topbar h1 small { color: var(--f-gold); font-size: 10.5px; letter-spacing: .26em; }
+body.fam-v2 .life-tabs { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 99px; padding: 5px; gap: 2px; box-shadow: var(--f-shadow); }
+body.fam-v2 .life-tabs .tab-btn { border: 0; border-radius: 99px; padding: 7px 14px; color: var(--f-sub); font-weight: 600; }
+body.fam-v2 .life-tabs .tab-btn:hover { color: var(--f-ink); background: var(--f-panel2); }
+body.fam-v2 .life-tabs .tab-btn.active { background: var(--f-gold); color: #fff; }
+html[data-theme="dark"] body.fam-v2 .life-tabs .tab-btn.active { color: #0A1120; }
+
+/* 版面 */
+body.fam-v2 .fo-main { max-width: 1560px; margin: 0 auto; padding: 0 28px 60px; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; }
+body.fam-v2 .fo-side { padding: 18px; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+body.fam-v2 .fo-side-h { gap: 8px; }
+body.fam-v2 .fo-side-h b, body.fam-v2 .fo-sec-h b { font: 700 17px "Noto Serif TC", serif; color: var(--f-ink); }
+body.fam-v2 .fo-side input[type=search] { border-radius: 12px; background: var(--f-panel2); border: 1px solid var(--f-line); color: var(--f-ink); height: 40px; padding: 0 14px; }
+body.fam-v2 .btn-primary.fo-sm { background: var(--f-gold); color: #fff; border: 0; border-radius: 99px; }
+html[data-theme="dark"] body.fam-v2 .btn-primary.fo-sm { color: #0A1120; }
+body.fam-v2 .btn-secondary.fo-sm { background: transparent; color: var(--f-sub); border: 1px solid var(--f-line); border-radius: 99px; }
+body.fam-v2 .btn-secondary.fo-sm:hover { border-color: var(--f-gold); color: var(--f-gold); }
+
+/* 頭像 */
+.fo-avatar { --av: #B8892B; flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font: 700 17px "Noto Serif TC", serif;
+  color: #fff; background: linear-gradient(135deg, var(--av), color-mix(in srgb, var(--av) 70%, #000)); }
+.fo-avatar.big { width: 64px; height: 64px; border-radius: 18px; font-size: 30px; }
+
+/* 左側清單 */
+body.fam-v2 .fo-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid transparent; background: transparent; margin-bottom: 4px; transition: background .15s, border-color .15s; }
+body.fam-v2 .fo-item:hover { background: var(--f-panel2); }
+body.fam-v2 .fo-item.on { background: var(--f-gold-soft); border-color: var(--f-gold); box-shadow: none; }
+body.fam-v2 .fo-item-t { display: grid; gap: 1px; min-width: 0; }
+body.fam-v2 .fo-item b { font-size: 15px; color: var(--f-ink); }
+body.fam-v2 .fo-item span, body.fam-v2 .fo-item small { font-size: 12px; color: var(--f-muted); }
+body.fam-v2 .fo-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.fam-v2 #fo-todo .fo-item { border: 1px dashed var(--f-line); display: grid; }
+
+/* 總覽 */
+.fo-overview { display: grid; gap: 20px; }
+.fo-hello { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 26px 28px !important; }
+.fo-hello h2 { margin: 4px 0 6px; font: 700 30px "Noto Serif TC", serif; color: var(--f-ink); }
+.fo-hello p { margin: 0; font-size: 13.5px; color: var(--f-sub); max-width: 34em; }
+.fo-tiles { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 12px; }
+.fo-tile { background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 14px; padding: 12px 16px; display: grid; }
+.fo-tile b { font: 700 30px/1.2 "Noto Serif TC", serif; color: var(--f-ink); }
+.fo-tile span { font-size: 13px; font-weight: 600; color: var(--f-sub); }
+.fo-tile small { font-size: 11.5px; color: var(--f-muted); }
+.fo-tile[data-tile] { cursor: pointer; border-color: var(--f-gold); background: var(--f-gold-soft); }
+.fo-tile[data-tile] b { color: var(--f-gold); }
+.fo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.fo-card { text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-radius: 18px;
+  background: var(--f-panel); border: 1px solid var(--f-line); box-shadow: var(--f-shadow); transition: border-color .15s, transform .15s; }
+.fo-card:hover { border-color: var(--f-gold); transform: translateY(-2px); }
+.fo-card-h { display: flex; gap: 12px; align-items: center; }
+.fo-card-h b { display: block; font: 700 18px "Noto Serif TC", serif; color: var(--f-ink); }
+.fo-card-h small { font-size: 12px; color: var(--f-muted); }
+.fo-card-n { display: flex; gap: 16px; font-size: 12px; color: var(--f-muted); padding: 10px 0; border-top: 1px solid var(--f-line); border-bottom: 1px solid var(--f-line); }
+.fo-card-n b { font: 700 17px "Noto Serif TC", serif; color: var(--f-ink); margin-right: 3px; }
+.fo-chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; }
+.fo-chips span { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--f-panel2); border: 1px solid var(--f-line); color: var(--f-sub); }
+.fo-card em { font-style: normal; font-size: 12.5px; color: var(--f-gold); font-weight: 600; margin-top: auto; }
+.fo-card-new { border-style: dashed; align-items: flex-start; justify-content: center; background: transparent; box-shadow: none; }
+.fo-card-new > span { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; color: var(--f-gold); border: 1px dashed var(--f-gold); }
+.fo-card-new b { font: 700 18px "Noto Serif TC", serif; color: var(--f-ink); }
+.fo-card-new small { font-size: 12px; color: var(--f-muted); line-height: 1.7; }
+
+/* 家族明細：頂部 */
+body.fam-v2 .fo-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: start; padding: 24px 26px; margin-bottom: 20px; }
+body.fam-v2 .fo-head h2 { font: 700 30px "Noto Serif TC", serif; margin: 2px 0 8px; color: var(--f-ink); }
+.fo-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.fo-stats span { font-size: 12.5px; color: var(--f-sub); background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 99px; padding: 4px 12px; }
+.fo-stats b { font: 700 15px "Noto Serif TC", serif; color: var(--f-ink); margin-right: 4px; }
+body.fam-v2 .fo-actions { justify-content: flex-end; }
+body.fam-v2 .fo-sub { color: var(--f-sub); }
+
+/* 區塊 */
+body.fam-v2 .fo-sec-h { margin-bottom: 14px; }
+body.fam-v2 #fo-graph { background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 14px; }
+body.fam-v2 .fo-grid { gap: 20px; margin-top: 20px; }
+body.fam-v2 .fo-plan, body.fam-v2 .fo-desk { margin-top: 20px; }
+body.fam-v2 .fo-table td { border-bottom-color: var(--f-line); padding: 10px 4px; }
+body.fam-v2 .fo-title { background: var(--f-gold-soft); color: var(--f-gold); }
+body.fam-v2 .fp-tabs { border-bottom-color: var(--f-line); }
+body.fam-v2 .fp-tabs button { border-radius: 99px; background: transparent; border-color: var(--f-line); color: var(--f-sub); }
+body.fam-v2 .fp-tabs button.on { background: var(--f-gold); color: #fff; border-color: transparent; }
+html[data-theme="dark"] body.fam-v2 .fp-tabs button.on { color: #0A1120; }
+body.fam-v2 .fp-report { background: var(--f-gold) !important; }
+body.fam-v2 #fp-risk { background: transparent !important; color: var(--f-gold) !important; border: 1px solid var(--f-gold) !important; }
+body.fam-v2 .fo-pop { background: var(--f-panel); border-color: var(--f-gold); color: var(--f-ink); }
+html[data-theme="dark"] body.fam-v2 .modal-box { background: var(--f-panel); border: 1px solid var(--f-line); }
+html[data-theme="dark"] body.fam-v2 input, html[data-theme="dark"] body.fam-v2 select, html[data-theme="dark"] body.fam-v2 textarea { background: var(--f-panel2); border-color: var(--f-line); color: var(--f-ink); }
+
+@media (max-width: 1100px) { .fo-hello { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  body.fam-v2 .fo-main { grid-template-columns: 1fr; padding: 0 14px 40px; }
+  body.fam-v2 .fo-side { max-height: none; }
+  body.fam-v2 .topbar { padding: 0 14px; } body.fam-v2 .life-tabs { border-radius: 18px; }
+  .fo-tiles { grid-template-columns: 1fr 1fr; }
+  body.fam-v2 .fo-head { grid-template-columns: auto minmax(0, 1fr); } body.fam-v2 .fo-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.fo-overview[hidden], #fo-detail[hidden] { display: none !important; }
+body.fam-v2 .fo-item .fo-avatar { color: #fff; font-size: 17px; }

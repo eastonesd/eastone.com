@@ -10,6 +10,8 @@
   const KIND = { spouse: '配偶', parent: '父母→子女', sibling: '兄弟姊妹', grandparent: '祖父母→孫', in_law: '姻親', partner: '伴侶', other: '其他' };
   const EDGE_LABEL = { spouse: '配偶', parent: '親子', sibling: '手足', grandparent: '祖孫', in_law: '姻親', partner: '伴侶', other: '' };
   const ROLE = { primary: '主要窗口', co: '協同窗口' };
+  const AV = ['#B8892B', '#3E6FA8', '#2E7552', '#8C5BA8', '#A2402D', '#4F7A8A'];
+  const avatar = (name, cls = '') => { const n = String(name || '?'); let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) % 997; return `<span class="fo-avatar ${cls}" style="--av:${AV[h % AV.length]}">${esc(n.replace(/[-－‧・].*$/, '').slice(0, 1))}</span>`; };
 
   let me = null;
   const S = { families: [], members: [], people: [], rels: [], agents: [], team: [], staffClients: [], myClients: [], pcGroups: [], current: null };
@@ -54,11 +56,12 @@
     Object.assign(S, { families: fa.data, members: fm.data, people: pp.data, rels: rl.data, agents: ag.data, team: tm.data, staffClients: sc.data || [],
       myClients: cl.error ? [] : cl.data || [], pcGroups: pc.error ? [] : pc.data || [] });
     if (!S.team.some((t) => t.user_id === me.id)) {
-      $('fo-empty').innerHTML = '您的帳號還不在服務團隊裡，請聯絡主管加入後才能使用家族功能。';
+      S.noTeam = true;
       $('fo-new').disabled = true;
     }
     renderList();
     renderTodo();
+    renderOverview();
     // 第一次使用（還沒填登錄證字號）就請業務員填一次
     const mine = S.team.find((t) => t.user_id === me.id);
     if (mine && !mine.life_license && !mine.pc_license && !sessionStorage.getItem('fo-lic-asked')) { try { sessionStorage.setItem('fo-lic-asked', '1'); } catch { /* 無痕模式 */ } licenseForm(); }
@@ -72,11 +75,54 @@
     $('fo-list').innerHTML = list.length ? list.map((f) => {
       const ms = membersOf(f.id).map((m) => person(m.person_id)).filter(Boolean);
       const mine = S.agents.filter((a) => a.family_id === f.id).map((a) => teamName(a.user_id));
-      return `<button type="button" class="fo-item${f.id === S.current ? ' on' : ''}" data-f="${f.id}">
+      return `<button type="button" class="fo-item${f.id === S.current ? ' on' : ''}" data-f="${f.id}">${avatar(f.name)}<span class="fo-item-t">
         <b>${esc(f.name)}</b><span>${ms.length} 位成員${mine.length ? '・' + esc(mine.join('、')) : ''}</span>
-        <small>${esc(ms.slice(0, 5).map((p) => p.name).join('、'))}${ms.length > 5 ? '…' : ''}</small></button>`;
+        <small>${esc(ms.slice(0, 5).map((p) => p.name).join('、'))}${ms.length > 5 ? '…' : ''}</small></span></button>`;
     }).join('') : `<div class="fo-none">${S.families.length ? '找不到符合的家族' : '還沒有家族'}</div>`;
     $('fo-list').querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => select(b.dataset.f)));
+    if (!S.current) renderOverview();
+  }
+
+  // ---------- 總覽（還沒選家族時） ----------
+  function renderOverview() {
+    const box = $('fo-empty');
+    if (!box) return;
+    if (S.noTeam) { box.innerHTML = '<div class="card fo-empty">您的帳號還不在服務團隊裡，請聯絡主管加入後才能使用家族功能。</div>'; return; }
+    const kw = $('fo-search').value.trim();
+    const pids = new Set(S.members.map((m) => m.person_id));
+    const people = [...pids].map(person).filter(Boolean);
+    const cross = people.filter((p) => familiesOf(p.id).length > 1).length;
+    const t = todoSets(), todo = t.house.filter((x) => !x.fam).length + t.group.filter((x) => !x.fam).length;
+    const fams = S.families.filter((f) => !kw || f.name.includes(kw) || membersOf(f.id).some((m) => (person(m.person_id) || {}).name?.includes(kw)))
+      .slice().sort((a, b) => String(b.updated_at || b.created_at || '').localeCompare(String(a.updated_at || a.created_at || '')));
+    const tile = (n, label, sub, act) => `<div class="fo-tile"${act ? ` role="button" tabindex="0" data-tile="${act}"` : ''}><b>${n}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    box.innerHTML = `
+      <section class="card fo-hello">
+        <div><small class="fo-eyebrow">EASTONE FAMILY OFFICE</small><h2>家族總覽</h2><p>每個家族一張卡片；點進去可以看關係圖、家辦資料、整合報告與資產風險體檢。</p></div>
+        <div class="fo-tiles">
+          ${tile(S.families.length, '家族', '')}
+          ${tile(people.length, '家族成員', `其中客戶 ${people.filter((p) => p.client_id).length} 位`)}
+          ${tile(cross, '跨家族成員', '同時屬於兩個以上家族')}
+          ${tile(todo, '待整理', '同住址、群組待建家族', 'todo')}
+        </div>
+      </section>
+      <div class="fo-cards">
+        <button type="button" class="fo-card fo-card-new" data-new="1"><span>＋</span><b>新家族</b><small>一個人可以同時屬於多個家族（例如娘家、婆家），兩個家族會自動連在一起。</small></button>
+        ${fams.map((f) => {
+          const ms = membersOf(f.id).map((m) => person(m.person_id)).filter(Boolean);
+          const ag = S.agents.filter((a) => a.family_id === f.id).sort((a) => (a.role === 'primary' ? -1 : 1)).map((a) => teamName(a.user_id));
+          const rels = S.rels.filter((r) => ms.some((p) => p.id === r.a || p.id === r.b)).length;
+          return `<button type="button" class="fo-card" data-f="${f.id}">
+            <div class="fo-card-h">${avatar(f.name)}<div><b>${esc(f.name)}</b><small>${ag.length ? '窗口 ' + esc(ag.join('、')) : '尚未指定窗口'}</small></div></div>
+            <div class="fo-card-n"><span><b>${ms.length}</b> 位成員</span><span><b>${ms.filter((p) => p.client_id).length}</b> 位客戶</span><span><b>${rels}</b> 條關係</span></div>
+            <div class="fo-chips">${ms.slice(0, 6).map((p) => `<span>${esc(p.name)}</span>`).join('')}${ms.length > 6 ? `<span>＋${ms.length - 6}</span>` : ''}</div>
+            <em>開啟家族 →</em></button>`;
+        }).join('')}
+      </div>
+      ${fams.length ? '' : `<div class="fo-none">${S.families.length ? '找不到符合的家族' : '還沒有家族，按「＋ 新家族」建立第一個。'}</div>`}`;
+    box.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => select(b.dataset.f)));
+    box.querySelector('[data-new]')?.addEventListener('click', () => familyForm(null));
+    box.querySelectorAll('[data-tile=todo]').forEach((b) => b.addEventListener('click', () => todoList(t.house.some((x) => !x.fam) || !t.group.length ? 'house' : 'group')));
   }
 
   function select(fid) {
@@ -93,6 +139,10 @@
     $('fo-empty').hidden = true;
     $('fo-detail').hidden = false;
     $('fo-name').textContent = f.name;
+    $('fo-av').outerHTML = avatar(f.name, 'big').replace('class="fo-avatar big"', 'class="fo-avatar big" id="fo-av"');
+    { const ms0 = membersOf(f.id).map((m) => person(m.person_id)).filter(Boolean), ids0 = new Set(ms0.map((p) => p.id));
+      const st = [[ms0.length, '位成員'], [ms0.filter((p) => p.client_id).length, '位客戶'], [S.rels.filter((r) => ids0.has(r.a) || ids0.has(r.b)).length, '條關係'], [ms0.filter((p) => familiesOf(p.id).length > 1).length, '位跨家族']];
+      $('fo-stats').innerHTML = st.map(([n, l]) => `<span><b>${n}</b>${l}</span>`).join(''); }
     const ags = S.agents.filter((a) => a.family_id === f.id).sort((a, b) => (a.role === 'primary' ? -1 : 1));
     $('fo-meta').innerHTML = `${ags.length ? ags.map((a) => `<span class="fo-agent-row">${ROLE[a.role]}：${agentCard(a.user_id)}</span>`).join('') : '尚未指定服務窗口'}${f.note ? `<br>${esc(f.note)}` : ''}`;
 
@@ -536,6 +586,7 @@
 
   function bind() {
     $('fo-new').addEventListener('click', () => familyForm(null));
+    $('fo-home').addEventListener('click', () => { S.current = null; history.replaceState(null, '', location.pathname); $('fo-detail').hidden = true; $('fo-empty').hidden = false; renderList(); window.scrollTo(0, 0); });
     $('fo-me').addEventListener('click', licenseForm);
     $('fo-edit').addEventListener('click', () => familyForm(S.families.find((f) => f.id === S.current)));
     $('fo-agents-btn').addEventListener('click', agentsForm);
