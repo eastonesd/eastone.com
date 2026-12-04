@@ -12,14 +12,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
-<link rel="stylesheet" href="risk.css?v=20261205-2">
+<link rel="stylesheet" href="risk.css?v=20261205-3">
 </head>
 <body>
 <header class="topbar">
-  <a class="back" id="rk-back" href="family.html">← 返回家族</a>
-  <h1>家族資產風險體檢</h1>
-  <p id="rk-head">讀取中…</p>
-  <button type="button" class="theme-btn" id="rk-theme"></button>
+  <div class="logo">東</div>
+  <div class="ttl"><small>EASTONE FAMILY OFFICE</small><h1>家族資產風險體檢</h1></div>
+  <div class="chip" id="rk-head">讀取中…</div>
+  <div class="gap"></div>
+  <a class="tbtn" id="rk-back" href="family.html">返回家族</a>
+  <button type="button" class="tbtn" id="rk-theme"></button>
 </header>
 <main id="rk-main" class="board"><p class="loading">計算中…（要讀取全家族的資產與負債，可能需要幾秒）</p></main>
 <footer>依業務員登錄的資產負債資料試算，用於與家族討論風險承受度，不構成任何投資建議；歷史情境來自公開市場數據，過去的跌幅不代表未來會同樣發生。</footer>
@@ -29,6 +31,6 @@
 <script src="data.js?v=20261118-1"></script>
 <script src="db.js?v=20261129-2"></script>
 <script src="finance-calc.js?v=20261128-1"></script>
-<script src="risk.js?v=20261205-2"></script>
+<script src="risk.js?v=20261205-3"></script>
 </body>
 </html>
