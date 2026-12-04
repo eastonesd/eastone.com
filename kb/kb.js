@@ -5,7 +5,10 @@
 const ADMIN_EMAIL = "dkyp2377@gmail.com";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const NATURE = { protection: "保障型", wealth: "理財型" };
+const NATURE = { protection: "保障", wealth: "儲蓄／投資型" };
+// 顯示用類型：保障；儲蓄（利變、分紅、還本、增額壽險等）；投資型（變額萬能、變額壽險、變額年金）
+// 資料庫仍只存 protection／wealth，保費統計等計算不受影響
+const natureLabel = (p) => (p.nature === "wealth" ? (/變額|投資/.test(`${p.name || ""}${p.category || ""}`) ? "投資型" : "儲蓄") : p.nature === "protection" ? "保障" : (p.nature || ""));
 const KIND = { main: "主約", rider: "附約" };
 const RATE_MODE = { level: "平準（依投保年齡）", attained: "逐年調整（依到達年齡）", occ: "依職業等級", occ_age: "依職業等級＋年齡段", occ_tier: "依職業等級（前 3 萬＋每加 1 萬）", plan_band: "依計劃數＋年齡段＋性別", none: "無費率表" };
 let isAdmin = false;
@@ -81,7 +84,7 @@ function renderList() {
     <thead><tr><th>代號</th><th>名稱</th><th>主／附</th><th>類型</th><th>保障至</th><th class="kb-st">狀態</th></tr></thead>
     <tbody>${list.map((p) => `<tr data-id="${p.id}" class="${p.id === current ? "active" : ""}">
       <td><b>${esc(p.code)}</b></td><td>${esc(p.name)}<div class="kb-sub">${esc(p.company)}・${esc(p.version)}</div></td>
-      <td>${KIND[p.kind] || p.kind}</td><td>${NATURE[p.nature] || p.nature}</td><td>${esc(p.coverage_to)}</td>
+      <td>${KIND[p.kind] || p.kind}</td><td>${natureLabel(p)}</td><td>${esc(p.coverage_to)}</td>
       <td class="kb-st">${p.verified ? `<span class="kb-ok">已驗證</span>` : `<span class="kb-todo">待驗證</span>`}</td></tr>`).join("")}</tbody></table></div>`
     : `<p class="kb-empty">沒有符合的商品</p>`;
   $("kb-list").querySelectorAll("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => openProduct(Number(tr.dataset.id))));
@@ -118,7 +121,7 @@ async function openProduct(id) {
   box.innerHTML = `
     <div class="kb-detail-head">
       <div><div class="kb-code">${esc(p.code)}</div><h2>${esc(p.name)}</h2>
-        <div class="kb-sub">${esc(p.company)}・條款版本 ${esc(p.version || "—")}・${KIND[p.kind]}・${NATURE[p.nature]}・類別 ${esc(p.category || "—")}</div></div>
+        <div class="kb-sub">${esc(p.company)}・條款版本 ${esc(p.version || "—")}・${KIND[p.kind]}・${natureLabel(p)}・類別 ${esc(p.category || "—")}</div></div>
       <div class="kb-actions">${isAdmin ? `<button type="button" class="btn-secondary kb-small" id="kb-edit">編輯</button>` : ""}
         <button type="button" class="btn-secondary kb-small" id="kb-close">關閉</button></div>
     </div>
@@ -236,7 +239,7 @@ function editProduct(p, opts = {}) {
       <label class="kb-wide">商品名稱<input id="e-name" value="${esc(p.name)}"></label>
       <label>條款版本<input id="e-version" value="${esc(p.version)}" placeholder="例 XWS51111201"></label>
       <label>主約／附約<select id="e-kind">${opt(KIND, p.kind)}</select></label>
-      <label>保障型／理財型<select id="e-nature">${opt(NATURE, p.nature)}</select></label>
+      <label>類型（儲蓄／投資型依商品名稱自動區分）<select id="e-nature">${opt(NATURE, p.nature)}</select></label>
       <label>類別<input id="e-category" value="${esc(p.category)}" placeholder="例 壽險、癌症、醫療"></label>
       <label>幣別<select id="e-currency"><option value=""${p.currency === "" ? " selected" : ""}>依保單（多幣別商品）</option>${["TWD", "USD", "AUD", "CNY", "EUR", "JPY"].map((c) => `<option${c === (p.currency ?? "TWD") ? " selected" : ""}>${c}</option>`).join("")}</select></label>
       <label>保額單位<select id="e-unit">${["萬", "百元", "單位", "計劃", "附加"].map((u) => `<option${u === p.unit ? " selected" : ""}>${u}</option>`).join("")}</select></label>
