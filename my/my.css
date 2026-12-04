@@ -36,3 +36,14 @@ html[data-theme="dark"] .my-st { background: rgba(80,170,110,.2); color: #8FD3A6
 html[data-theme="dark"] .my-st.warn { background: rgba(200,90,70,.2); color: #F0A090; }
 html[data-theme="dark"] .my-out { color: #E8E4DA; border-color: rgba(255,255,255,.3); }
 html[data-theme="dark"] .my-rep { color: #E8E4DA; }
+/* 我的基金（115/12/05） */
+.my-fund { padding: 12px 16px; margin-bottom: 8px; border-radius: 12px; border: 1px solid rgba(27,42,74,.15); background: rgba(255,255,255,.6); }
+.my-fund-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+.my-fund-h small { opacity: .7; font-size: .85rem; }
+.my-fund-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px 12px; }
+.my-fund-g div { display: grid; gap: 1px; }
+.my-fund-g span { font-size: .8rem; opacity: .7; }
+.my-fund-g b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.my-fund-g small { display: block; font-size: .75rem; font-weight: 400; opacity: .65; }
+.my-fund-note { font-size: .8rem; opacity: .7; margin: 4px 0 16px; line-height: 1.6; }
+html[data-theme="dark"] .my-fund { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); color: #E8E4DA; }

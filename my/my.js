@@ -41,6 +41,7 @@
       render(data);
       const { data: reps } = await sb.rpc('portal_reports');
       const ymd = (d) => { const [y, m, dd] = String(d).split('-').map(Number); return `${y} 年 ${m} 月 ${dd} 日`; };
+      loadFunds();
       $('my-reports').innerHTML = (reps || []).length ? `<h2 class="my-h2">我的資產負債報表</h2>${reps.map((r) =>
         `<a class="my-rep" href="report.html?snap=${encodeURIComponent(r.id)}"><b>${esc(r.title || '資產負債報表')}</b><span>${ymd(r.as_of)} 的資料</span></a>`).join('')}<h2 class="my-h2">我的保單</h2>` : '';
       return;
@@ -50,6 +51,55 @@
       try { await redeem(pending); return enter(); } catch (e) { $('bd-code').value = pending; $('bd-msg').textContent = errText(e); store.set(''); }
     }
     show('v-bind');
+  }
+
+  // ---------- 我的基金：投資型保單連結標的與基金的淨值、報酬、配息（資料：東石行情，政府開放資料） ----------
+  const FUND_DATA = 'https://eastonesd.github.io/eastone.stock/data/funds/';
+  const rocD = (d) => `${+d.slice(0, 4) - 1911}/${d.slice(5, 7)}/${d.slice(8, 10)}`;
+  const pctTxt = (x) => (x == null || !isFinite(x) ? '—' : `${x > 0 ? '+' : ''}${(x * 100).toFixed(1)}%`);
+  const csvRows = async (path) => {
+    try {
+      const r = await fetch(FUND_DATA + path, { cache: 'no-cache' });
+      return r.ok ? (await r.text()).trim().split('\n').slice(1).map((l) => l.split(',')) : [];
+    } catch { return []; }
+  };
+  async function loadFunds() {
+    const box = $('my-funds');
+    const { data: list } = await sb.rpc('portal_funds');
+    if (!(list || []).length) { box.innerHTML = ''; return; }
+    let names = {};
+    try {
+      const idx = await (await fetch(FUND_DATA + 'index.json', { cache: 'no-cache' })).json();
+      const want = new Set(list.map((f) => f.id));
+      idx.funds.forEach((r) => { if (want.has(r[0])) names[r[0]] = { name: r[1], ccy: r[3] }; });
+    } catch { /* 沒有名稱就顯示代號 */ }
+    const cards = await Promise.all(list.map(async (f) => {
+      const nav = (await csvRows(`nav/${encodeURIComponent(f.id)}.csv`)).map(([d, v]) => [d, Number(v)]).filter(([d, v]) => /^\d{4}-\d\d-\d\d$/.test(d) && v > 0);
+      const divs = (await csvRows(`div/${encodeURIComponent(f.id)}.csv`)).map(([d, a, i, c]) => ({ d, amt: Number(a), cap: c === undefined || c === '' ? null : Number(c) })).filter((x) => x.amt > 0);
+      if (!nav.length) return '';
+      const [lastD, last] = nav[nav.length - 1];
+      const back = (days) => { const t = new Date(Date.parse(lastD) - days * 864e5).toISOString().slice(0, 10); const b = [...nav].reverse().find(([d]) => d <= t); return b && Date.parse(lastD) - Date.parse(b[0]) <= (days + 10) * 864e5 && nav[0][0] <= t ? last / b[1] - 1 : null; };
+      const yearAgo = new Date(Date.parse(lastD) - 365 * 864e5).toISOString().slice(0, 10);
+      const yrDivs = divs.filter((x) => x.d > yearAgo);
+      const yieldY = yrDivs.length && nav[0][0] <= yearAgo ? yrDivs.reduce((s, x) => s + x.amt, 0) / last : null;
+      const lastDiv = divs[divs.length - 1];
+      const nm = names[f.id] || { name: f.id, ccy: '' };
+      const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+      return `<div class="my-fund">
+        <div class="my-fund-h"><b>${esc(nm.name)}</b>${f.policy ? `<small>${esc(f.policy)}</small>` : ''}</div>
+        <div class="my-fund-g">
+          ${row('最新淨值', `${last}${nm.ccy && nm.ccy !== 'TWD' ? ' ' + esc(nm.ccy) : ''}<small>${rocD(lastD)}</small>`)}
+          ${row('近 1 個月', pctTxt(back(30)))}
+          ${row('近 3 個月', pctTxt(back(91)))}
+          ${row('近 1 年', pctTxt(back(365)))}
+          ${lastDiv ? row('最近配息', `每單位 ${lastDiv.amt}<small>除息 ${rocD(lastDiv.d)}</small>`) : ''}
+          ${yieldY != null ? row('近一年配息率', `${(yieldY * 100).toFixed(2)}%`) : ''}
+          ${lastDiv && lastDiv.cap != null ? row('配息來自本金', `${lastDiv.cap}%`) : ''}
+        </div></div>`;
+    }));
+    const html = cards.filter(Boolean).join('');
+    box.innerHTML = html ? `<h2 class="my-h2">我的基金與投資標的</h2>${html}
+      <p class="my-fund-note">淨值與配息取自投信投顧公會、集保結算所等公開資料，報酬未含配息；「—」代表資料累積中。僅供查閱，不構成投資建議，實際以基金公司與保險公司公告為準。</p>` : '';
   }
 
   const money = (v, ccy) => {
