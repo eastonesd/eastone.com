@@ -1,0 +1,106 @@
+/* ============================================================
+   家族辦公室共用視覺（115/12/05 改版）
+   套用在：家族、資產負債、稅務規劃、傳承規劃、退休規劃、社會保險、投資監控（body.fo-v2）
+   作法：重新定義色彩代號（--tc-*），讓各頁既有元件一起換成深藍＋金的卡片風格；
+        再補上共用元件（標題列、分頁、卡片、指標方塊、表格、按鈕、輸入框）的樣式。
+   ============================================================ */
+body.fo-v2 {
+  --f-bg: #F4F1EA; --f-panel: #FFFFFF; --f-panel2: #FBF8F2; --f-line: #E6DECB; --f-line2: #EFE9DC; --f-ink: #16213A; --f-sub: #4A556E; --f-muted: #8A93A6;
+  --f-gold: #B07F22; --f-gold-soft: #F6ECD6; --f-navy: #16213A; --f-green: #2E7552; --f-red: #B4452F; --f-shadow: 0 4px 16px rgba(22, 33, 58, .06);
+  --tc-bg-f6f3ec: var(--f-bg); --tc-bg-fffdf8: var(--f-panel); --tc-bg-ffffff: var(--f-panel2); --tc-bg-fbfaf6: var(--f-panel2); --tc-bg-fafaf7: var(--f-panel2);
+  --tc-bg-eef2f8: var(--f-panel2); --tc-bg-f3f6fb: var(--f-panel2); --tc-bg-f9fafc: var(--f-panel2); --tc-bg-ebeef1: var(--f-panel2); --tc-bg-f0eee8: var(--f-panel2); --tc-bg-f2efe7: var(--f-panel2); --tc-bg-f1eee6: var(--f-panel2);
+  --tc-bd-d8d0bc: var(--f-line); --tc-bd-ede8dc: var(--f-line2); --tc-bd-dce4f2: var(--f-line);
+  --tc-fg-121d33: var(--f-ink); --tc-fg-1b2a4a: var(--f-ink); --tc-fg-6b6656: var(--f-muted); --tc-fg-b8892b: var(--f-gold); --tc-bd-b8892b: var(--f-gold);
+  background: var(--f-bg);
+}
+html[data-theme="dark"] body.fo-v2 {
+  --f-bg: #0A1120; --f-panel: #101A2E; --f-panel2: #15213A; --f-line: #22304D; --f-line2: #1B2742; --f-ink: #EEF1F7; --f-sub: #AAB4C8; --f-muted: #7F8BA4;
+  --f-gold: #D9AE55; --f-gold-soft: #3A3020; --f-navy: #26385E; --f-green: #5CC48F; --f-red: #F0806A; --f-shadow: none;
+  --tc-fg-2a2a26: #DDE3EE; --tc-bg-1b2a4a: #26385E; --tc-bd-1b2a4a: #3A5287; --tc-fg-1e6b34: #5CC48F; --tc-fg-a2402d: #F0806A;
+}
+
+/* 標題列＋功能分頁 */
+body.fo-v2 .topbar { max-width: 1320px; margin: 26px auto 22px; padding: 0 28px; align-items: center; }
+body.fo-v2 .topbar h1 { font-size: 28px; color: var(--f-ink); }
+body.fo-v2 .topbar h1 small { color: var(--f-gold); font-size: 10.5px; letter-spacing: .26em; }
+body.fo-v2 .life-tabs { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 99px; padding: 5px; gap: 2px; box-shadow: var(--f-shadow); }
+body.fo-v2 .life-tabs .tab-btn { border: 0; border-radius: 99px; padding: 7px 14px; color: var(--f-sub); font-weight: 600; }
+body.fo-v2 .life-tabs .tab-btn:hover { color: var(--f-ink); background: var(--f-panel2); }
+body.fo-v2 .life-tabs .tab-btn.active { background: var(--f-gold); color: #fff; }
+html[data-theme="dark"] body.fo-v2 .life-tabs .tab-btn.active { color: #0A1120; }
+
+/* 版面寬度 */
+body.fo-v2 .tax-main, body.fo-v2 .fin-main { max-width: 1320px; padding: 0 28px 60px; }
+
+/* 卡片與標題 */
+body.fo-v2 .card { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 18px; box-shadow: var(--f-shadow); }
+body.fo-v2 .card h2, body.fo-v2 .fin-sec h2, body.fo-v2 .tax-card h2 { font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 1.3rem; color: var(--f-ink); }
+body.fo-v2 .tax-card h3, body.fo-v2 .fin-sec h3 { color: var(--f-gold); }
+
+/* 按鈕 */
+body.fo-v2 .btn-primary { background: var(--f-gold); color: #fff; border-color: transparent; }
+html[data-theme="dark"] body.fo-v2 .btn-primary { color: #0A1120; }
+body.fo-v2 .btn-secondary { background: transparent; color: var(--f-sub); border: 1px solid var(--f-line); }
+body.fo-v2 .btn-secondary:hover { border-color: var(--f-gold); color: var(--f-gold); }
+body.fo-v2 .btn-primary, body.fo-v2 .btn-secondary { border-radius: 12px; }
+
+/* 輸入框 */
+body.fo-v2 input:not([type=checkbox]):not([type=radio]):not([type=range]), body.fo-v2 select, body.fo-v2 textarea {
+  background: var(--f-panel2); border: 1px solid var(--f-line); color: var(--f-ink); border-radius: 12px; }
+body.fo-v2 input:focus, body.fo-v2 select:focus, body.fo-v2 textarea:focus { border-color: var(--f-gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--f-gold) 20%, transparent); outline: none; }
+body.fo-v2 label { color: var(--f-sub); }
+
+/* 頁內分頁（資產負債的總覽／資產／負債…、社會保險的分頁） */
+body.fo-v2 .fin-tabs, body.fo-v2 .ps-tabs { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 99px; padding: 5px; gap: 2px; display: inline-flex; max-width: 100%; box-shadow: var(--f-shadow); }
+body.fo-v2 .fin-tab, body.fo-v2 .ps-tabs button { border: 0 !important; border-radius: 99px !important; background: transparent !important; color: var(--f-sub) !important; font-weight: 600; padding: 8px 18px !important; }
+body.fo-v2 .fin-tab:hover, body.fo-v2 .ps-tabs button:hover { color: var(--f-ink) !important; background: var(--f-panel2) !important; }
+body.fo-v2 .fin-tab.active, body.fo-v2 .ps-tabs button.active, body.fo-v2 .ps-tabs button.on { background: var(--f-gold) !important; color: #fff !important; }
+html[data-theme="dark"] body.fo-v2 .fin-tab.active, html[data-theme="dark"] body.fo-v2 .ps-tabs button.active, html[data-theme="dark"] body.fo-v2 .ps-tabs button.on { color: #0A1120 !important; }
+
+/* 二選一切換（稅務的「所得稅／遺產贈與稅」等） */
+body.fo-v2 .tax-switch { border-color: var(--f-line); background: var(--f-panel); padding: 4px; gap: 2px; }
+body.fo-v2 .tax-mode { background: transparent; color: var(--f-sub); border: 0 !important; border-radius: 99px; }
+body.fo-v2 .tax-mode.active { background: var(--f-gold); color: #fff; }
+html[data-theme="dark"] body.fo-v2 .tax-mode.active { color: #0A1120; }
+
+/* 選項卡（稅務的身分、傳承的情境等） */
+body.fo-v2 .tax-chip { border-radius: 14px; border-color: var(--f-line); background: var(--f-panel2); }
+body.fo-v2 .tax-chip.on { background: var(--f-gold-soft); border-color: var(--f-gold); }
+body.fo-v2 .tax-chip.on b { color: var(--f-gold); } body.fo-v2 .tax-chip.on span { color: var(--f-sub); }
+body.fo-v2 .tax-chip.on::after { border-color: var(--f-gold); background: var(--f-gold); box-shadow: inset 0 0 0 3px var(--f-gold-soft); }
+
+/* 指標方塊：數字改襯線大字，重點那格用深藍底金字 */
+body.fo-v2 .fin-stat, body.fo-v2 .tax-eq > div, body.fo-v2 .lg-kpis div, body.fo-v2 .fcn-kpi div {
+  border: 1px solid var(--f-line); border-radius: 16px; background: var(--f-panel2); padding: 16px 18px; }
+body.fo-v2 .fin-stat b, body.fo-v2 .tax-eq > div b, body.fo-v2 .lg-kpis b, body.fo-v2 .fcn-kpi b {
+  font-family: "Noto Serif TC", serif; font-weight: 700; font-size: 1.6rem; line-height: 1.25; color: var(--f-ink); }
+body.fo-v2 .fin-stat span, body.fo-v2 .tax-eq > div span, body.fo-v2 .lg-kpis span, body.fo-v2 .fcn-kpi span { color: var(--f-sub); letter-spacing: .04em; }
+body.fo-v2 .fin-stat.em, body.fo-v2 .tax-eq > div.em, body.fo-v2 .lg-kpis div.em {
+  background: linear-gradient(135deg, #16213A, #22345A); border-color: #D9AE55; }
+body.fo-v2 .fin-stat.em b, body.fo-v2 .tax-eq > div.em b, body.fo-v2 .lg-kpis div.em b { color: #E9C46A; }
+body.fo-v2 .fin-stat.em span, body.fo-v2 .fin-stat.em small, body.fo-v2 .tax-eq > div.em span, body.fo-v2 .tax-eq > div.em small, body.fo-v2 .lg-kpis div.em span, body.fo-v2 .lg-kpis div.em em { color: #C3CBDC; }
+body.fo-v2 .fin-stats { gap: 14px; }
+body.fo-v2 .tax-eq { gap: 12px; }
+body.fo-v2 .tax-eq em { color: var(--f-gold); }
+
+/* 清單項目、表格 */
+body.fo-v2 .fin-item, body.fo-v2 .tax-person { border-radius: 14px; border-color: var(--f-line); background: var(--f-panel2); }
+body.fo-v2 .fin-item:hover { border-color: var(--f-gold); }
+body.fo-v2 .fin-table th, body.fo-v2 .tax-table th, body.fo-v2 .ps-table th, body.fo-v2 .iv-table th { color: var(--f-muted); font-weight: 600; letter-spacing: .04em; border-bottom-color: var(--f-line); }
+body.fo-v2 .fin-table td, body.fo-v2 .tax-table td, body.fo-v2 .ps-table td, body.fo-v2 .iv-table td { border-bottom-color: var(--f-line2); }
+body.fo-v2 .tax-table tr.total td, body.fo-v2 .fin-table tr.em td { color: var(--f-ink); border-top-color: var(--f-gold); }
+body.fo-v2 .tax-table tr.total td.num { font-family: "Noto Serif TC", serif; font-size: 1.15rem; color: var(--f-gold); }
+
+/* 選客戶 */
+body.fo-v2 .pick-panel { background: var(--f-panel); border-color: var(--f-line); border-radius: 18px; box-shadow: var(--f-shadow); }
+body.fo-v2 .pick-label { color: var(--f-gold); letter-spacing: .06em; }
+body.fo-v2 .pick-chip { border-radius: 99px; background: var(--f-panel2); border-color: var(--f-line); color: var(--f-ink); }
+
+/* 對話框 */
+body.fo-v2 .modal-box { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 20px; color: var(--f-ink); }
+
+@media (max-width: 900px) {
+  body.fo-v2 .topbar { padding: 0 14px; } body.fo-v2 .life-tabs { border-radius: 18px; }
+  body.fo-v2 .tax-main, body.fo-v2 .fin-main { padding: 0 14px 40px; }
+  body.fo-v2 .fin-tabs, body.fo-v2 .ps-tabs { border-radius: 18px; flex-wrap: wrap; }
+}
