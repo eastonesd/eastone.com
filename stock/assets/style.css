@@ -337,7 +337,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   body.has-result .topbar { position: static; min-height: 52px; }
   body.has-result .wrap {
     flex: 1; min-height: 0; width: 100%; max-width: 1600px; padding: 12px 18px 12px;
-    display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    display: grid; grid-template-columns: minmax(340px, 460px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
     column-gap: 16px; row-gap: 12px;
   }
   body.has-result .search input, body.has-result .search > button { height: 42px; }
@@ -579,3 +579,8 @@ body.has-result .search-row .token-btn { height: 42px; }
   body.has-result .fact .f-val { font-size: 17px; }
 }
 .disclaimer { grid-column: 1 / -1; }
+
+/* 115/12/05：電腦版查詢列佔滿整行（市場切換｜輸入格｜查詢｜金鑰在最右），自選股移到下一行 */
+@media (min-width: 1100px) and (min-height: 620px) {
+  body.has-result .search-row, body.has-result .watch { grid-column: 1 / -1; }
+}
