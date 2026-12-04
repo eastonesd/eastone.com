@@ -130,3 +130,26 @@ body.cm-v2 .code-kind { border: 0 !important; border-radius: 99px !important; ba
 body.cm-v2 .code-kind.active { background: var(--f-gold) !important; color: #fff !important; }
 html[data-theme="dark"] body.cm-v2 .code-kind.active { color: #0A1120 !important; }
 body.cm-v2 .code-table tbody tr:hover { background: var(--f-panel2); }
+
+/* ---------- 保單知識庫（kb/）：與保單資料庫同一套 ---------- */
+body.cm-v2 .topbar-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+body.cm-v2 .kb-main { max-width: 1480px; margin: 0 auto; padding: 0 28px 60px; }
+body.cm-v2 .kb-badge { background: var(--f-panel2); color: var(--f-sub); border: 1px solid var(--f-line); }
+body.cm-v2 .kb-badge.admin { background: var(--f-gold-soft); color: var(--f-gold); border-color: transparent; }
+body.cm-v2 .kb-filter { background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 99px; padding: 4px; gap: 2px; }
+body.cm-v2 .kb-filter button { border-radius: 99px; color: var(--f-sub); font-weight: 600; }
+body.cm-v2 .kb-filter button.on { background: var(--f-gold); color: #fff; }
+html[data-theme="dark"] body.cm-v2 .kb-filter button.on { color: #0A1120; }
+body.cm-v2 .kb-small { border-radius: 99px !important; }
+body.cm-v2 .kb-table th { background: transparent; color: var(--f-muted); letter-spacing: .04em; border-bottom: 1px solid var(--f-line); }
+body.cm-v2 .kb-table td { border-bottom-color: var(--f-line2); }
+body.cm-v2 .kb-table td:first-child { font-weight: 700; color: var(--f-ink); }
+body.cm-v2 .kb-list tbody tr:hover, body.cm-v2 .kb-list tbody tr.active { background: var(--f-gold-soft); }
+body.cm-v2 .kb-ok { color: var(--f-green); } body.cm-v2 .kb-todo { color: var(--f-gold); }
+body.cm-v2 .kb-code { background: var(--f-gold); color: #fff; border-radius: 8px; }
+html[data-theme="dark"] body.cm-v2 .kb-code { color: #0A1120; }
+body.cm-v2 .kb-facts div { background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 12px; }
+body.cm-v2 .kb-detail h3 { font-family: "Noto Serif TC", serif; border-bottom-color: var(--f-line); }
+body.cm-v2 .kb-rate-grid div { background: var(--f-panel2); }
+/* 保單資料庫表格：代號粗體、自動建立標籤金色 */
+body.cm-v2 .code-table td:first-child { font-weight: 700; color: var(--f-ink); }

@@ -34,7 +34,17 @@
   <div class="hud-shade"></div>
 </div>
 
-<a class="home-link" href="../home.html">← 東石家辦</a>
+<a class="home-link" href="../home.html" id="back-link">← 回上一頁</a>
+<script>
+  // 回上一頁：從本站其他頁面進來就回去；直接開網址（沒有上一頁）才回東石家辦首頁
+  (function () {
+    var a = document.getElementById('back-link');
+    var ref = document.referrer, same = false;
+    try { same = !!ref && new URL(ref).origin === location.origin && new URL(ref).pathname !== location.pathname; } catch (e) { same = false; }
+    if (!same) { a.textContent = '← 東石家辦'; return; }
+    a.addEventListener('click', function (e) { e.preventDefault(); history.back(); });
+  })();
+</script>
 
 <main class="page">
 
