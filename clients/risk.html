@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
+<script src="../shared/theme.js?v=20261123-1"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>資產風險體檢｜東石家族辦公室</title>
@@ -11,25 +12,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
-<link rel="stylesheet" href="risk.css?v=20261205-1">
+<link rel="stylesheet" href="risk.css?v=20261205-2">
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <a class="back" id="rk-back" href="family.html">← 返回家族</a>
-    <div class="brand">EASTONE FAMILY OFFICE</div>
-    <h1>家族資產風險體檢</h1>
-    <p id="rk-head">讀取中…</p>
-  </div>
+<header class="topbar">
+  <a class="back" id="rk-back" href="family.html">← 返回家族</a>
+  <h1>家族資產風險體檢</h1>
+  <p id="rk-head">讀取中…</p>
+  <button type="button" class="theme-btn" id="rk-theme"></button>
 </header>
-<main class="wrap" id="rk-main"><p class="loading">計算中…（要讀取全家族的資產與負債，可能需要幾秒）</p></main>
-<footer>本體檢依業務員登錄的資產負債資料試算，用於與家族討論風險承受度，不構成任何投資建議。<br>歷史情境資料來自公開市場數據，過去的跌幅不代表未來會同樣發生。</footer>
+<main id="rk-main" class="board"><p class="loading">計算中…（要讀取全家族的資產與負債，可能需要幾秒）</p></main>
+<footer>依業務員登錄的資產負債資料試算，用於與家族討論風險承受度，不構成任何投資建議；歷史情境來自公開市場數據，過去的跌幅不代表未來會同樣發生。</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="../shared/supabase-client.js?v=20261120-2"></script>
 <script src="../shared/auth.js?v=20261128-1"></script>
 <script src="data.js?v=20261118-1"></script>
 <script src="db.js?v=20261129-2"></script>
 <script src="finance-calc.js?v=20261128-1"></script>
-<script src="risk.js?v=20261205-1"></script>
+<script src="risk.js?v=20261205-2"></script>
 </body>
 </html>

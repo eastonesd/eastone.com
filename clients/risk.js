@@ -123,21 +123,25 @@
     const pctOf = (v) => (X.assets ? Math.round(v / X.assets * 100) : 0) + '%';
     const worst = X.pledges.length ? X.pledges.reduce((a, b) => (b.coll / b.loan < a.coll / a.loan ? b : a)) : null;
     $('rk-main').innerHTML = `
-      ${X.missing ? `<div class="warnbox">有 ${X.missing} 筆資產或負債缺少估值、匯率或餘額，以下只計算已完整的項目。請到各成員的「資產負債」補齊，結果會更準。</div>` : ''}
-      <section class="card">
-        <h2>一、體檢總覽</h2>
-        <p class="sub">看的是整個家族的抗風險能力，不評論任何單一投資標的。</p>
-        <div class="kpis">
-          ${kpi('家族總資產', fmt(X.assets) + ' 萬', '負債 ' + fmt(X.liab) + ' 萬・淨資產 ' + fmt(X.net) + ' 萬', 'ok')}
-          ${kpi('股市相關資產', pctOf(X.market), '股票與基金 ' + fmt(X.market) + ' 萬', level(X.market / X.assets, 0.4, 0.6, false))}
-          ${kpi('外幣資產', pctOf(X.fxAssets), '外幣部位 ' + fmt(X.fxAssets) + ' 萬', level(X.fxAssets / X.assets, 0.3, 0.5, false))}
-          ${kpi('可立即動用', fmt(X.liquid) + ' 萬', '活存與定存', X.expenseKnown && X.monthly > 0 ? level(X.liquid / X.monthly, 12, 6) : 'warn')}
-          ${worst ? kpi('質押維持率', Math.round(worst.coll / worst.loan * 100) + '%', `${esc(worst.who)}・追繳線 ${worst.call}%`, level(worst.coll / worst.loan * 100, worst.call + 50, worst.call + 20)) : ''}
-        </div>
-      </section>
-      <section class="card">
-        <h2>二、壓力測試</h2>
-        <p class="sub">拖動拉桿，或直接「重演歷史」，模擬市場與政策變動時，家族的資產與現金流會怎麼變化。</p>
+      <aside class="col-l">
+        ${X.missing ? `<div class="warnbox">有 ${X.missing} 筆資產或負債缺少估值、匯率或餘額，只計算已完整的項目。</div>` : ''}
+        <section class="card">
+          <h2>一、體檢總覽</h2>
+          <div class="kpis">
+            ${kpi('家族總資產', fmt(X.assets) + ' 萬', '負債 ' + fmt(X.liab) + '・淨資產 ' + fmt(X.net), 'ok')}
+            ${kpi('股市相關資產', pctOf(X.market), '股票與基金 ' + fmt(X.market) + ' 萬', level(X.market / X.assets, 0.4, 0.6, false))}
+            ${kpi('外幣資產', pctOf(X.fxAssets), '外幣部位 ' + fmt(X.fxAssets) + ' 萬', level(X.fxAssets / X.assets, 0.3, 0.5, false))}
+            ${kpi('可立即動用', fmt(X.liquid) + ' 萬', '活存與定存', X.expenseKnown && X.monthly > 0 ? level(X.liquid / X.monthly, 12, 6) : 'warn')}
+            ${worst ? kpi('質押維持率', Math.round(worst.coll / worst.loan * 100) + '%', `${esc(worst.who)}・追繳線 ${worst.call}%`, level(worst.coll / worst.loan * 100, worst.call + 50, worst.call + 20)) : ''}
+          </div>
+        </section>
+        <section class="card grow">
+          <h2>三、建議討論的主題</h2>
+          <div class="topics" id="topics"></div>
+        </section>
+      </aside>
+      <section class="card col-r">
+        <h2>二、壓力測試 <small>拖動拉桿，或直接重演歷史</small></h2>
         <div class="scen" id="scen"></div>
         <div class="scen-info" id="scen-info"></div>
         <div class="grid2">
@@ -156,8 +160,7 @@
             <label>中斷期間<span id="v-inc"></span></label><input type="range" id="inc" min="6" max="60" step="6" value="24">
             <div class="out" id="o-inc"></div><div class="bar"><i id="b-inc"></i></div></div>
         </div>
-      </section>
-      <section class="card"><h2>三、建議討論的主題</h2><p class="sub">依目前資料自動整理，嚴重的排前面。</p><div class="topics" id="topics"></div></section>`;
+      </section>`;
     ['mkt', 'rate', 'fx', 'inc'].forEach((id) => $(id).addEventListener('input', () => { pick(null); run(); }));
     renderScen();
     run();
@@ -250,7 +253,17 @@
     $('topics').innerHTML = out.map(([l, t, p]) => `<div class="topic" style="border-left-color:${l === 'bad' ? 'var(--red)' : l === 'ok' ? 'var(--green)' : 'var(--gold)'}"><b>${t} <span class="tag ${l === 'na' ? 'warn' : l}">${LBL[l]}</span></b><p>${p}</p></div>`).join('');
   }
 
+  function themeBtn() {
+    const b = $('rk-theme'), T = window.EastoneTheme;
+    if (!b || !T) return;
+    const L = { auto: '◐ 自動', light: '☀ 淺色', dark: '☾ 深色' };
+    const paint = () => { b.textContent = L[T.get()]; b.title = '外觀：點一下切換（自動跟隨系統 → 淺色 → 深色）'; };
+    b.addEventListener('click', () => { const o = ['auto', 'light', 'dark']; T.set(o[(o.indexOf(T.get()) + 1) % 3]); paint(); });
+    paint();
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
+    themeBtn();
     await requireLogin('../');
     const fid = new URLSearchParams(location.search).get('f') || '';
     $('rk-back').href = `family.html?f=${encodeURIComponent(fid)}`;
