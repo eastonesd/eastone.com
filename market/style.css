@@ -19,6 +19,10 @@ html, body { margin: 0; height: 100%; }
 body {
   height: 100vh;
   height: 100dvh;
+  /* iPhone 加到主畫面時 100dvh 會比實際螢幕短，底部多一條空白：改成固定撐滿整個畫面 */
+  position: fixed;
+  inset: 0;
+  height: auto;
   overflow: hidden;
   display: flex;
   flex-direction: column;

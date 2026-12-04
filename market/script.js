@@ -94,6 +94,7 @@ async function refreshMarket() {
     const res = await fetch(MARKET_URL);
     const data = await res.json();
     showIndices(data.indices);
+    queueFit();
 
     const fx = data.fx || {};
     const rates = {};
@@ -155,22 +156,44 @@ function fitHeadlines() {
 }
 // 整頁一定要塞進一個畫面（每日截圖與手機都是單一畫面）：內容超出時逐步收緊
 // fit-1 縮小間距與摘要字級 → fit-2 摘要只留一行 → fit-3 隱藏摘要（只剩標題）
+// 每次都從「不收緊」重新量；字型、行情、新聞或畫面大小有變動就重量一次，空間夠了會自動放回摘要
 function fitPage() {
   const page = document.querySelector(".page");
   if (!page) return;
+  const fits = () => {
+    const ps = getComputedStyle(page);
+    const avail = page.clientHeight - parseFloat(ps.paddingTop) - parseFloat(ps.paddingBottom);
+    const need = [...page.children].reduce((sum, k) => {
+      const ks = getComputedStyle(k);
+      return sum + k.getBoundingClientRect().height + parseFloat(ks.marginTop) + parseFloat(ks.marginBottom);
+    }, 0);
+    return need <= avail + 1;
+  };
   const steps = ["fit-1", "fit-2", "fit-3"];
   document.body.classList.remove(...steps);
   for (const c of steps) {
-    if (page.scrollHeight <= page.clientHeight + 1) break;
+    if (fits()) break;
     document.body.classList.add(c);
   }
+}
+let fitQueued = false;
+function queueFit() {
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(() => { fitQueued = false; fitHeadlines(); });
 }
 let fitTimer;
 window.addEventListener("resize", () => {
   clearTimeout(fitTimer);
   fitTimer = setTimeout(fitHeadlines, 150);
 });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeadlines);
+window.addEventListener("load", queueFit);
+if (document.fonts) {
+  if (document.fonts.ready) document.fonts.ready.then(queueFit);
+  // 網路字型是用到才下載：新聞出現後字型才載完，要再量一次
+  document.fonts.addEventListener?.("loadingdone", queueFit);
+}
+[600, 1500, 3000].forEach((ms) => setTimeout(queueFit, ms));
 
 // ---------------- 啟動 ----------------
 setTodayDate();
