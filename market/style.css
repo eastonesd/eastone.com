@@ -280,8 +280,8 @@ body {
   border-top: 1px solid rgba(242, 193, 78, .35);
   font-family: 'Noto Serif TC', serif;
   font-weight: 900;
-  font-size: min(calc(var(--w) * 0.045), calc(var(--vh) * 2.2), 20px);
-  letter-spacing: 2px;
+  font-size: min(calc(var(--w) * 0.041), calc(var(--vh) * 2.2), 20px);
+  letter-spacing: 1.5px;
   color: var(--gold);
   white-space: nowrap;
 }
@@ -317,3 +317,10 @@ html, body { overscroll-behavior-y: contain; }
   font-family: 'Noto Sans TC', sans-serif; font-weight: 500; color: rgba(245, 246, 250, .82);
   font-size: min(calc(var(--w) * 0.03), calc(var(--vh) * 1.5), 13.5px); line-height: 1.4;
 }
+
+/* ---------- 單一畫面放不下時逐步收緊（由 script.js 的 fitPage 加上） ---------- */
+body.fit-1 .news-list { gap: calc(var(--vh) * 0.55); }
+body.fit-1 .news-item.digest a { padding-top: calc(var(--vh) * 0.5); padding-bottom: calc(var(--vh) * 0.5); gap: 0; }
+body.fit-1 .news-item.digest .news-sum { font-size: min(calc(var(--w) * 0.028), calc(var(--vh) * 1.4), 12.5px); }
+body.fit-2 .news-item.digest .news-sum { -webkit-line-clamp: 1; }
+body.fit-3 .news-item.digest .news-sum { display: none; }

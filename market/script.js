@@ -151,6 +151,19 @@ function fitHeadlines() {
       a.style.fontSize = `${size}px`;
     }
   });
+  fitPage();
+}
+// 整頁一定要塞進一個畫面（每日截圖與手機都是單一畫面）：內容超出時逐步收緊
+// fit-1 縮小間距與摘要字級 → fit-2 摘要只留一行 → fit-3 隱藏摘要（只剩標題）
+function fitPage() {
+  const page = document.querySelector(".page");
+  if (!page) return;
+  const steps = ["fit-1", "fit-2", "fit-3"];
+  document.body.classList.remove(...steps);
+  for (const c of steps) {
+    if (page.scrollHeight <= page.clientHeight + 1) break;
+    document.body.classList.add(c);
+  }
 }
 let fitTimer;
 window.addEventListener("resize", () => {
