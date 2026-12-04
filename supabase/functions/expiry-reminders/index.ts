@@ -34,7 +34,7 @@ async function discordReport(webhook: string, imageUrl: string, todayIso: string
   const img = await fetch(imageUrl);
   if (!img.ok) return { ok: false, text: `fetch image ${img.status}` };
   const form = new FormData();
-  form.append("payload_json", JSON.stringify({ content: `📈 財經日報 ${todayIso}`, username: "東石系統" }));
+  form.append("payload_json", JSON.stringify({ content: `📈 財經日報 ${todayIso}`, username: "東石家族辦公室" }));
   form.append("files[0]", new Blob([await img.arrayBuffer()], { type: "image/jpeg" }), `market-${todayIso}.jpg`);
   const res = await fetch(webhook, { method: "POST", body: form });
   return { ok: res.ok, text: res.ok ? "" : `${res.status} ${(await res.text()).slice(0, 200)}` };
@@ -45,7 +45,7 @@ async function discordTexts(webhook: string, texts: string[]) {
   for (const t of texts) {
     for (let i = 0; i < t.length; i += 1900) {
       const res = await fetch(webhook, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: t.slice(i, i + 1900), username: "東石系統" }) });
+        body: JSON.stringify({ content: t.slice(i, i + 1900), username: "東石家族辦公室" }) });
       if (!res.ok) return { ok: false, text: `${res.status} ${(await res.text()).slice(0, 200)}` };
     }
   }
