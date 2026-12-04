@@ -584,3 +584,6 @@ body.has-result .search-row .token-btn { height: 42px; }
 @media (min-width: 1100px) and (min-height: 620px) {
   body.has-result .search-row, body.has-result .watch { grid-column: 1 / -1; }
 }
+@media (min-width: 1100px) and (min-height: 620px) {
+  body.has-result .facts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

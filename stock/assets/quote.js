@@ -76,9 +76,17 @@
   }
 
   // 財報、估值、籌碼：只列數字與出處，不打分數
+  // 順序配合電腦版 5＋5：上排「一年高低、漲跌幅、成交量、法人、本益比」，下排「淨值比、殖利率、EPS、ROE、負債比」
   function companyFacts(bundle, warnings) {
     const income = pivot(bundle.income), balance = pivot(bundle.balance);
     const out = [];
+
+    if ((bundle.inst || []).length) {
+      const byDate = {};
+      bundle.inst.forEach((r) => { byDate[r.date] = (byDate[r.date] || 0) + Number(r.buy) - Number(r.sell); });
+      const d = Object.keys(byDate).sort().pop(), n = byDate[d] / 1000;
+      out.push(fact("三大法人買賣超", (n > 0 ? "+" : "") + fmtInt(n) + " 張", d + "（合計）"));
+    }
 
     const perRows = (bundle.per || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
     const lastPer = last(perRows);
@@ -101,18 +109,11 @@
     const equity = pick(balance, "Equity", "EquityAttributableToOwnersOfParent", "StockholdersEquity");
     if (ni.length >= 4 && equity.length) {
       const last4 = ni.slice(-4), span = daysBetween(last4[0][0], last4[3][0]);
-      if (span >= 240 && span <= 300) out.push(fact("股東權益報酬率 ROE", fmtPct(sum(last4.map((x) => x[1])) / last(equity)[1]), "近四季淨利 ÷ " + last(equity)[0].slice(0, 7) + " 股東權益"));
+      if (span >= 240 && span <= 300) out.push(fact("股東權益報酬率 ROE", fmtPct(sum(last4.map((x) => x[1])) / last(equity)[1]), "近四季淨利 ÷ 股東權益（" + quarterLabel(last(equity)[0]) + "）"));
     }
 
     const liab = pick(balance, "TotalLiabilities", "Liabilities"), assets = pick(balance, "TotalAssets");
     if (liab.length && assets.length) out.push(fact("負債比", fmtPct(last(liab)[1] / last(assets)[1]), quarterLabel(last(liab)[0]) + " 資產負債表"));
-
-    if ((bundle.inst || []).length) {
-      const byDate = {};
-      bundle.inst.forEach((r) => { byDate[r.date] = (byDate[r.date] || 0) + Number(r.buy) - Number(r.sell); });
-      const d = Object.keys(byDate).sort().pop(), n = byDate[d] / 1000;
-      out.push(fact("三大法人買賣超", (n > 0 ? "+" : "") + fmtInt(n) + " 張", d + "（合計）"));
-    }
 
     if (!(bundle.income || []).length) warnings.push("查無財報資料（新上市股票或資料源尚未更新）");
     return out;
