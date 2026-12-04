@@ -740,7 +740,8 @@ async function refreshFileList() {
   const tbody = document.getElementById("file-list-body");
   tbody.innerHTML = "";
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:#999;text-align:center;">尚無資料</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="3" style="color:#999;text-align:center;">尚無資料</td></tr>`;
+    if (document.getElementById("cl-count")) document.getElementById("cl-count").textContent = "";
     return;
   }
   filtered.forEach((c) => {
@@ -748,7 +749,9 @@ async function refreshFileList() {
     const nLife = (c.policies || []).length, nPc = pcCount[c.id] || 0;
     const tags = `<span class="fl-tag life${nLife ? "" : " off"}">壽險 ${nLife}</span><span class="fl-tag pc${nPc ? "" : " off"}">產險 ${nPc}</span>${consentLamp(consents.has(c.id), true)}`;
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${escHtml(c.id)}</td><td>${escHtml(c.name)}</td><td>${escHtml(c.gender || "")}</td><td class="fl-tags">${tags}</td>
+    tr.dataset.id = c.id;
+    if (c.id === currentDetailId) tr.classList.add("on");
+    tr.innerHTML = `<td class="fl-who"><span class="fl-av">${escHtml((c.name || "?").slice(0, 1))}</span><span><b>${escHtml(c.name)}</b><small>${escHtml(c.id)}${c.gender ? "・" + escHtml(c.gender) : ""}</small></span></td><td class="fl-tags">${tags}</td>
       <td><span class="icon-btn delete-client-btn" data-id="${escHtml(c.id)}">刪除</span></td>`;
     // 點整列打開客戶資料卡（編輯資料在資料卡裡）
     tr.addEventListener("click", (e) => {
@@ -764,18 +767,35 @@ async function refreshFileList() {
     });
     tbody.appendChild(tr);
   });
+  if (document.getElementById("cl-count")) document.getElementById("cl-count").textContent = `${filtered.length} 位${keyword ? `（共 ${clients.length} 位）` : ""}`;
+  if (dockDetail() && !currentDetailId && filtered.length) openDetail(filtered[0].id);
 }
+
+// ========================= 詳細資料：寬螢幕時放在清單右邊，窄螢幕維持彈出視窗 =========================
+function dockDetail() {
+  const m = document.getElementById("detail-modal"), side = document.getElementById("cl-side");
+  if (!m || !side) return false;
+  const wide = window.matchMedia("(min-width: 1100px)").matches;
+  if (wide && m.parentElement !== side) { side.appendChild(m); m.classList.add("docked"); document.getElementById("tab-filelist").classList.add("split"); }
+  if (!wide && m.parentElement === side) { document.body.appendChild(m); m.classList.remove("docked"); document.getElementById("tab-filelist").classList.remove("split"); }
+  side.classList.toggle("has", wide && !m.hidden);
+  return wide;
+}
+window.addEventListener("resize", () => dockDetail());
 
 // ========================= 詳細資料 Modal =========================
 function bindModal() {
   document.getElementById("btn-close-modal").addEventListener("click", closeModal);
   document.getElementById("detail-modal").addEventListener("click", (e) => {
-    if (e.target.id === "detail-modal") closeModal();
+    if (e.target.id === "detail-modal" && !e.target.classList.contains("docked")) closeModal();
   });
 }
 
 function closeModal() {
   document.getElementById("detail-modal").hidden = true;
+  currentDetailId = null;
+  document.querySelectorAll("#file-list-body tr.on").forEach((r) => r.classList.remove("on"));
+  dockDetail();
 }
 
 // ========================= 西元／民國切換 =========================
@@ -992,6 +1012,8 @@ async function openDetail(clientId) {
   });
 
   document.getElementById("detail-modal").hidden = false;
+  document.querySelectorAll("#file-list-body tr").forEach((r) => r.classList.toggle("on", r.dataset.id === c.id));
+  if (dockDetail()) document.getElementById("cl-side").scrollTop = 0;
 }
 
 

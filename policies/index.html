@@ -15,8 +15,10 @@
 <link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
 <link rel="stylesheet" href="../clients/picker.css?v=20261116-1">
 <link rel="stylesheet" href="style.css?v=20261202-1">
+<link rel="stylesheet" href="../clients/fo-theme.css?v=20261205-2">
+<link rel="stylesheet" href="../clients/cm-theme.css?v=20261205-1">
 </head>
-<body data-cm="pc" data-cm-root="../">
+<body class="fo-v2 cm-v2" data-cm="pc" data-cm-root="../">
 
 <div class="ghdr-wrap">
   <div class="ghdr-brand">
@@ -56,6 +58,7 @@
   <form class="card" id="wizardCard" onsubmit="return false;"></form>
 </div>
 
+<div id="pcSplit">
 <!-- 保單彙總 -->
 <div id="listWrap" style="display:none;">
   <div class="card">
@@ -88,6 +91,8 @@
     <div class="step-title">詳細資料</div>
     <div id="detailHolder"></div>
   </div>
+  <div class="card pc-empty" id="detailEmpty"><b>保單資料卡</b>點左邊清單的保單，詳細資料會顯示在這裡。</div>
+</div>
 </div>
 
 <!-- 保單條款 -->
@@ -112,7 +117,7 @@
 <script src="zipcodes.js?v=20261116-1"></script>
 <script src="db.js?v=20261130-1"></script>
 <script src="../clients/picker.js?v=20261116-1"></script>
-<script src="script.js?v=20261202-3"></script>
+<script src="script.js?v=20261205-1"></script>
 <script src="clauses.js?v=20261202-1"></script>
 <script src="../shared/cm-nav.js?v=20261130-1"></script>
 </body>

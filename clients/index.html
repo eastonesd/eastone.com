@@ -15,8 +15,10 @@
 <link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
 <link rel="stylesheet" href="picker.css?v=20261118-1">
 <link rel="stylesheet" href="style.css?v=20261202-1">
+<link rel="stylesheet" href="fo-theme.css?v=20261205-2">
+<link rel="stylesheet" href="cm-theme.css?v=20261205-1">
 </head>
-<body data-cm="overview" data-cm-root="../">
+<body class="fo-v2 cm-v2" data-cm="overview" data-cm-root="../">
 
 <div class="ghdr-wrap">
   <div class="ghdr-brand">
@@ -170,18 +172,20 @@
 
   <!-- ============ 客戶清單 ============ -->
   <section id="tab-filelist" class="tab-panel active">
-    <div class="card">
+    <div class="card cl-list">
+      <div class="cl-list-h"><b>客戶清單</b><small id="cl-count"></small></div>
       <div class="backup-row">
         <button type="button" class="btn-secondary" id="btnExportBackup">匯出備份</button>
         <button type="button" class="btn-secondary" id="btnImportBackup">匯入復原</button>
         <input type="file" id="importFileInput" accept="application/json" style="display:none;">
       </div>
       <input type="text" id="search-box" placeholder="搜尋 ID、被保險人或地址...">
-      <table class="file-list-table" id="fl-table">
-        <thead><tr><th>客戶ID</th><th>被保險人</th><th>性別</th><th>保單</th><th>刪除</th></tr></thead>
+      <div class="cl-scroll"><table class="file-list-table" id="fl-table">
+        <thead><tr><th>客戶</th><th>保單</th><th></th></tr></thead>
         <tbody id="file-list-body"></tbody>
-      </table>
+      </table></div>
     </div>
+    <aside class="cl-side" id="cl-side"><div class="cl-empty"><b>客戶資料卡</b>點左邊清單的客戶，資料卡會顯示在這裡。</div></aside>
   </section>
 
   <!-- ============ 保單資料庫 ============ -->
@@ -229,7 +233,7 @@
 <script src="db.js?v=20261129-2"></script>
 <script src="picker.js?v=20261118-1"></script>
 <script src="../shared/esign.js?v=20261128-2"></script>
-<script src="script.js?v=20261202-1"></script>
+<script src="script.js?v=20261205-1"></script>
 <script src="../shared/cm-nav.js?v=20261130-1"></script>
 </body>
 </html>

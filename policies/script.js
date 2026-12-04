@@ -1416,8 +1416,15 @@ function resetWizard() {
 // ---------- list view ----------
 // ========================= 分頁切換 =========================
 const VIEWS = { form: 'wizardWrap', list: 'listWrap', detail: 'detailWrap', codes: 'codesWrap' };
+const pcWide = () => window.matchMedia('(min-width: 1100px)').matches;
+let pcCur = null;           // 目前資料卡顯示的保單
 function setView(v) {
-  Object.entries(VIEWS).forEach(([k, id]) => { document.getElementById(id).style.display = k === v ? 'block' : 'none'; });
+  // 寬螢幕：保單彙總與資料卡並排（左清單、右資料卡）
+  const split = pcWide() && (v === 'list' || v === 'detail');
+  Object.entries(VIEWS).forEach(([k, id]) => { document.getElementById(id).style.display = k === v || (split && (k === 'list' || k === 'detail')) ? 'block' : 'none'; });
+  document.getElementById('pcSplit').classList.toggle('split', split);
+  document.getElementById('detailEmpty').hidden = !split || !!pcCur;
+  document.querySelector('#detailWrap > .card:not(.pc-empty)').hidden = split && !pcCur;
   const tab = v === 'detail' ? 'list' : v;
   document.getElementById('navForm').classList.toggle('active', tab === 'form');
   document.getElementById('navList').classList.toggle('active', tab === 'list');
@@ -1443,6 +1450,7 @@ function recMatch(r, kw) {
     .some(x => { const t = String(x || '').toLowerCase(); return t.includes(kw) || (k2 && t.replace(/-/g, '').includes(k2)); });
 }
 async function showList() {
+  if (!pcWide()) pcCur = null;
   setView('list');
   const holder = document.getElementById('recordsTableHolder');
   if (!flRecords.length) holder.textContent = '載入中...';
@@ -1479,8 +1487,10 @@ function refreshList() {
     </table>
     </div>`;
   holder.querySelectorAll('.record-row').forEach(row => {
+    row.classList.toggle('on', row.dataset.id === String(pcCur));
     row.addEventListener('click', () => showDetail(row.dataset.id));
   });
+  if (pcWide() && rows.length && !rows.some(r => String(r.id) === String(pcCur))) showDetail(rows[0].id);
   holder.querySelectorAll('.del-btn').forEach(btn => {
     btn.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -1762,7 +1772,10 @@ function renderRecordDetail(r) {
 }
 
 async function showDetail(id) {
+  pcCur = id;
   setView('detail');
+  document.querySelectorAll('#recordsTableHolder .record-row').forEach(r => r.classList.toggle('on', r.dataset.id === String(id)));
+  if (pcWide() && !flRecords.length) { flRecords = await dbGetAll(); refreshList(); }
   const holder = document.getElementById('detailHolder');
   holder.textContent = '載入中...';
   const rec = await dbGet(id);
@@ -1773,6 +1786,7 @@ async function showDetail(id) {
 }
 
 document.getElementById('btnBackToList').addEventListener('click', showList);
+window.addEventListener('resize', () => { const v = Object.keys(VIEWS).find(k => document.getElementById(VIEWS[k]).style.display === 'block'); if (v === 'list' || v === 'detail') setView(pcCur && !pcWide() ? 'detail' : 'list'); });
 
 function showForm() {
   setView('form');

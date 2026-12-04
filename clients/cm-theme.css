@@ -1,0 +1,132 @@
+/* ============================================================
+   客戶管理系統（客戶總覽、人壽管理、產險管理、團隊）改版（115/12/05）
+   配合 fo-theme.css（body.fo-v2）使用；這裡放清單＋資料卡的版面與各頁元件
+   ============================================================ */
+body.cm-v2 main { max-width: 1480px; padding: 0 28px 60px; }
+body.cm-v2 .topbar { max-width: 1480px; }
+body.cm-v2 .tabs:not(.life-tabs) { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 99px; padding: 5px; gap: 2px; box-shadow: var(--f-shadow); }
+body.cm-v2 .tabs:not(.life-tabs) .tab-btn { border: 0; border-radius: 99px; padding: 7px 16px; color: var(--f-sub); font-weight: 600; }
+body.cm-v2 .tabs:not(.life-tabs) .tab-btn:hover { color: var(--f-ink); background: var(--f-panel2); }
+body.cm-v2 .tabs:not(.life-tabs) .tab-btn.active { background: var(--f-gold); color: #fff; }
+html[data-theme="dark"] body.cm-v2 .tabs:not(.life-tabs) .tab-btn.active { color: #0A1120; }
+
+/* 表格（清單）通用 */
+body.cm-v2 .file-list-table th { color: var(--f-muted); font-weight: 600; letter-spacing: .04em; border-bottom: 1px solid var(--f-line); background: transparent; }
+body.cm-v2 .file-list-table td { border-bottom: 1px solid var(--f-line2); }
+body.cm-v2 .file-list-table tbody tr:hover { background: var(--f-panel2); }
+body.cm-v2 .file-list-table tbody tr.on { background: var(--f-gold-soft); box-shadow: inset 3px 0 0 var(--f-gold); }
+
+/* 客戶清單：左清單、右資料卡 */
+.cl-list-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.cl-list-h b { font: 700 1.3rem "Noto Serif TC", serif; color: var(--f-ink); }
+.cl-list-h small { font-size: .8rem; color: var(--f-muted); }
+.fl-who { display: flex; align-items: center; gap: 12px; }
+.fl-who > span:last-child { display: grid; min-width: 0; }
+.fl-who b { font-size: .98rem; color: var(--f-ink); }
+.fl-who small { font-size: .76rem; color: var(--f-muted); font-family: Inter, "Noto Sans TC", sans-serif; }
+.fl-av { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font: 700 15px "Noto Serif TC", serif; color: #fff;
+  background: linear-gradient(135deg, #B8892B, #8a6418); }
+body.cm-v2 .fl-tag.life { background: var(--f-gold-soft); color: var(--f-gold); }
+body.cm-v2 .fl-tag.pc { background: color-mix(in srgb, #3E6FA8 16%, transparent); color: #6E9BD6; }
+html[data-theme="light"] body.cm-v2 .fl-tag.pc { color: #2D5A87; }
+body.cm-v2 #search-box { margin-bottom: 12px; }
+.cl-side { display: none; }
+.cl-empty { color: var(--f-muted); font-size: .9rem; line-height: 1.8; text-align: center; padding: 60px 30px; }
+.cl-empty b { display: block; font: 700 1.3rem "Noto Serif TC", serif; color: var(--f-ink); margin-bottom: 6px; }
+.cl-side.has .cl-empty { display: none; }
+
+@media (min-width: 1100px) {
+  #tab-filelist.split.active { display: grid; grid-template-columns: minmax(420px, 5fr) 7fr; gap: 24px; align-items: start; }
+  #tab-filelist.split .cl-list { position: sticky; top: 16px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; }
+  #tab-filelist.split .cl-scroll { overflow: auto; flex: 1; min-height: 0; margin: 0 -6px; padding: 0 6px; }
+  #tab-filelist.split #fl-table thead th { position: sticky; top: 0; background: var(--f-panel); z-index: 1; }
+  .cl-side { display: block; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 18px; box-shadow: var(--f-shadow); }
+}
+
+/* 資料卡：寬螢幕嵌在右邊（不再是彈出視窗） */
+.modal-overlay.docked { position: static; inset: auto; background: none; display: block; padding: 0; z-index: auto; }
+.modal-overlay.docked[hidden] { display: none; }
+.modal-overlay.docked .modal-box { max-width: none; max-height: none; overflow: visible; border: 0; border-radius: 0; background: transparent; padding: 28px 30px; box-shadow: none; }
+.modal-overlay.docked .modal-close { top: 18px; right: 18px; }
+
+/* 資料卡內容 */
+body.cm-v2 #detail-content .detail-row { gap: 10px; margin-bottom: 10px; }
+body.cm-v2 #detail-content .detail-cell { background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 12px; padding: 10px 14px; }
+body.cm-v2 #detail-content .detail-cell span { color: var(--f-muted); letter-spacing: .04em; }
+body.cm-v2 #detail-content .detail-cell strong { color: var(--f-ink); }
+body.cm-v2 #detail-content .detail-row:first-child .detail-cell:nth-child(2) strong { font: 700 1.5rem "Noto Serif TC", serif; }
+body.cm-v2 .detail-section-title { font: 700 1.05rem "Noto Serif TC", serif; color: var(--f-ink); border-bottom-color: var(--f-line); margin-top: 24px; }
+body.cm-v2 .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+body.cm-v2 .pc-policy, body.cm-v2 .pc-item { border-color: var(--f-line); }
+
+/* ---------- 產險管理（policies/）：保單彙總左清單、右資料卡 ---------- */
+body.cm-v2 { background-image: none !important; }
+body.cm-v2 .pmain { max-width: 1480px; margin: 0 auto; padding: 0 28px 60px; }
+body.cm-v2 .step-title { font: 700 1.25rem "Noto Serif TC", serif; color: var(--f-ink); }
+body.cm-v2 .kind-tabs { background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 99px; padding: 4px; gap: 2px; display: inline-flex; }
+body.cm-v2 .kind-tab { border: 0 !important; border-radius: 99px !important; background: transparent !important; color: var(--f-sub) !important; padding: 6px 16px !important; font-weight: 600; }
+body.cm-v2 .kind-tab.active { background: var(--f-gold) !important; color: #fff !important; }
+html[data-theme="dark"] body.cm-v2 .kind-tab.active { color: #0A1120 !important; }
+body.cm-v2 table.records th { color: var(--f-muted); font-weight: 600; border-bottom: 1px solid var(--f-line); background: transparent; }
+body.cm-v2 table.records td { border-bottom: 1px solid var(--f-line2); color: var(--f-ink); }
+body.cm-v2 table.records tbody tr:hover { background: var(--f-panel2); }
+body.cm-v2 table.records tbody tr.on { background: var(--f-gold-soft); box-shadow: inset 3px 0 0 var(--f-gold); }
+body.cm-v2 .records-sum { font-weight: 700; }
+.pc-empty { color: var(--f-muted); font-size: .9rem; line-height: 1.8; text-align: center; padding: 60px 30px !important; }
+.pc-empty b { display: block; font: 700 1.3rem "Noto Serif TC", serif; color: var(--f-ink); margin-bottom: 6px; }
+.pc-empty[hidden], #detailWrap > .card[hidden] { display: none !important; }
+@media (min-width: 1100px) {
+  #pcSplit.split { display: grid; grid-template-columns: minmax(420px, 5fr) 7fr; gap: 24px; align-items: start; }
+  #pcSplit.split > div { min-width: 0; }
+  #pcSplit.split #listWrap > .card { position: sticky; top: 16px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; }
+  #pcSplit.split #flAll { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  #pcSplit.split #recordsTableHolder { overflow: auto; min-height: 0; flex: 1; }
+  #pcSplit.split #recordsTableHolder thead th { position: sticky; top: 0; background: var(--f-panel); z-index: 1; }
+  #pcSplit.split #detailWrap > .card { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  #pcSplit.split #btnBackToList { display: none; }
+}
+
+/* ---------- 團隊（team.html）：左側成員、右側客戶清單 ---------- */
+body.cm-v2 .card::before { display: none !important; }
+body.cm-v2 .tm-main { max-width: 1480px; padding: 26px 28px 60px; }
+body.cm-v2 .tm-head h1 { font-size: 28px; color: var(--f-ink); }
+body.cm-v2 .tm-head h1 small { color: var(--f-gold); font-size: 10.5px; letter-spacing: .26em; }
+body.cm-v2 .tm-sub { color: var(--f-sub); }
+body.cm-v2 .tm-members button { border-radius: 14px; border-color: var(--f-line); background: var(--f-panel); box-shadow: var(--f-shadow); padding: 14px 16px; }
+body.cm-v2 .tm-members button b { font: 700 1.05rem "Noto Serif TC", serif; color: var(--f-ink); }
+body.cm-v2 .tm-members button span { color: var(--f-muted); }
+body.cm-v2 .tm-members button:hover { border-color: var(--f-gold); }
+body.cm-v2 .tm-members button.on { background: var(--f-gold-soft); border-color: var(--f-gold); box-shadow: inset 3px 0 0 var(--f-gold); }
+body.cm-v2 .tm-card { padding: 20px 22px; margin-bottom: 20px; }
+body.cm-v2 .tm-stats { gap: 10px; }
+body.cm-v2 .tm-stats span { background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 14px; padding: 8px 14px; color: var(--f-sub); }
+body.cm-v2 .tm-stats b { font: 700 1.35rem "Noto Serif TC", serif; color: var(--f-ink); }
+body.cm-v2 .tm-table th { color: var(--f-muted); font-weight: 600; letter-spacing: .04em; border-bottom-color: var(--f-line); }
+body.cm-v2 .tm-table td { border-bottom-color: var(--f-line2); }
+body.cm-v2 .tm-table tbody tr:hover { background: var(--f-panel2); }
+body.cm-v2 .tm-table td b { color: var(--f-ink); }
+body.cm-v2 .tm-btn { border-radius: 99px; border: 1px solid var(--f-line); color: var(--f-sub); background: transparent; }
+body.cm-v2 .tm-btn:hover { border-color: var(--f-gold); color: var(--f-gold); }
+body.cm-v2 .tm-h3, body.cm-v2 #tm-log-card summary { font: 700 1.1rem "Noto Serif TC", serif; color: var(--f-ink); }
+body.cm-v2 .tm-mfa li { border-bottom-color: var(--f-line2); }
+body.cm-v2 .tm-mfa li span, body.cm-v2 .tm-note { color: var(--f-muted); }
+html[data-theme="dark"] body.cm-v2 .tm-mfa i.ok { background: #15372A; color: #5CC48F; }
+html[data-theme="dark"] body.cm-v2 .tm-mfa i.no { background: #3A1F1C; color: #F0806A; }
+@media (min-width: 1000px) {
+  body.cm-v2 .tm-main { display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  body.cm-v2 .tm-head, body.cm-v2 .tm-load { grid-column: 1 / -1; }
+  body.cm-v2 .tm-members { grid-column: 1; grid-row: 3 / span 3; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 16px; margin: 0; }
+  body.cm-v2 .tm-members::before { content: "團隊成員"; font: 700 1.1rem "Noto Serif TC", serif; color: var(--f-ink); margin-bottom: 2px; }
+  body.cm-v2 #tm-body { grid-column: 2; grid-row: 3; }
+  body.cm-v2 #tm-log-card { grid-column: 2; grid-row: 4; }
+  body.cm-v2 #tm-mfa-card { grid-column: 2; grid-row: 5; }
+}
+
+/* ---------- 人壽管理（保單資料庫） ---------- */
+body.cm-v2 .code-company { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--f-sub); font-weight: 600; }
+body.cm-v2 .code-company select { min-width: 200px; }
+body.cm-v2 .code-kind-tabs { background: var(--f-panel2); border: 1px solid var(--f-line); border-radius: 99px; padding: 4px; gap: 2px; display: inline-flex; overflow: visible; }
+body.cm-v2 .code-kind { border: 0 !important; border-radius: 99px !important; background: transparent !important; color: var(--f-sub) !important; padding: 6px 18px !important; font-weight: 600; }
+body.cm-v2 .code-kind.active { background: var(--f-gold) !important; color: #fff !important; }
+html[data-theme="dark"] body.cm-v2 .code-kind.active { color: #0A1120 !important; }
+body.cm-v2 .code-table tbody tr:hover { background: var(--f-panel2); }
