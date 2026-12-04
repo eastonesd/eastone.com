@@ -27,7 +27,7 @@
     <button onclick="location.href='index.html#claim'">文件下載</button>
     <button onclick="location.href='market/index.html'">財經日報</button>
     <button onclick="location.href='clients/index.html#filelist'">客戶管理</button>
-    <button onclick="location.href='stock/index.html'">東石診股</button>
+    <button onclick="location.href='stock/index.html'">東石行情</button>
   </nav>
   <div class="ghdr-tools"><nav class="role-switch" aria-label="登入身分"><a href="login.html" class="active">業務員登入</a><a href="my/index.html">客戶登入</a></nav></div>
 </div>
@@ -44,7 +44,7 @@
     <div class="auth-msg" id="msg"></div>
     <button type="submit" class="auth-btn auth-btn-block" id="btnLogin">登入</button>
     <a class="auth-btn auth-btn-block auth-btn-home" href="home.html">回首頁</a>
-    <p class="auth-note">文件下載、客戶管理、東石診股需要登入才能使用；登入後會回到你剛剛的頁面。帳號由管理者建立，忘記密碼請聯絡管理者。</p>
+    <p class="auth-note">文件下載、客戶管理、東石行情需要登入才能使用；登入後會回到你剛剛的頁面。帳號由管理者建立，忘記密碼請聯絡管理者。</p>
     <p class="auth-note">您是保戶嗎？請到 <a href="my/index.html">我的保單</a> 登入或註冊。</p>
   </form>
 </main>
@@ -56,7 +56,7 @@
   function safeNext() {
     const next = new URLSearchParams(location.search).get('next') || '';
     // 系統內的頁面才導回去（可帶 ?id=… 與 #分頁），其他一律回首頁
-    // 東石診股（另一個 repo，同網域）登入後回到診股
+    // 東石行情（另一個 repo，同網域）登入後回到診股
     if (/^eastone\.stock\/index\.html/.test(next)) return '../eastone.stock/';
     return /^(index\.html|clients\/(index|policy|checkup|report|finance|tax)\.html|stock\/index\.html|policies\/index\.html|kb\/index\.html)(\?[\w=&%.-]*)?(#[\w=-]*)?$/.test(next) ? next : 'index.html';
   }

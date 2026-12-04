@@ -81,7 +81,7 @@ async function remove(table, id) {
 function inputFor(asOf, from, to) {
   return { ...data, fx, asOf, periodFrom: from, periodTo: to, divRates };
 }
-// 每單位配息（東石診股 data/funds/div）：只抓收支排程「依單位數試算」用到的基金
+// 每單位配息（東石行情 data/funds/div）：只抓收支排程「依單位數試算」用到的基金
 let divRates = {};
 async function loadDivRates() {
   const ids = new Set();
@@ -120,10 +120,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       .slice(0, 60).map((c) => ({ value: `${c.name}｜${c.id}`, label: c.name || c.id, sub: c.id })) }];
   };
   PICK_SOURCES['fin-fund'] = (input) => {
-    if (!fundIndex) { loadFundIndex().then(() => input.dispatchEvent(new Event('input'))).catch(() => {}); return [{ label: '讀取東石診股基金清單中…', options: [] }]; }
+    if (!fundIndex) { loadFundIndex().then(() => input.dispatchEvent(new Event('input'))).catch(() => {}); return [{ label: '讀取東石行情基金清單中…', options: [] }]; }
     const kw = input.value.split('｜')[0].trim().toLowerCase();
     if (kw.length < 2) return [{ label: '請輸入至少 2 個字（名稱、ISIN 或代碼）', options: [] }];
-    return [{ label: `東石診股基金清單（淨值更新 ${fundIndex.updated}）`, layout: 'list', options: fundIndex.funds
+    return [{ label: `東石行情基金清單（淨值更新 ${fundIndex.updated}）`, layout: 'list', options: fundIndex.funds
       .filter((f) => `${f.name}${f.isin}${f.id}${f.ticker}`.toLowerCase().includes(kw)).slice(0, 40)
       .map((f) => ({ value: `${f.id}｜${f.name}`, label: f.name, sub: `${f.currency}・${f.date} 淨值 ${f.nav}${f.isin ? '・' + f.isin : ''}` })) }];
   };
@@ -156,7 +156,7 @@ async function openClient(id) {
   showFxStatus();
   recompute();
   loadDivRates().then((got) => { if (got) recompute(); });
-  // 打開客戶就自動向東石診股更新一次行情；台股交易時段每 5 分鐘再更新
+  // 打開客戶就自動向東石行情更新一次行情；台股交易時段每 5 分鐘再更新
   refreshQuotes(true);
   clearInterval(quoteTimer);
   quoteTimer = setInterval(() => {
@@ -170,7 +170,7 @@ function showFxStatus() {
   const usd = fx.filter((q) => q.currency === 'USD' && !q.owner)[0];
   let token = ''; try { token = localStorage.getItem('eastone.finmindToken') || ''; } catch { /* 無痕模式 */ }
   setStatus((usd ? `匯率：${usd.source}，${usd.quote_date}（1 USD = ${Number(usd.rate)} TWD）` : '尚無自動匯率，請按「更新匯率」')
-    + `｜行情：已連接東石診股${token ? '' : '（未設定 FinMind 金鑰，美股查詢次數較少）'}${lastQuoteAt ? `，${lastQuoteAt.toTimeString().slice(0, 5)} 更新` : ''}`);
+    + `｜行情：已連接東石行情${token ? '' : '（未設定 FinMind 金鑰，美股查詢次數較少）'}${lastQuoteAt ? `，${lastQuoteAt.toTimeString().slice(0, 5)} 更新` : ''}`);
 }
 
 // ---------- 自動資料 ----------
@@ -208,20 +208,20 @@ async function refreshFx() {
   showFxStatus();
   if (data) recompute();
 }
-// ---------- 行情：接東石診股的資料來源 ----------
-// 基金：東石診股每天收集的投信投顧公會（境內）／集保結算所（境外）淨值 → data/funds/index.json
-// 股票：FinMind（台股 TaiwanStockPrice、美股 USStockPrice 收盤價），沿用東石診股存在本機的 FinMind 金鑰
+// ---------- 行情：接東石行情的資料來源 ----------
+// 基金：東石行情每天收集的投信投顧公會（境內）／集保結算所（境外）淨值 → data/funds/index.json
+// 股票：FinMind（台股 TaiwanStockPrice、美股 USStockPrice 收盤價），沿用東石行情存在本機的 FinMind 金鑰
 // 只送商品代號，不送客戶、數量或金額；失敗時保留原本估值
 const STOCK_SITE = 'https://eastonesd.github.io/eastone.stock/';
 const FINMIND = 'https://api.finmindtrade.com/api/v4/data';
 let fundIndex = null;
 let lastQuoteAt = null;
 let quoteTimer = null;
-let quoteAfterSave = false; // 新增／修改股票或基金後，存檔完立刻向東石診股取一次報價
+let quoteAfterSave = false; // 新增／修改股票或基金後，存檔完立刻向東石行情取一次報價
 async function loadFundIndex() {
   if (fundIndex) return fundIndex;
   const res = await fetch(STOCK_SITE + 'data/funds/index.json', { cache: 'no-cache' });
-  if (!res.ok) throw new Error('東石診股基金資料讀取失敗');
+  if (!res.ok) throw new Error('東石行情基金資料讀取失敗');
   const j = await res.json();
   const cols = j.columns;
   fundIndex = { updated: j.updated, funds: j.funds.map((r) => Object.fromEntries(cols.map((c, i) => [c, r[i]]))) };
@@ -239,7 +239,7 @@ async function finmindClose(market, symbol) {
   const rows = (body.data || []).filter((r) => Number(r.close ?? r.Close) > 0);
   if (!rows.length) throw new Error('查無收盤價（請確認代號）');
   const last = rows[rows.length - 1];
-  return { price: Number(last.close ?? last.Close), date: last.date, currency: market === 'US' ? 'USD' : 'TWD', source: `FinMind ${market === 'US' ? '美股' : '台股'}收盤價（東石診股）` };
+  return { price: Number(last.close ?? last.Close), date: last.date, currency: market === 'US' ? 'USD' : 'TWD', source: `FinMind ${market === 'US' ? '美股' : '台股'}收盤價（東石行情）` };
 }
 // silent：開啟客戶時自動更新，不跳提示、找不到報價也不打擾
 async function refreshQuotes(silent = false) {
@@ -248,8 +248,8 @@ async function refreshQuotes(silent = false) {
   const live = data.assets.filter((a) => a.status !== 'archived' && a.identifier);
   const stocks = live.filter((a) => a.category === 'stock' && ['TWSE', 'TPEX', 'US'].includes(a.market));
   const funds = live.filter((a) => a.category === 'fund' && /^[TFI]-/.test(a.identifier));
-  if (!stocks.length && !funds.length) { if (!silent) toast('沒有可自動更新的部位（股票需填市場與代號；基金需從東石診股清單選取）'); return; }
-  setStatus('從東石診股更新行情中…');
+  if (!stocks.length && !funds.length) { if (!silent) toast('沒有可自動更新的部位（股票需填市場與代號；基金需從東石行情清單選取）'); return; }
+  setStatus('從東石行情更新行情中…');
   let saved = 0; const fails = [];
   const store = async (a, q) => {
     if (q.currency !== a.currency) { fails.push(`${a.name}：報價幣別 ${q.currency} 與資產幣別 ${a.currency} 不同，未更新`); return; }
@@ -273,8 +273,8 @@ async function refreshQuotes(silent = false) {
       const idx = await loadFundIndex();
       for (const a of funds) {
         const f = idx.funds.find((x) => x.id === a.identifier);
-        if (!f || !(f.nav > 0)) { fails.push(`${a.name}：東石診股查無這檔基金的淨值`); continue; }
-        await store(a, { price: f.nav, date: f.date, currency: f.currency, source: `${f.kind === '境外' ? '集保結算所' : f.kind === '類全委' ? (f.insurer || '保險公司') + '投資帳戶' : '投信投顧公會'}最新公告淨值（東石診股）` });
+        if (!f || !(f.nav > 0)) { fails.push(`${a.name}：東石行情查無這檔基金的淨值`); continue; }
+        await store(a, { price: f.nav, date: f.date, currency: f.currency, source: `${f.kind === '境外' ? '集保結算所' : f.kind === '類全委' ? (f.insurer || '保險公司') + '投資帳戶' : '投信投顧公會'}最新公告淨值（東石行情）` });
       }
     } catch (e) { fails.push('基金：' + e.message); }
   }
@@ -656,7 +656,7 @@ function assetForm(a, preset) {
     { k: 'policy_ref', label: '連結既有保單', type: 'select', opts: policyOptions(), when: 'category=savings_policy|investment_policy' },
     { k: 'market', label: '市場', type: 'select', opts: [['', '—'], ['TWSE', '台股上市'], ['TPEX', '台股上櫃'], ['US', '美股'], ['OTHER', '其他']], when: 'category=stock' },
     { k: 'identifier', label: '代號', ph: '股票代號（例 2330、AAPL）', upper: true, when: 'category=stock|mcn|other' },
-    { k: 'fund_pick', label: '基金（從東石診股清單選，含完整級別與幣別）', when: 'category=fund', pick: 'fin-fund', hint: '可輸入名稱、ISIN 或代碼搜尋；選定後會自動填幣別，淨值每天自動更新' },
+    { k: 'fund_pick', label: '基金（從東石行情清單選，含完整級別與幣別）', when: 'category=fund', pick: 'fin-fund', hint: '可輸入名稱、ISIN 或代碼搜尋；選定後會自動填幣別，淨值每天自動更新' },
     { k: 'meta_class', label: '基金級別', ph: '例：A 累積 美元', when: 'category=fund' },
     { k: 'meta_buy_date', label: '申購日期', type: 'date', when: 'category=fund|stock|mcn|investment_policy|savings_policy' },
     { k: 'share_pct', label: '持分（%）', type: 'number', def: 100, when: 'category=house|land|equity', hint: '估值填整體市值時，系統只換算一次持分' },
@@ -776,7 +776,7 @@ function valueForm(a, v) {
     validNumbers(row, ['quantity', 'price', 'value', 'loan_deducted']);
     if (row.value === null && row.quantity !== null && row.price !== null) row.value = String(C.toNum(C.mul(C.D(row.quantity), C.D(row.price))));
     const autoQuote = (a.category === 'stock' && ['TWSE', 'TPEX', 'US'].includes(a.market) && a.identifier) || (a.category === 'fund' && /^[TFI]-/.test(a.identifier || ''));
-    if (row.value === null && autoQuote && !v) throw new Error('這筆是可自動報價的股票／基金，不用手動新增空白估值：請按上方「更新行情」，系統會向東石診股取得最新價格');
+    if (row.value === null && autoQuote && !v) throw new Error('這筆是可自動報價的股票／基金，不用手動新增空白估值：請按上方「更新行情」，系統會向東石行情取得最新價格');
     if (row.value !== null && C.D(row.value) < 0n) throw new Error('現值不能是負數');
     if (row.as_of > todayIso()) throw new Error('價值日期不能是未來日期');
     await save('fin_asset_values', { ...row, asset_id: a.id, is_manual: true }, v && v.id);

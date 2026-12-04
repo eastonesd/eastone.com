@@ -30,7 +30,7 @@
   const rocText = (s) => String(s || '')
     .replace(/(19|20)(\d{2})[\/.-](\d{1,2})[\/.-](\d{1,2})/g, (m, a, b, mm, dd) => `${Number(a + b) - 1911}/${mm.padStart(2, '0')}/${dd.padStart(2, '0')}`)
     .replace(/\b(19|20)(\d{2})(\d{2})(\d{2})\b/g, (m, a, b, mm, dd) => `${Number(a + b) - 1911}/${mm}/${dd}`);
-  const srcShort = (s) => (/東石診股/.test(s || '') ? '東石診股' : /對帳單/.test(s || '') ? '對帳單' : rocText(s || '').replace(/（手動）/, ''));
+  const srcShort = (s) => (/東石行情/.test(s || '') ? '東石行情' : /對帳單/.test(s || '') ? '對帳單' : rocText(s || '').replace(/（手動）/, ''));
   const pctOf = (a, b) => (b ? `${(N(a) / N(b) * 100).toFixed(1)}%` : '—');
   const todayIso = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
