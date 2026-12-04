@@ -64,6 +64,7 @@
     if (!card) return;
     FID = fid; PEOPLE = people; RELS = rels;
     $('fp-report').href = `family-report.html?f=${encodeURIComponent(fid)}`;
+    if ($('fp-risk')) $('fp-risk').href = `risk.html?f=${encodeURIComponent(fid)}`;
     $('fp-body').innerHTML = '<p class="fo-none">讀取中…</p>';
     const { data, error } = await sb.from('fo_plans').select('data, updated_at').eq('family_id', fid).maybeSingle();
     if (FID !== fid) return;
