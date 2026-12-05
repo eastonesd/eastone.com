@@ -160,7 +160,7 @@ async function loadInsuranceCodes() {
 let codeKind = "main";      // 保單代號維護目前顯示主約或附約
 let codeRowsCache = [];
 let codeCompany = (() => { try { return localStorage.getItem("eastone.codeCompany") || "富邦人壽"; } catch { return "富邦人壽"; } })();
-const CODE_COMPANIES = ["富邦人壽", "國泰人壽", "南山人壽", "新光人壽", "台灣人壽", "中國人壽", "凱基人壽", "全球人壽", "遠雄人壽", "三商美邦人壽", "安聯人壽", "台銀人壽", "宏泰人壽", "元大人壽", "保誠人壽", "第一金人壽", "合作金庫人壽", "法國巴黎人壽", "安達人壽", "友邦人壽", "康健人壽", "保德信人壽", "中華郵政", "其他"];
+const CODE_COMPANIES = ["富邦人壽", "國泰人壽", "南山人壽", "新光人壽", "台灣人壽", "中國人壽", "凱基人壽", "全球人壽", "遠雄人壽", "玉山人壽", "安聯人壽", "台銀人壽", "宏泰人壽", "元大人壽", "保誠人壽", "第一金人壽", "合作金庫人壽", "法國巴黎人壽", "安達人壽", "友邦人壽", "康健人壽", "保德信人壽", "中華郵政", "其他"];
 
 async function refreshCodeList() {
   codeRowsCache = await codeRows();
