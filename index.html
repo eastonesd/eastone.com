@@ -227,7 +227,7 @@
   function logoFor(name) {
     if (/東石/.test(name)) return 'icons/logo.png';
     const hit = LOGOS.find(([k]) => name.startsWith(k));
-    return hit ? 'icons/insurers/' + hit[1] + '.png' : '';
+    return hit ? 'icons/insurers/' + hit[1] + '.png?v=20261205-2' : '';
   }
 
   function renderGrid(companies, gridEl, { folder, docLabel, docSuffix }) {
