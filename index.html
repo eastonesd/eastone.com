@@ -226,7 +226,7 @@
   ];
   function logoFor(name) {
     if (/東石/.test(name)) return 'icons/logo.png';
-    if (/信安/.test(name)) return 'icons/insurers/sinan.png?v=20261205-2';
+    if (/信安|書面分析報告書/.test(name)) return 'icons/insurers/sinan.png?v=20261205-3';
     const hit = LOGOS.find(([k]) => name.startsWith(k));
     return hit ? 'icons/insurers/' + hit[1] + '.png?v=20261205-2' : '';
   }
