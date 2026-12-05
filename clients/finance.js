@@ -466,12 +466,34 @@ function renderAssets() {
 }
 
 // 負債
+let liabView = (() => { try { return localStorage.getItem('fin-liab-view') || 'list'; } catch { return 'list'; } })();
+// 負債資料方塊：一筆一格，餘額最大字，利率／到期／維持率排在下方
+function liabCards(rows) {
+  return `<div class="liab-cards">${rows.map((r) => {
+    const l = data.liabilities.find((x) => x.id === r.id);
+    const coll = data.collateralLinks.filter((k) => k.liability_id === r.id).length;
+    const ratio = l.est_ratio != null ? Number(l.est_ratio) : (l.maintenance_ratio ? Number(l.maintenance_ratio) : null);
+    const call = Number(l.margin_call || 130);
+    const kv = [['年利率', l.rate !== null && l.rate !== undefined ? Number(l.rate) + '%' : '—'], ['到期', l.maturity || '—'], ['擔保品', coll ? coll + ' 項' : '無']];
+    return `<button type="button" class="liab-card" data-liab="${r.id}">
+      <div class="liab-card-h"><span class="liab-cat">${esc(LIAB_CATS[r.category] || '')}</span>${l.confirm_status === 'confirmed' ? '' : '<i class="soft">待確認</i>'}</div>
+      <b class="liab-name">${esc(r.name || LIAB_CATS[r.category])}</b>
+      <small class="liab-inst">${esc(l.institution || '')}</small>
+      <div class="liab-amt">${r.original !== null ? fmt(r.original, r.currency) : '—'} <small>${r.currency}</small></div>
+      ${r.base !== null && r.currency !== 'TWD' ? `<small class="liab-sub">≈ ${fmt(r.base)} TWD</small>` : `<small class="liab-sub">${r.balanceDate ? '餘額日 ' + r.balanceDate : ''}</small>`}
+      <dl>${kv.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${ratio !== null ? `<div class="liab-ratio${ratio < call ? ' warn' : ''}"><span>維持率 ${ratio}%</span><i><em style="width:${Math.min(100, Math.round(ratio / 3))}%"></em><u style="left:${Math.min(100, Math.round(call / 3))}%"></u></i><small>追繳線 ${call}%</small></div>` : ''}
+      ${r.flags.length || STATUS_TEXT[r.status] ? `<span class="fin-chips">${STATUS_TEXT[r.status] ? `<span class="fin-tag ${r.status}">${STATUS_TEXT[r.status]}</span>` : ''}${r.flags.map((f) => `<i class="soft">${esc(f)}</i>`).join('')}</span>` : ''}
+    </button>`;
+  }).join('')}</div>`;
+}
 function renderLiabs() {
   const rows = result.bs.liabRows;
   $('sec-liabs').innerHTML = `
-    <div class="fin-head"><h2>負債</h2><button type="button" class="btn-primary fin-sm" id="fl-add">＋ 新增負債</button></div>
+    <div class="fin-head"><h2>負債</h2><span><span class="fin-view" role="group" aria-label="顯示方式"><button type="button" data-lv="list" class="${liabView === 'list' ? 'on' : ''}">橫排</button><button type="button" data-lv="card" class="${liabView === 'card' ? 'on' : ''}">方塊</button></span> <button type="button" class="btn-primary fin-sm" id="fl-add">＋ 新增負債</button></span></div>
     <p class="fin-note">剩餘本金與未付利息分開記；利息已滾入本金時請勾選，避免重複。授信額度不是現金，未動用額度不計入任何總額。維持率只顯示銀行提供的數字與日期。</p>
-    ${rows.length ? `<div class="fin-list">${rows.map((r) => {
+    ${rows.length && liabView === 'card' ? liabCards(rows) : ''}
+    ${rows.length && liabView !== 'card' ? `<div class="fin-list">${rows.map((r) => {
       const l = data.liabilities.find((x) => x.id === r.id);
       const coll = data.collateralLinks.filter((k) => k.liability_id === r.id).length;
       return `<button type="button" class="fin-item" data-liab="${r.id}">
@@ -481,8 +503,9 @@ function renderLiabs() {
         <div class="fin-item-val"><b>${r.original !== null ? fmt(r.original, r.currency) + ' ' + r.currency : '—'}</b>
           <small>${r.balanceDate ? '餘額日 ' + r.balanceDate : ''}${l.maintenance_ratio ? `・維持率 ${Number(l.maintenance_ratio)}%（${l.maintenance_date || '日期未填'}）` : ''}${l.est_ratio != null ? `・<b class="${Number(l.est_ratio) < Number(l.margin_call || 130) ? 'warn' : ''}">東石每日估算 ${Number(l.est_ratio)}%</b>（${l.est_at}${l.margin_call ? `，追繳線 ${Number(l.margin_call)}%` : ''}）` : ''}</small></div>
       </button>`;
-    }).join('')}</div>` : '<p class="fin-empty-row">尚無負債。</p>'}`;
+    }).join('')}</div>` : ''}${rows.length ? '' : '<p class="fin-empty-row">尚無負債。</p>'}`;
   $('fl-add').addEventListener('click', () => liabForm());
+  document.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { liabView = b.dataset.lv; try { localStorage.setItem('fin-liab-view', liabView); } catch { /* 無痕 */ } renderLiabs(); }));
   document.querySelectorAll('[data-liab]').forEach((b) => b.addEventListener('click', () => liabDetail(b.dataset.liab)));
 }
 
@@ -517,9 +540,16 @@ function calendar(months) {
     <div class="cal-sum"><span>收入 <i class="in">+${fmt(g.in)}</i></span><span>支出 <i class="out">−${fmt(g.out)}</i></span><span>淨額 <i class="${g.in - g.out < 0n ? 'out' : 'in'}">${fmt(g.in - g.out)}</i></span>${g.missing ? `<em>${g.missing} 筆缺匯率</em>` : ''}</div>
     <div class="cal-w">${['日', '一', '二', '三', '四', '五', '六'].map((w) => `<span>${w}</span>`).join('')}</div>
     <div class="cal-g">${cells.join('')}</div>
-    ${g.rows.length ? `<table class="fin-table cal-list"><tbody>${g.rows.map((u) => `<tr id="cal-row-${+u.date.slice(8, 10)}"><td>${+u.date.slice(5, 7)}/${+u.date.slice(8, 10)}</td><td>${esc(u.note || u.label)}</td>
-      <td class="num ${u.direction}">${u.direction === 'in' ? '+' : '−'}${u.amount === null ? '金額未知' : fmt(u.amount, u.currency) + ' ' + u.currency}</td></tr>`).join('')}</tbody></table>` : '<p class="fin-empty-row">這個月沒有收支。</p>'}
   </div>`;
+}
+// 當月明細（放右欄；點日曆格會捲到對應那天）
+function calMonthList(months) {
+  const t0 = todayIso();
+  const base = new Date(Date.UTC(+t0.slice(0, 4), +t0.slice(5, 7) - 1 + calIdx, 1));
+  const key = `${base.getUTCFullYear()}-${String(base.getUTCMonth() + 1).padStart(2, '0')}`;
+  const g = months.get(key) || { rows: [] };
+  return g.rows.length ? `<div class="cal-list-wrap"><table class="fin-table cal-list"><tbody>${g.rows.map((u) => `<tr id="cal-row-${+u.date.slice(8, 10)}"><td>${+u.date.slice(5, 7)}/${+u.date.slice(8, 10)}</td><td>${esc(u.note || u.label)}</td>
+      <td class="num ${u.direction}">${u.direction === 'in' ? '+' : '−'}${u.amount === null ? '金額未知' : fmt(u.amount, u.currency) + ' ' + u.currency}</td></tr>`).join('')}</tbody></table></div>` : '<p class="fin-empty-row">這個月沒有收支。</p>';
 }
 
 // 收支
@@ -537,21 +567,36 @@ function renderCash() {
     g[u.direction] += t.value;
   });
   const assetName = (id) => (data.assets.find((a) => a.id === id) || {}).name || '';
+  const t0 = todayIso();
+  const mLabel = (k) => `${+k.slice(0, 4) - 1911}/${+k.slice(5, 7)}`;
+  const curKey = (() => { const b = new Date(Date.UTC(+t0.slice(0, 4), +t0.slice(5, 7) - 1 + calIdx, 1)); return `${b.getUTCFullYear()}-${String(b.getUTCMonth() + 1).padStart(2, '0')}`; })();
+  const yearRows = [...months.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const maxAbs = yearRows.reduce((m, [, g]) => { const n = Math.abs(Number(C.toNum(g.in - g.out))); return n > m ? n : m; }, 1);
   $('sec-cash').innerHTML = `
     <div class="fin-head"><h2>未來 12 個月收支日曆</h2>
       <button type="button" class="btn-primary fin-sm" id="fs-add">＋ 新增固定收支</button></div>
     <p class="fin-note">記錄個人固定支出與固定收入，例如每三週回診 6 萬、保險每次理賠的金額。金額以台幣小計，外幣依最新匯率換算。</p>
-    ${data.cashSchedules.length ? `<h3>固定收支項目</h3><div class="fin-list">${data.cashSchedules.map((s) => `
-      <button type="button" class="fin-item" data-sch="${s.id}">
-        <div class="fin-item-main"><b>${esc(s.note || (C.KINDS[s.kind] || {}).label || s.kind)}</b>
-          <small>${esc((C.KINDS[s.kind] || {}).label || s.kind)}・${FREQ[s.frequency] || s.frequency}・${s.start_date} 起${s.end_date ? ' 至 ' + s.end_date : ''}${s.asset_id ? '・' + esc(assetName(s.asset_id)) : ''}</small></div>
-        <div class="fin-item-val"><b class="${s.direction}">${s.direction === 'in' ? '+' : '−'}${s.amount === null ? '金額未知' : fmtRaw(s.amount, s.currency) + ' ' + s.currency}</b></div>
-      </button>`).join('')}</div>` : ''}
-    ${months.size ? calendar(months) : '<p class="fin-empty-row">還沒有固定收支，按「新增固定收支」開始記。</p>'}`;
+    <div class="cash-split">
+      <div class="cash-main">${months.size ? calendar(months) : '<p class="fin-empty-row">還沒有固定收支，按「新增固定收支」開始記。</p>'}</div>
+      <aside class="cash-side">
+        <section class="cash-box"><h3>固定收支項目<span>${data.cashSchedules.length} 項</span></h3>
+          ${data.cashSchedules.length ? `<div class="cash-sch">${data.cashSchedules.map((s) => `
+            <button type="button" class="cash-sch-i" data-sch="${s.id}">
+              <span><b>${esc(s.note || (C.KINDS[s.kind] || {}).label || s.kind)}</b><small>${esc((C.KINDS[s.kind] || {}).label || s.kind)}・${FREQ[s.frequency] || s.frequency}${s.end_date ? '・至 ' + s.end_date : ''}${s.asset_id ? '・' + esc(assetName(s.asset_id)) : ''}</small></span>
+              <b class="${s.direction}">${s.direction === 'in' ? '+' : '−'}${s.amount === null ? '金額未知' : fmtRaw(s.amount, s.currency) + (s.currency === 'TWD' ? '' : ' ' + s.currency)}</b>
+            </button>`).join('')}</div>` : '<p class="fin-empty-row">還沒有固定收支。</p>'}</section>
+        ${months.size ? `<section class="cash-box"><h3>本月明細<span>${mLabel(curKey)}</span></h3>${calMonthList(months)}</section>
+        <section class="cash-box"><h3>12 個月淨額<span>台幣</span></h3><div class="cash-year">${yearRows.map(([k, g]) => { const n = Number(C.toNum(g.in - g.out)); return `<button type="button" class="cash-yr${k === curKey ? ' on' : ''}" data-mon="${k}"><span>${mLabel(k)}</span><i><em class="${n < 0 ? 'out' : 'in'}" style="width:${Math.max(3, Math.round(Math.abs(n) / maxAbs * 100))}%"></em></i><b class="${n < 0 ? 'out' : 'in'}">${n < 0 ? '−' : '+'}${Math.round(Math.abs(n)).toLocaleString('zh-TW')}</b></button>`; }).join('')}</div></section>` : ''}
+      </aside>
+    </div>`;
   $('fs-add').addEventListener('click', () => scheduleForm());
   document.querySelectorAll('[data-cal]').forEach((b) => b.addEventListener('click', () => { calIdx = Math.max(0, Math.min(11, calIdx + Number(b.dataset.cal))); renderCash(); }));
   document.querySelectorAll('[data-day]').forEach((c) => c.addEventListener('click', () => { const r = document.getElementById('cal-row-' + c.dataset.day); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('hit'); setTimeout(() => r.classList.remove('hit'), 1600); } }));
   document.querySelectorAll('[data-sch]').forEach((b) => b.addEventListener('click', () => scheduleForm(data.cashSchedules.find((s) => s.id === b.dataset.sch))));
+  document.querySelectorAll('[data-mon]').forEach((b) => b.addEventListener('click', () => {
+    const t = todayIso(), k = b.dataset.mon;
+    calIdx = Math.max(0, Math.min(11, (+k.slice(0, 4) - +t.slice(0, 4)) * 12 + (+k.slice(5, 7) - +t.slice(5, 7)))); renderCash();
+  }));
 }
 
 // 資金關聯
