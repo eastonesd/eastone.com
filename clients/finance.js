@@ -466,7 +466,6 @@ function renderAssets() {
 }
 
 // 負債
-let liabView = (() => { try { return localStorage.getItem('fin-liab-view') || 'list'; } catch { return 'list'; } })();
 // 負債資料方塊：一筆一格，餘額最大字，利率／到期／維持率排在下方
 function liabCards(rows) {
   return `<div class="liab-cards">${rows.map((r) => {
@@ -490,22 +489,10 @@ function liabCards(rows) {
 function renderLiabs() {
   const rows = result.bs.liabRows;
   $('sec-liabs').innerHTML = `
-    <div class="fin-head"><h2>負債</h2><span><span class="fin-view" role="group" aria-label="顯示方式"><button type="button" data-lv="list" class="${liabView === 'list' ? 'on' : ''}">橫排</button><button type="button" data-lv="card" class="${liabView === 'card' ? 'on' : ''}">方塊</button></span> <button type="button" class="btn-primary fin-sm" id="fl-add">＋ 新增負債</button></span></div>
+    <div class="fin-head"><h2>負債</h2><button type="button" class="btn-primary fin-sm" id="fl-add">＋ 新增負債</button></div>
     <p class="fin-note">剩餘本金與未付利息分開記；利息已滾入本金時請勾選，避免重複。授信額度不是現金，未動用額度不計入任何總額。維持率只顯示銀行提供的數字與日期。</p>
-    ${rows.length && liabView === 'card' ? liabCards(rows) : ''}
-    ${rows.length && liabView !== 'card' ? `<div class="fin-list">${rows.map((r) => {
-      const l = data.liabilities.find((x) => x.id === r.id);
-      const coll = data.collateralLinks.filter((k) => k.liability_id === r.id).length;
-      return `<button type="button" class="fin-item" data-liab="${r.id}">
-        <div class="fin-item-main"><b>${esc(r.name || LIAB_CATS[r.category])}</b>
-          <small>${esc([LIAB_CATS[r.category], l.institution, l.rate !== null && l.rate !== undefined ? `年利率 ${Number(l.rate)}%` : '', l.maturity ? '到期 ' + l.maturity : ''].filter(Boolean).join('・'))}</small>
-          <span class="fin-chips"><i>${coll ? `擔保品 ${coll} 項` : '無擔保連結'}</i>${l.confirm_status === 'confirmed' ? '' : '<i class="soft">待確認</i>'}${STATUS_TEXT[r.status] ? `<span class="fin-tag ${r.status}">${STATUS_TEXT[r.status]}</span>` : ''}${r.flags.map((f) => `<i class="soft">${esc(f)}</i>`).join('')}</span></div>
-        <div class="fin-item-val"><b>${r.original !== null ? fmt(r.original, r.currency) + ' ' + r.currency : '—'}</b>
-          <small>${r.balanceDate ? '餘額日 ' + r.balanceDate : ''}${l.maintenance_ratio ? `・維持率 ${Number(l.maintenance_ratio)}%（${l.maintenance_date || '日期未填'}）` : ''}${l.est_ratio != null ? `・<b class="${Number(l.est_ratio) < Number(l.margin_call || 130) ? 'warn' : ''}">東石每日估算 ${Number(l.est_ratio)}%</b>（${l.est_at}${l.margin_call ? `，追繳線 ${Number(l.margin_call)}%` : ''}）` : ''}</small></div>
-      </button>`;
-    }).join('')}</div>` : ''}${rows.length ? '' : '<p class="fin-empty-row">尚無負債。</p>'}`;
+    ${rows.length ? liabCards(rows) : '<p class="fin-empty-row">尚無負債。</p>'}`;
   $('fl-add').addEventListener('click', () => liabForm());
-  document.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { liabView = b.dataset.lv; try { localStorage.setItem('fin-liab-view', liabView); } catch { /* 無痕 */ } renderLiabs(); }));
   document.querySelectorAll('[data-liab]').forEach((b) => b.addEventListener('click', () => liabDetail(b.dataset.liab)));
 }
 
@@ -604,18 +591,58 @@ function renderLinks() {
   const tr = result.trace;
   const assetLabel = (a) => (a ? `${esc(a.name)}（${CATS[a.category]}）` : '（已刪除）');
   const own = data.fundingLinks.filter((k) => !k.liability_id);
+  const aRow = (id) => result.bs.assetRows.find((r) => r.id === id) || {};
+  const lRow = (id) => result.bs.liabRows.find((r) => r.id === id) || {};
+  const big = (x) => (x === null || x === undefined ? null : x);
+  const pctTxt = (num, den) => (num !== null && den && den > 0n ? Math.round(Number(C.toNum(num)) / Number(C.toNum(den)) * 100) + '%' : '—');
+  // 全局：借款合計、擔保品市值（同一項擔保品只算一次）、擔保覆蓋
+  const debtSum = tr.reduce((t, x) => { const r = lRow(x.liability.id); return r.base != null ? t + r.base : t; }, 0n);
+  const collIds = [...new Set(tr.flatMap((x) => x.collateral.map((c) => c.asset && c.asset.id).filter(Boolean)))];
+  const collSum = collIds.reduce((t, id) => { const r = aRow(id); return r.base != null ? t + r.base : t; }, 0n);
+  const pending = data.collateralLinks.filter((k) => k.confirm_status !== 'confirmed').length + data.fundingLinks.filter((k) => k.confirm_status !== 'confirmed').length;
+  const node = (kind, link, a, extra) => {
+    const r = a ? aRow(a.id) : {};
+    return `<button type="button" class="lk-node ${kind}" data-${kind === 'coll' ? 'coll' : 'fund'}="${link.id}">
+      <span class="lk-node-c">${a ? esc(CATS[a.category] || '') : '已刪除'}</span>
+      <b>${a ? esc(a.name) : '（已刪除）'}</b>
+      <small>${r.base != null ? fmt(r.base) + ' TWD' : '未估值'}${extra || ''}</small>
+      ${link.confirm_status === 'confirmed' ? '' : '<i>待確認</i>'}
+    </button>`;
+  };
   $('sec-links').innerHTML = `
     <div class="fin-head"><h2>資金關聯</h2><span>
       <button type="button" class="btn-secondary fin-sm" id="fk-coll">＋ 擔保連結</button>
       <button type="button" class="btn-primary fin-sm" id="fk-fund">＋ 資金用途</button></span></div>
-    <p class="fin-note">擔保連結：這筆借款由哪些資產擔保（可多對多）。資金用途：借來或自有的錢投入哪些部位。質押只代表限制，不會從資產市值扣款；負債只在負債側扣一次。</p>
-    ${tr.length ? tr.map((t) => `
-      <div class="fin-trace">
-        <div class="fin-trace-l"><span>擔保品</span>${t.collateral.length ? t.collateral.map((c) => `<button type="button" class="fin-node" data-coll="${c.link.id}">${assetLabel(c.asset)}${c.link.confirm_status === 'confirmed' ? '' : '<i>待確認</i>'}${c.link.allocation ? `<small>${esc(c.link.allocation)}</small>` : ''}</button>`).join('') : '<em>未連結</em>'}</div>
-        <div class="fin-trace-m"><span>借款</span><div class="fin-node main">${esc(t.liability.name || LIAB_CATS[t.liability.category])}<small>${esc(t.liability.institution || '')}${t.liability.credit_group ? '・授信群組 ' + esc(t.liability.credit_group) : ''}</small></div></div>
-        <div class="fin-trace-r"><span>資金投入</span>${t.uses.length ? t.uses.map((u) => `<button type="button" class="fin-node" data-fund="${u.link.id}">${assetLabel(u.asset)}${u.link.amount !== null ? `<small>${fmtRaw(u.link.amount, u.link.currency)} ${u.link.currency || ''}</small>` : ''}${u.link.confirm_status === 'confirmed' ? '' : '<i>待確認</i>'}</button>`).join('') : '<em>未記錄用途</em>'}</div>
-      </div>`).join('') : '<p class="fin-empty-row">尚無負債，無法建立關聯。</p>'}
-    ${own.length ? `<h3>自有資金投入</h3><div class="fin-list">${own.map((k) => `<button type="button" class="fin-item" data-fund="${k.id}"><b>${assetLabel(data.assets.find((a) => a.id === k.asset_id))}</b><small>${fmtRaw(k.amount, k.currency)} ${k.currency || ''}${k.link_date ? '・' + k.link_date : ''}</small></button>`).join('')}</div>` : ''}`;
+    <p class="fin-note">每一筆借款一條線：左邊是擔保它的資產，中間是借款，右邊是借來的錢投入哪裡。質押只代表限制，不會從資產市值扣款；負債只在負債側扣一次。</p>
+    ${tr.length ? `<div class="lk-sum">
+      <div><span>借款</span><b>${tr.length}<small> 筆</small></b></div>
+      <div><span>借款合計</span><b class="neg">${fmt(debtSum)}<small> TWD</small></b></div>
+      <div><span>擔保品市值</span><b>${fmt(collSum)}<small> TWD</small></b><em>${collIds.length} 項，重複擔保只算一次</em></div>
+      <div><span>擔保覆蓋</span><b>${pctTxt(collSum, debtSum)}</b><em>擔保品市值 ÷ 借款</em></div>
+      ${pending ? `<div class="warn"><span>待確認連結</span><b>${pending}<small> 筆</small></b></div>` : ''}
+    </div>` : ''}
+    ${tr.length ? `<div class="lk-flows">${tr.map((t) => {
+      const l = t.liability, lr = lRow(l.id);
+      const cSum = t.collateral.reduce((s2, c) => { const r = c.asset ? aRow(c.asset.id) : {}; return r.base != null ? s2 + r.base : s2; }, 0n);
+      return `<section class="lk-flow">
+        <div class="lk-col lk-l"><h4>擔保品<span>${t.collateral.length}</span></h4>
+          ${t.collateral.length ? t.collateral.map((c) => node('coll', c.link, c.asset, c.link.allocation ? '・' + esc(c.link.allocation) : '')).join('') : '<em class="lk-none">未連結擔保品</em>'}</div>
+        <div class="lk-arrow${t.collateral.length ? '' : ' dim'}" aria-hidden="true"><i></i></div>
+        <div class="lk-col lk-m">
+          <div class="lk-loan" data-liabopen="${l.id}" role="button" tabindex="0">
+            <span class="lk-node-c">${esc(LIAB_CATS[l.category] || '借款')}</span>
+            <b>${esc(l.name || LIAB_CATS[l.category])}</b>
+            <small>${esc(l.institution || '')}${l.credit_group ? '・授信群組 ' + esc(l.credit_group) : ''}</small>
+            <div class="lk-amt">${lr.original != null ? fmt(lr.original, l.currency) : '—'} <small>${l.currency || ''}</small></div>
+            <div class="lk-meta"><span>年利率 <b>${l.rate != null ? Number(l.rate) + '%' : '—'}</b></span><span>擔保覆蓋 <b>${pctTxt(t.collateral.length ? cSum : null, lr.base)}</b></span></div>
+          </div></div>
+        <div class="lk-arrow${t.uses.length ? '' : ' dim'}" aria-hidden="true"><i></i></div>
+        <div class="lk-col lk-r"><h4>資金投入<span>${t.uses.length}</span></h4>
+          ${t.uses.length ? t.uses.map((u) => node('use', u.link, u.asset, u.link.amount != null ? `・投入 ${fmtRaw(u.link.amount, u.link.currency)} ${u.link.currency || ''}` : '')).join('') : '<em class="lk-none">未記錄用途</em>'}</div>
+      </section>`;
+    }).join('')}</div>` : '<p class="fin-empty-row">尚無負債，無法建立關聯。</p>'}
+    ${own.length ? `<h3 class="lk-own-h">自有資金投入</h3><div class="lk-own">${own.map((k) => { const a = data.assets.find((x) => x.id === k.asset_id); return `<button type="button" class="lk-node use" data-fund="${k.id}"><span class="lk-node-c">${a ? esc(CATS[a.category] || '') : '已刪除'}</span><b>${a ? esc(a.name) : '（已刪除）'}</b><small>${fmtRaw(k.amount, k.currency)} ${k.currency || ''}${k.link_date ? '・' + k.link_date : ''}</small></button>`; }).join('')}</div>` : ''}`;
+  document.querySelectorAll('[data-liabopen]').forEach((b) => b.addEventListener('click', () => liabDetail(b.dataset.liabopen)));
   $('fk-coll').addEventListener('click', () => collForm());
   $('fk-fund').addEventListener('click', () => fundForm());
   document.querySelectorAll('[data-coll]').forEach((b) => b.addEventListener('click', () => collForm(data.collateralLinks.find((k) => k.id === b.dataset.coll))));
