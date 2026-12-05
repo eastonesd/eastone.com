@@ -249,3 +249,18 @@ body { background: #E9E6DF; color: var(--ink); font-family: "Noto Sans TC", "Pin
 .mg-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
 .mg-row2 .vc-grid { grid-template-columns: 1fr 1fr; }
 .cv-agent2 { display: block; font-size: 10pt; color: var(--soft); margin-top: 2px; }
+
+/* ---------- 畫面外框（115/12/05）：跟家族辦公室同一套深淺色；A4 紙張與列印維持白底不變 ---------- */
+@media screen {
+  body { background: #F4F1EA; }
+  html[data-theme="dark"] body { background: #0A1120; }
+  .rp-toolbar { background: #16213A; border-bottom: 2px solid #D9AE55; box-shadow: 0 6px 20px rgba(0,0,0,.18); padding: 12px 24px; }
+  html[data-theme="dark"] .rp-toolbar { background: #070D19; }
+  .rp-back { color: #E9C46A; }
+  .rp-fields input { border-radius: 12px; border-color: #3A4A70; background: #1B2742; }
+  .rp-print { border-radius: 99px; background: #D9AE55; color: #0A1120; font-weight: 700; padding: 0 22px; }
+  .rp-pages { gap: 22px; padding-top: 24px; }
+  .page { box-shadow: 0 10px 30px rgba(10, 17, 32, .18); border-radius: 4px; }
+  html[data-theme="dark"] .page { box-shadow: 0 10px 40px rgba(0, 0, 0, .55); }
+  html[data-theme="dark"] .rp-loading { color: #AAB4C8; }
+}
