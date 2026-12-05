@@ -59,6 +59,8 @@
     padding:18px 20px 16px; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto 1fr auto auto; column-gap:14px; row-gap:6px; transition:border-color .15s, transform .15s; }
   .card:hover{ border-color:var(--f-gold) !important; transform:translateY(-2px); }
   .card .av{ grid-row:1 / span 2; width:42px; height:42px; border-radius:13px; display:grid; place-items:center; font:700 18px 'Noto Serif TC',serif; color:#fff; background:linear-gradient(135deg,#B8892B,#8a6418); }
+  .card .av.logo{ background:#fff; box-shadow:inset 0 0 0 1px rgba(15,30,60,.10); padding:5px; }
+  .card .av.logo img{ width:100%; height:100%; object-fit:contain; display:block; }
   .card .idx{ font:600 11px Inter,sans-serif; color:var(--f-gold); letter-spacing:.14em; }
   .card h3{ font-family:'Noto Serif TC',serif; font-size:16.5px; font-weight:700; margin:0; color:var(--f-ink); line-height:1.45; }
   .dl-btn{ grid-column:1 / -1; margin-top:10px; position:relative; justify-self:stretch; font:700 13.5px 'Noto Sans TC',sans-serif; background:transparent; color:var(--f-gold);
@@ -215,6 +217,19 @@
   ];
 
   // 產生一組文件下載卡片網格。folder：PDF 所在資料夾／docLabel：按鈕文字用的文件類型名稱／docSuffix：下載檔名後綴
+  // 各公司標誌（取自各公司官網，本機存放於 icons/insurers/，依名稱開頭比對）
+  const LOGOS = [
+    ['國泰','cathay'],['富邦','fubon'],['南山','nanshan'],['新光','skl'],['台灣人壽','taiwanlife'],
+    ['三商美邦','esunlife'],['全球','transglobe'],['保誠','prudential'],['遠雄','farglory'],['元大','yuanta'],
+    ['安聯','allianz'],['第一金','firstlife'],['合作金庫','tcblife'],['台銀','twfhclife'],['宏泰','hontai'],
+    ['中華郵政','post'],['凱基','kgi'],['友邦','aia'],['安達','chubb'],['法國巴黎','cardif']
+  ];
+  function logoFor(name) {
+    if (/東石/.test(name)) return 'icons/logo.png';
+    const hit = LOGOS.find(([k]) => name.startsWith(k));
+    return hit ? 'icons/insurers/' + hit[1] + '.png' : '';
+  }
+
   function renderGrid(companies, gridEl, { folder, docLabel, docSuffix }) {
     companies.forEach((c, i) => {
       const card = document.createElement('div');
@@ -267,7 +282,16 @@
 
       const av = document.createElement('div');
       av.className = 'av';
-      av.textContent = (c.name || '?').replace(/^[（(].*?[）)]/, '').slice(0, 1);
+      const initial = (c.name || '?').replace(/^[（(].*?[）)]/, '').slice(0, 1);
+      const logo = logoFor(c.name || '');
+      if (logo) {
+        const img = new Image();
+        img.src = logo; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        img.onerror = () => { av.classList.remove('logo'); av.textContent = initial; };
+        av.classList.add('logo'); av.appendChild(img);
+      } else {
+        av.textContent = initial;
+      }
       card.dataset.q = c.name;
       card.appendChild(av);
       card.appendChild(idx);
