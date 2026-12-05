@@ -406,20 +406,36 @@ function cashSummary(cf) {
 function renderAssets() {
   const rows = result.bs.assetRows;
   const archived = data.assets.filter((a) => a.status === 'archived');
-  const byCat = Object.keys(CATS).map((cat) => {
-    const list = rows.filter((r) => r.category === cat);
-    if (!list.length) return '';
-    const sub = list.reduce((t, r) => (r.counted && r.base !== null ? t + r.base : t), 0n);
-    return `<details class="fin-grp" data-cat="${cat}"${openCats.has(cat) ? ' open' : ''}><summary><b>${CATS[cat]}</b><span class="fin-grp-n">${list.length} 項</span><span class="fin-grp-v">${fmt(sub)} <small>TWD</small></span></summary><div class="fin-list">${list.map((r) => {
-      const a = data.assets.find((x) => x.id === r.id);
-      const tag = STATUS_TEXT[r.status] ? `<span class="fin-tag ${r.status}">${STATUS_TEXT[r.status]}</span>` : '';
-      return `<button type="button" class="fin-item" data-asset="${r.id}">
-        <div class="fin-item-main"><b>${esc(r.name || '（未命名）')}</b>
-          <small>${esc([a.institution, a.identifier, a.policy_ref && '保單 ' + a.policy_ref].filter(Boolean).join('・'))}</small>
+  // 投資型保單「價值＝連結基金加總」：底下的基金跟著保單顯示，不在其他類別重複列
+  const fundsParents = new Set(rows.filter((r) => r.status === 'funds_sum').map((r) => r.id));
+  const parentOf = (id) => (data.assets.find((x) => x.id === id) || {}).parent_id;
+  const nested = (r) => fundsParents.has(parentOf(r.id));
+  const MARKET = { TWSE: '台股', TPEX: '台股', US: '美股', HK: '港股', EU: '歐股', JP: '日股', CN: '陸股', UK: '英股', SG: '星股' };
+  const marketOf = (a) => MARKET[a.market] || ({ USD: '美股', TWD: '台股', HKD: '港股', EUR: '歐股', JPY: '日股', GBP: '英股', CNY: '陸股' }[a.currency] || '');
+  const itemHtml = (r, sub) => {
+    const a = data.assets.find((x) => x.id === r.id);
+    const tag = STATUS_TEXT[r.status] ? `<span class="fin-tag ${r.status}">${STATUS_TEXT[r.status]}</span>` : '';
+    const isStock = a.category === 'stock';
+    const title = isStock && a.identifier ? a.identifier.toUpperCase() : (r.name || '（未命名）');
+    const line = isStock ? [a.institution, marketOf(a)] : [a.institution, a.identifier, a.policy_ref && '保單 ' + a.policy_ref];
+    return `<button type="button" class="fin-item${sub ? ' fin-sub' : ''}" data-asset="${r.id}"${isStock && r.name ? ` title="${esc(r.name)}"` : ''}>
+        <div class="fin-item-main"><b>${esc(title)}</b>
+          <small>${esc(line.filter(Boolean).join('・'))}</small>
           <span class="fin-chips"><i class="vf-${a.verify || 'estimate'}">${VERIFY[a.verify || 'estimate']}</i>${RE_CATS.includes(a.category) ? reChip(a) : ''}${docCount(a.id) ? `<i class="soft">文件 ${docCount(a.id)}</i>` : ''}<i>${PURPOSE[r.purpose]}</i>${r.restriction !== 'none' ? `<i class="warn">${RESTRICT[r.restriction]}</i>` : ''}${tag}${r.flags.map((f) => `<i class="soft">${esc(f)}</i>`).join('')}</span></div>
         <div class="fin-item-val"><b>${r.status === 'funds_sum' ? (r.fundsTotal !== null ? fmt(r.fundsTotal) + ' TWD' : '基金未估值') : r.original !== null ? fmt(r.original, r.currency) + ' ' + r.currency : '—'}</b>
           <small>${r.base !== null && r.currency !== 'TWD' ? '≈ ' + fmt(r.base) + ' TWD' : ''}${r.valueDate ? ` ・${r.valueDate}` : ''}</small></div>
       </button>`;
+  };
+  const byCat = Object.keys(CATS).map((cat) => {
+    const list = rows.filter((r) => r.category === cat && !nested(r));
+    if (!list.length) return '';
+    const sub = list.reduce((t, r) => {
+      if (r.status === 'funds_sum') return r.fundsTotal !== null ? t + r.fundsTotal : t;
+      return r.counted && r.base !== null ? t + r.base : t;
+    }, 0n);
+    return `<details class="fin-grp" data-cat="${cat}"${openCats.has(cat) ? ' open' : ''}><summary><b>${CATS[cat]}</b><span class="fin-grp-n">${list.length} 項</span><span class="fin-grp-v">${fmt(sub)} <small>TWD</small></span></summary><div class="fin-list">${list.map((r) => {
+      const kids = r.status === 'funds_sum' ? rows.filter((k) => parentOf(k.id) === r.id) : [];
+      return itemHtml(r, false) + (kids.length ? `<div class="fin-kids">${kids.map((k) => itemHtml(k, true)).join('')}</div>` : '');
     }).join('')}</div></details>`;
   }).join('');
   $('sec-assets').innerHTML = `

@@ -238,3 +238,7 @@ html[data-theme="dark"] .fin-chips i.vf-verified, html[data-theme="dark"] .fin-r
 .fd-ok { color: var(--f-green, #2E7552); font-size: .85rem; margin: 8px 0 0; }
 @media (max-width: 1100px) { .fd-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 700px) { .fd-grid { grid-template-columns: 1fr; } .fd-alloc { grid-row: auto; } }
+/* 投資型保單底下的連結基金 */
+.fin-kids { display: grid; gap: 6px; margin: -2px 0 4px 22px; padding-left: 12px; border-left: 2px solid var(--f-gold, #B8892B); }
+.fin-item.fin-sub { padding-top: 10px; padding-bottom: 10px; opacity: .92; }
+.fin-item.fin-sub .fin-item-main b { font-size: .92em; }
