@@ -201,3 +201,40 @@ html[data-theme="dark"] .fin-chips i.vf-verified, html[data-theme="dark"] .fin-r
   .cal-c { min-height: 58px; padding: 4px; } .cal-c i em { display: none; } .cal-c i { font-size: .62rem; padding: 1px 3px; }
   .fin-grp > summary { flex-wrap: wrap; } .fin-grp-v { font-size: 1rem; }
 }
+
+/* 資產負債總覽儀表板（115/12/05） */
+.fd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.fd-card { background: var(--f-panel2, #fff); border: 1px solid var(--f-line, var(--tc-bd-d8d0bc)); border-radius: 16px; padding: 16px 18px; min-width: 0; }
+.fd-card h3 { margin: 0 0 12px !important; font-family: "Noto Serif TC", serif; font-size: 1.05rem; color: var(--f-ink, var(--tc-fg-121d33)) !important; }
+.fd-alloc { grid-row: span 2; }
+.fd-bar { display: flex; gap: 3px; height: 14px; margin-bottom: 14px; }
+.fd-bar i { border-radius: 7px; min-width: 6px; }
+.fd-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.fd-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--f-line2, var(--tc-bd-ede8dc)); }
+.fd-legend li:last-child { border-bottom: 0; }
+.fd-legend em { width: 10px; height: 10px; border-radius: 3px; }
+.fd-legend span { font-size: .9rem; color: var(--f-ink, inherit); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-legend b { font-family: "Noto Serif TC", serif; font-size: 1.05rem; color: var(--f-ink, inherit); }
+.fd-legend small { grid-column: 2 / -1; font-size: .76rem; color: var(--f-muted, var(--tc-fg-6b6656)); }
+.fd-pr { margin-bottom: 12px; }
+.fd-pr-h { display: flex; justify-content: space-between; gap: 8px; font-size: .86rem; color: var(--f-sub, var(--tc-fg-6b6656)); margin-bottom: 5px; }
+.fd-pr-h b { font-family: "Noto Serif TC", serif; font-size: 1rem; color: var(--f-ink, inherit); }
+.fd-track { height: 8px; border-radius: 4px; background: var(--f-line, #eee); overflow: hidden; }
+.fd-track i { display: block; height: 100%; border-radius: 4px; }
+.fd-pr small { display: block; margin-top: 4px; font-size: .75rem; color: var(--f-muted, var(--tc-fg-6b6656)); }
+.fd-up { list-style: none; margin: 0; padding: 0; }
+.fd-up li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--f-line2, var(--tc-bd-ede8dc)); }
+.fd-up li:last-child { border-bottom: 0; }
+.fd-d { display: grid; justify-items: center; line-height: 1.05; border-radius: 10px; background: var(--f-gold-soft, #F6ECD6); padding: 4px 0; }
+.fd-d b { font: 700 1.05rem "Noto Serif TC", serif; color: var(--f-gold, #B8892B); }
+.fd-d small { font-size: .66rem; color: var(--f-muted, #888); }
+.fd-n { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--f-ink, inherit); }
+.fd-a { font-weight: 700; font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fd-a.in { color: var(--f-green, #2E7552); } .fd-a.out { color: var(--f-red, #B4452F); }
+.fd-meta { font-size: .78rem; color: var(--f-muted, var(--tc-fg-6b6656)); line-height: 1.7; margin: 6px 0 0; }
+.fd-meta .warn { color: var(--f-red, #B4452F); }
+.fd-miss { margin-top: 10px; font-size: .85rem; }
+.fd-miss summary { cursor: pointer; color: var(--f-gold, #B8892B); font-weight: 700; }
+.fd-ok { color: var(--f-green, #2E7552); font-size: .85rem; margin: 8px 0 0; }
+@media (max-width: 1100px) { .fd-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .fd-grid { grid-template-columns: 1fr; } .fd-alloc { grid-row: auto; } }

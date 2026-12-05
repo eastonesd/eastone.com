@@ -334,8 +334,6 @@ function missingList(bs) {
 function renderOverview() {
   const { bs, av, cf } = result;
   const miss = missingList(bs);
-  const catRows = Object.entries(bs.byCategory).sort((a, b) => (b[1] > a[1] ? 1 : -1))
-    .map(([k, v]) => `<tr><td>${CATS[k] || k}</td><td class="num">${fmt(v)}</td></tr>`).join('');
   const ccyRows = Object.entries(bs.byCcy).map(([k, v]) => `<tr><td>${k}</td><td class="num">${fmt(v.assets, k)}</td><td class="num">${fmt(v.liabilities, k)}</td></tr>`).join('');
   $('sec-overview').innerHTML = `
     <div class="fin-head"><h2>${esc(client.name)} 的資產負債</h2><span class="fin-asof">基準日 ${result.bs.asOf}・台幣計價・規則 ${result.rulesVersion}</span></div>
@@ -346,30 +344,46 @@ function renderOverview() {
       ${statBox(bs.complete ? '淨資產' : '淨資產（部分）', fmt(bs.net), wan(bs.net), 'em')}
       ${statBox('估計可自由動用（熱錢）', fmt(av.confirmed), av.pending > 0n ? `另有 ${wan(av.pending)} 待確認（受質押或限制、解押條件未填齊）` : '估計值，非銀行承諾')}
     </div>
-    <div class="fin-grid2">
-      <div><h3>資料完整度</h3>
-        <ul class="fin-ul">
-          <li>已估值資產 ${bs.valuedCount} ／ 需估值 ${bs.needValueCount}</li>
-          <li>已確認負債 ${bs.confirmedLiabCount} ／ ${bs.liabRows.length}</li>
-          <li>缺匯率 ${bs.missing.assetNoFx.length + bs.missing.liabNoFx.length} 項</li>
-          <li>待確認擔保連結 ${data.collateralLinks.filter((k) => k.confirm_status !== 'confirmed').length} 筆</li>
-          <li>可信度：估計 ${countVerify('estimate')}・已補文件 ${countVerify('doc')}・已核實 ${countVerify('verified')}</li>
-          ${reMissing() ? `<li class="warn">不動產缺課稅價值（遺產稅試算會改用市價）${reMissing()} 項</li>` : ''}
-          <li>FCN 結構型商品文件未齊 ${data.assets.filter((a) => a.category === 'mcn' && a.doc_status !== 'complete' && a.status !== 'archived').length} 項</li>
-        </ul>
-        ${miss.length ? `<h3>待補項目</h3><ul class="fin-ul fin-miss">${miss.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
-      </div>
-      <div><h3>熱錢／冷錢</h3>
-        <table class="fin-table"><tbody>
-          ${Object.entries(PURPOSE).map(([k, l]) => `<tr><td>${l}</td><td class="num">${fmt(bs.byPurpose[k] || 0n)}</td></tr>`).join('')}
-          <tr><td>熱錢中受限制</td><td class="num">${fmt(av.hotRestricted)}</td></tr>
-        </tbody></table>
-        <h3>資產分類</h3><table class="fin-table"><tbody>${catRows || '<tr><td colspan="2">尚無已估值資產</td></tr>'}</tbody></table>
-      </div>
+    <div class="fd-grid">
+      <section class="fd-card fd-alloc"><h3>資產配置</h3>${allocBlock(bs)}</section>
+      <section class="fd-card"><h3>熱錢／冷錢</h3>${purposeBlock(bs, av)}</section>
+      <section class="fd-card"><h3>接下來 60 天的收支</h3>${upcomingBlock()}</section>
+      <section class="fd-card"><h3>資料完整度</h3>${completeBlock(bs)}
+        ${miss.length ? `<details class="fd-miss"><summary>待補項目 ${miss.length} 項</summary><ul class="fin-ul fin-miss">${miss.map((x) => `<li>${x}</li>`).join('')}</ul></details>` : '<p class="fd-ok">所有項目都已估值、換匯完成。</p>'}</section>
+      <section class="fd-card"><h3>幣別分布（原幣）</h3>
+        <table class="fin-table"><thead><tr><th>幣別</th><th class="num">資產</th><th class="num">負債</th></tr></thead><tbody>${ccyRows || '<tr><td colspan="3">—</td></tr>'}</tbody></table></section>
     </div>
-    <h3>幣別分布（原幣）</h3>
-    <table class="fin-table"><thead><tr><th>幣別</th><th class="num">資產</th><th class="num">負債</th></tr></thead><tbody>${ccyRows || '<tr><td colspan="3">—</td></tr>'}</tbody></table>
 `;
+}
+
+// ---------- 總覽儀表板的小區塊（115/12/05） ----------
+const FD_COL = { house: '#3E6FA8', land: '#5B7BB8', savings_policy: '#8C6BC8', investment_policy: '#A884D8', fund: '#D9AE55', stock: '#C98F1A', deposit: '#2E9B6E', cash: '#5CC48F', mcn: '#C8473A', equity: '#7D879B', vehicle: '#9AA1AE', other: '#B8BEC9' };
+function allocBlock(bs) {
+  const rows = Object.entries(bs.byCategory).filter(([, v]) => v > 0n).sort((x, y) => (y[1] > x[1] ? 1 : -1));
+  const total = rows.reduce((t, [, v]) => t + v, 0n);
+  if (!total) return '<p class="fin-empty-row">尚無已估值資產</p>';
+  const pct = (v) => Number((v * 1000n) / total) / 10;
+  return `<div class="fd-bar">${rows.map(([k, v]) => `<i style="flex:${pct(v)};background:${FD_COL[k] || '#999'}" title="${CATS[k] || k} ${pct(v)}%"></i>`).join('')}</div>
+    <ul class="fd-legend">${rows.map(([k, v]) => `<li><em style="background:${FD_COL[k] || '#999'}"></em><span>${CATS[k] || k}</span><b>${pct(v)}%</b><small>${wan(v)}</small></li>`).join('')}</ul>`;
+}
+function purposeBlock(bs, av) {
+  const hot = bs.byPurpose.hot || 0n, cold = bs.byPurpose.cold || 0n, none = bs.byPurpose.none || 0n, tot = hot + cold + none;
+  const pct = (v) => (tot ? Number((v * 1000n) / tot) / 10 : 0);
+  const row = (label, v, col, note) => `<div class="fd-pr"><div class="fd-pr-h"><span>${label}</span><b>${wan(v)}</b></div><div class="fd-track"><i style="width:${pct(v)}%;background:${col}"></i></div>${note ? `<small>${note}</small>` : ''}</div>`;
+  return row('熱錢（隨時可動用）', hot, 'var(--f-gold, #B8892B)', av.hotRestricted > 0n ? `其中受質押或限制 ${wan(av.hotRestricted)}` : '')
+    + row('冷錢（長期不動）', cold, 'var(--f-navy2, #3E6FA8)', '')
+    + (none > 0n ? row('還沒分類', none, '#9AA1AE', '到「資產」逐項設定用途，熱錢估算會更準') : '');
+}
+function upcomingBlock() {
+  const t0 = todayIso(), end = new Date(Date.parse(t0) + 60 * 864e5).toISOString().slice(0, 10);
+  const list = (result.upcoming || []).filter((u) => u.date >= t0 && u.date <= end).slice(0, 7);
+  if (!list.length) return '<p class="fin-empty-row">60 天內沒有登錄的收支。到「收支日曆」新增固定收支。</p>';
+  return `<ul class="fd-up">${list.map((u) => `<li><span class="fd-d"><b>${+u.date.slice(8, 10)}</b><small>${+u.date.slice(5, 7)} 月</small></span><span class="fd-n">${esc(u.note || u.label)}</span><span class="fd-a ${u.direction}">${u.direction === 'in' ? '+' : '−'}${u.amount === null ? '金額未知' : fmt(u.amount, u.currency) + (u.currency !== 'TWD' ? ' ' + u.currency : '')}</span></li>`).join('')}</ul>`;
+}
+function completeBlock(bs) {
+  const bar = (label, a, b) => { const p = b ? Math.round(a / b * 100) : 100; return `<div class="fd-pr"><div class="fd-pr-h"><span>${label}</span><b>${a} ／ ${b}</b></div><div class="fd-track"><i style="width:${p}%;background:${p === 100 ? 'var(--f-green, #2E7552)' : 'var(--f-gold, #B8892B)'}"></i></div></div>`; };
+  return bar('已估值資產', bs.valuedCount, bs.needValueCount) + bar('已確認負債', bs.confirmedLiabCount, bs.liabRows.length)
+    + `<p class="fd-meta">缺匯率 ${bs.missing.assetNoFx.length + bs.missing.liabNoFx.length} 項・待確認擔保連結 ${data.collateralLinks.filter((k) => k.confirm_status !== 'confirmed').length} 筆・FCN 文件未齊 ${data.assets.filter((a) => a.category === 'mcn' && a.doc_status !== 'complete' && a.status !== 'archived').length} 項<br>可信度：估計 ${countVerify('estimate')}・已補文件 ${countVerify('doc')}・已核實 ${countVerify('verified')}${reMissing() ? `<br><span class="warn">不動產缺課稅價值 ${reMissing()} 項（遺產稅試算改用市價）</span>` : ''}</p>`;
 }
 
 function cashSummary(cf) {
