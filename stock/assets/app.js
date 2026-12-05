@@ -353,9 +353,9 @@
       const idx = await Funds.loadIndex(refresh);
       const f = idx.byId.get(id);
       if (!f) throw new Error("找不到這檔基金（" + id + "）：可能已清算、合併或改名");
-      const [h, divs] = await Promise.all([Funds.history(id), Funds.dividends(id)]);
+      const [h, divs, ror] = await Promise.all([Funds.history(id), Funds.dividends(id), Funds.annual(id)]);
       if (!h.length) throw new Error("這檔基金還沒有淨值資料");
-      currentFund = { f, h, divs, s: Funds.stats(h, divs), updated: idx.updated };
+      currentFund = { f, h, divs, ror, s: Funds.stats(h, divs), updated: idx.updated };
       renderFund(currentFund);
       upsertFundWatch(currentFund);
       renderWatch();
@@ -403,6 +403,18 @@
         (v == null ? "資料不足" : fmtPctS(v)) + "</b>" + sub + "</div>";
     }).join("") + '<div class="ret ' + (s.vol == null ? "na" : "") + '"><small>年化波動度</small><b>' +
       (s.vol == null ? "資料不足" : (s.vol * 100).toFixed(1) + "%") + "</b></div>";
+
+    // 年度含息報酬：近 5 個完整年度，另算 5 年累積（逐年連乘）
+    const ror = cf.ror && cf.ror.years ? Object.entries(cf.ror.years).sort((a, b) => (a[0] < b[0] ? -1 : 1)) : [];
+    $("fRor").hidden = !ror.length;
+    if (ror.length) {
+      const cum = ror.reduce((t, [, v]) => t * (1 + v / 100), 1) - 1;
+      const cell = (label, v) => '<div class="ret ' + (v > 0 ? "up" : v < 0 ? "down" : "") + '"><small>' + label + "</small><b>" + fmtPctS(v) + "</b></div>";
+      $("fRor").innerHTML = '<div class="fd-head"><b>年度報酬（含息）</b><span>來源：' + esc(cf.ror.src || "集保基金資訊觀測站") + "</span></div>" +
+        '<div class="ret-grid">' + ror.map(([y, v]) => cell((+y - 1911) + " 年", v / 100)).join("") +
+        cell(ror.length + " 年累積", cum) + "</div>" +
+        "<p>每年 1/1～12/31 的含息報酬（配息再投入）；累積＝逐年連乘。過去績效不代表未來表現。</p>";
+    }
 
     const dv = s.div;
     const firstNav = cf.h[0][0];

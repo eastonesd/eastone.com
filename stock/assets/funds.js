@@ -70,6 +70,14 @@
     } catch (e) { return []; }
   }
 
+  // 年度含息報酬（集保觀測站轉載：投信投顧公會／理柏）：data/funds/ror/<id>.json，沒有檔案就回 null
+  async function annual(id) {
+    try {
+      const r = await fetch(BASE + "ror/" + encodeURIComponent(id) + ".json", { cache: "no-cache" });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; }
+  }
+
   // 含息淨值：假設每次配息都在除息日用當天淨值再買回，持有單位數逐次增加；值＝淨值 × 累積單位數
   function totalReturnIndex(h, divs) {
     let units = 1, j = 0;
@@ -130,5 +138,5 @@
     };
   }
 
-  root.Funds = { loadIndex, search, history, dividends, stats, totalReturnIndex };
+  root.Funds = { loadIndex, search, history, dividends, annual, stats, totalReturnIndex };
 })(self);
