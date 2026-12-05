@@ -118,7 +118,11 @@
 
   function render(d) {
     $('my-name').textContent = `${d.name || ''} 您好`;
+    $('my-av').textContent = (d.name || '東').slice(0, 1);
     const list = d.policies || [];
+    const active = list.filter((p) => !p.status || p.status === '正常').length;
+    const companies = new Set(list.map((p) => p.company).filter(Boolean)).size;
+    $('my-stats').innerHTML = list.length ? `<div><b>${list.length}</b><span>張保單</span></div><div><b>${active}</b><span>張正常有效</span></div><div><b>${companies}</b><span>家保險公司</span></div>` : '';
     $('my-policies').innerHTML = list.length ? list.map((p) => {
       const m = p.main || {};
       const riders = (p.riders || []).map((r) => `<tr><td>${esc(r.name || r.code)}<div class="my-mini">${esc(r.code || '')}${r.insured_name ? '・被保人 ' + esc(r.insured_name) : ''}</div></td>
@@ -126,7 +130,7 @@
       const bens = (p.beneficiaries || []).filter((b) => b.name).map((b) => `${esc(b.name)}${b.ratio ? ` ${esc(b.ratio)}%` : ''}`).join('、');
       const ag = p.agent || {};
       return `<article class="my-card">
-        <header><div><b>${esc(m.name || m.code || '保單')}</b><span class="my-co">${esc(p.company || '')}</span></div>
+        <header><div><span class="my-co">${esc(p.company || '')}</span><b>${esc(m.name || m.code || '保單')}</b></div>
           <span class="my-st ${p.status && p.status !== '正常' ? 'warn' : ''}">${esc(p.status || '正常')}</span></header>
         <dl>
           <div><dt>保單號碼</dt><dd>${esc(p.policy_no || '—')}</dd></div>

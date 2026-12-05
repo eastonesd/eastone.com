@@ -47,3 +47,52 @@ html[data-theme="dark"] .my-rep { color: #E8E4DA; }
 .my-fund-g small { display: block; font-size: .75rem; font-weight: 400; opacity: .65; }
 .my-fund-note { font-size: .8rem; opacity: .7; margin: 4px 0 16px; line-height: 1.6; }
 html[data-theme="dark"] .my-fund { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); color: #E8E4DA; }
+
+/* ============ 客戶專區改版（115/12/05）：與家族辦公室同一套深藍＋金視覺 ============ */
+body.fo-v2.auth-page { background: var(--f-bg); color: var(--f-ink); }
+body.fo-v2 .auth-card { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 20px; box-shadow: var(--f-shadow); color: var(--f-ink); }
+body.fo-v2 .auth-title { font-family: "Noto Serif TC", serif; color: var(--f-ink); }
+body.fo-v2 .auth-card a { color: var(--f-gold); }
+body.fo-v2 .auth-btn:not(.auth-btn-home) { background: var(--f-gold); color: #fff; border: 0; border-radius: 12px; }
+html[data-theme="dark"] body.fo-v2 .auth-btn:not(.auth-btn-home) { color: #0A1120; }
+body.fo-v2 .auth-btn-home { background: transparent; color: var(--f-sub); border: 1px solid var(--f-line); border-radius: 12px; }
+body.fo-v2 .my-wrap { max-width: 1080px; margin: 30px auto; padding: 0 20px; }
+body.fo-v2 .my-head { align-items: center; margin-bottom: 20px; padding: 24px 26px; background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 20px; box-shadow: var(--f-shadow); }
+.my-who { display: flex; align-items: center; gap: 16px; }
+.my-av { width: 58px; height: 58px; border-radius: 16px; flex: none; display: grid; place-items: center; font: 700 26px "Noto Serif TC", serif; color: #fff; background: linear-gradient(135deg, #B8892B, #8a6418); }
+.my-eyebrow { display: block; font: 500 10px Inter, "Noto Sans TC", sans-serif; letter-spacing: .2em; color: var(--f-gold); }
+body.fo-v2 .my-head h1 { font: 700 1.8rem "Noto Serif TC", serif; color: var(--f-ink); margin: 2px 0; }
+body.fo-v2 .my-sub { color: var(--f-muted); }
+body.fo-v2 .my-line { border-radius: 99px; padding: 10px 18px; }
+body.fo-v2 .my-out { border-color: var(--f-line); color: var(--f-sub); }
+.my-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+.my-stats:empty { display: none; }
+.my-stats div { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 16px; padding: 14px 18px; box-shadow: var(--f-shadow); }
+.my-stats b { display: block; font: 700 1.9rem/1.2 "Noto Serif TC", serif; color: var(--f-ink); }
+.my-stats div:first-child { background: linear-gradient(135deg, #16213A, #22345A); border-color: #D9AE55; }
+.my-stats div:first-child b { color: #E9C46A; } .my-stats div:first-child span { color: #C3CBDC; }
+.my-stats span { font-size: .85rem; color: var(--f-sub); }
+body.fo-v2 .my-h2 { font: 700 1.25rem "Noto Serif TC", serif; color: var(--f-ink); margin: 26px 0 12px; display: flex; align-items: center; gap: 10px; }
+body.fo-v2 .my-h2::before { content: ""; width: 4px; height: 20px; border-radius: 2px; background: var(--f-gold); }
+body.fo-v2 .my-card, html[data-theme="dark"] body.fo-v2 .my-card { background: var(--f-panel); color: var(--f-ink); border: 1px solid var(--f-line); border-radius: 18px; padding: 20px 22px; box-shadow: var(--f-shadow); margin-bottom: 16px; }
+body.fo-v2 .my-card header { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--f-line); }
+body.fo-v2 .my-card header b { display: block; font: 700 1.15rem "Noto Serif TC", serif; }
+body.fo-v2 .my-co { display: block; margin: 0 0 2px; font-size: .78rem; color: var(--f-gold); opacity: 1; letter-spacing: .04em; }
+body.fo-v2 .my-card dl { gap: 10px; }
+body.fo-v2 .my-card dl div { background: var(--f-panel2); border: 1px solid var(--f-line2); border-radius: 12px; padding: 8px 12px; }
+body.fo-v2 .my-card dt { color: var(--f-muted); opacity: 1; }
+body.fo-v2 .my-card th { color: var(--f-muted); opacity: 1; border-bottom-color: var(--f-line); }
+body.fo-v2 .my-card td { border-bottom-color: var(--f-line2); }
+body.fo-v2 .my-st { background: color-mix(in srgb, var(--f-green) 16%, transparent); color: var(--f-green); }
+body.fo-v2 .my-st.warn { background: color-mix(in srgb, var(--f-red) 16%, transparent); color: var(--f-red); }
+body.fo-v2 .my-rep { border-radius: 14px; border-color: var(--f-gold); background: var(--f-gold-soft); padding: 14px 18px; }
+body.fo-v2 .my-fund, html[data-theme="dark"] body.fo-v2 .my-fund { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 16px; padding: 16px 18px; color: var(--f-ink); box-shadow: var(--f-shadow); margin-bottom: 12px; }
+body.fo-v2 .my-fund-h b { font: 700 1.05rem "Noto Serif TC", serif; }
+body.fo-v2 .my-fund-g div { background: var(--f-panel2); border-radius: 10px; padding: 8px 10px; }
+body.fo-v2 .my-fund-g b { font-family: "Noto Serif TC", serif; font-size: 1.1rem; }
+body.fo-v2 .my-foot { color: var(--f-muted); opacity: 1; }
+@media (max-width: 640px) { body.fo-v2 .my-head { padding: 18px; } .my-stats b { font-size: 1.5rem; } .my-av { width: 48px; height: 48px; font-size: 22px; } }
+body.fo-v2.auth-page { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+body.fo-v2.auth-page main#app { max-width: none; width: 100%; }
+body.fo-v2 .my-wrap { width: 100%; }
+body.fo-v2 .my-wrap, body.fo-v2 .my-wrap * { box-sizing: border-box; } @media (max-width: 640px) { body.fo-v2.auth-page main#app { padding: 20px 0; } body.fo-v2 .my-wrap { padding: 0 14px; margin: 10px auto; } .my-stats { gap: 8px; } .my-stats div { padding: 12px; } }
