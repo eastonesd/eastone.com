@@ -768,7 +768,7 @@ async function refreshFileList() {
     tbody.appendChild(tr);
   });
   if (document.getElementById("cl-count")) document.getElementById("cl-count").textContent = `${filtered.length} 位${keyword ? `（共 ${clients.length} 位）` : ""}`;
-  if (dockDetail() && !currentDetailId && filtered.length) openDetail(filtered[0].id);
+  dockDetail(); // 預設不開任何客戶，等使用者點選
 }
 
 // ========================= 詳細資料：寬螢幕時放在清單右邊，窄螢幕維持彈出視窗 =========================

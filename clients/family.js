@@ -69,16 +69,50 @@
   }
 
   // ---------- 家族清單 ----------
+  // ---------- 歸屬：家族的主要窗口（沒有就看建立者）；我的一區、夥伴各一區 ----------
+  const ownerOf = (f) => ((S.agents.find((a) => a.family_id === f.id && a.role === 'primary') || {}).user_id) || f.created_by || '';
+  let WHO = (() => { try { return localStorage.getItem('fo-who') || 'all'; } catch { return 'all'; } })();
+  const matchKw = (f, kw) => {
+    if (!kw) return true;
+    const k = kw.toLowerCase();
+    if (f.name.toLowerCase().includes(k) || String(f.note || '').toLowerCase().includes(k)) return true;
+    return membersOf(f.id).some((m) => { const p = person(m.person_id) || {}; return String(p.name || '').toLowerCase().includes(k) || String(p.client_id || '').toLowerCase().includes(k); });
+  };
+  // 依歸屬分區：我排第一，其他夥伴依名字
+  function groups(list) {
+    const by = new Map();
+    list.forEach((f) => { const o = ownerOf(f); if (!by.has(o)) by.set(o, []); by.get(o).push(f); });
+    const keys = [...by.keys()].sort((a, b) => (a === me.id ? -1 : b === me.id ? 1 : teamName(a).localeCompare(teamName(b), 'zh-Hant')));
+    return keys.filter((k) => WHO === 'all' || WHO === k).map((k) => ({ uid: k, label: k === me.id ? '我的家族' : `${teamName(k)}的家族`, list: by.get(k) }));
+  }
+  function renderWho() {
+    const box = $('fo-who'); if (!box) return;
+    const owners = [...new Set(S.families.map(ownerOf))].sort((a, b) => (a === me.id ? -1 : b === me.id ? 1 : 0));
+    if (owners.length < 2) { box.hidden = true; return; }
+    if (WHO !== 'all' && !owners.includes(WHO)) WHO = 'all';
+    box.hidden = false;
+    const n = (u) => S.families.filter((f) => u === 'all' || ownerOf(f) === u).length;
+    box.innerHTML = [['all', '全部'], ...owners.map((u) => [u, u === me.id ? '我' : teamName(u)])]
+      .map(([u, l]) => `<button type="button" class="${WHO === u ? 'on' : ''}" data-who="${u}">${esc(l)}<i>${n(u)}</i></button>`).join('');
+    box.querySelectorAll('[data-who]').forEach((b) => b.addEventListener('click', () => {
+      WHO = b.dataset.who; try { localStorage.setItem('fo-who', WHO); } catch { /* 無痕模式 */ }
+      renderList();
+    }));
+  }
+
   function renderList() {
+    renderWho();
     const kw = $('fo-search').value.trim();
-    const list = S.families.filter((f) => !kw || f.name.includes(kw) || membersOf(f.id).some((m) => (person(m.person_id) || {}).name?.includes(kw)));
-    $('fo-list').innerHTML = list.length ? list.map((f) => {
+    const gs = groups(S.families.filter((f) => matchKw(f, kw)));
+    const item = (f) => {
       const ms = membersOf(f.id).map((m) => person(m.person_id)).filter(Boolean);
-      const mine = S.agents.filter((a) => a.family_id === f.id).map((a) => teamName(a.user_id));
       return `<button type="button" class="fo-item${f.id === S.current ? ' on' : ''}" data-f="${f.id}">${avatar(f.name)}<span class="fo-item-t">
-        <b>${esc(f.name)}</b><span>${ms.length} 位成員${mine.length ? '・' + esc(mine.join('、')) : ''}</span>
+        <b>${esc(f.name)}</b><span>${ms.length} 位成員</span>
         <small>${esc(ms.slice(0, 5).map((p) => p.name).join('、'))}${ms.length > 5 ? '…' : ''}</small></span></button>`;
-    }).join('') : `<div class="fo-none">${S.families.length ? '找不到符合的家族' : '還沒有家族'}</div>`;
+    };
+    const total = gs.reduce((t, g) => t + g.list.length, 0);
+    $('fo-list').innerHTML = total ? gs.map((g) => `<div class="fo-grp-h"><b>${esc(g.label)}</b><i>${g.list.length}</i></div>${g.list.map(item).join('')}`).join('')
+      : `<div class="fo-none">${S.families.length ? '找不到符合的家族' : '還沒有家族'}</div>`;
     $('fo-list').querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => select(b.dataset.f)));
     if (!S.current) renderOverview();
   }
@@ -93,8 +127,9 @@
     const people = [...pids].map(person).filter(Boolean);
     const cross = people.filter((p) => familiesOf(p.id).length > 1).length;
     const t = todoSets(), todo = t.house.filter((x) => !x.fam).length + t.group.filter((x) => !x.fam).length;
-    const fams = S.families.filter((f) => !kw || f.name.includes(kw) || membersOf(f.id).some((m) => (person(m.person_id) || {}).name?.includes(kw)))
+    const fams = S.families.filter((f) => matchKw(f, kw))
       .slice().sort((a, b) => String(b.updated_at || b.created_at || '').localeCompare(String(a.updated_at || a.created_at || '')));
+    const gs = groups(fams);
     const tile = (n, label, sub, act) => `<div class="fo-tile"${act ? ` role="button" tabindex="0" data-tile="${act}"` : ''}><b>${n}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
     box.innerHTML = `
       <section class="card fo-hello">
@@ -106,9 +141,10 @@
           ${tile(todo, '待整理', '同住址、群組待建家族', 'todo')}
         </div>
       </section>
+      ${gs.map((g, gi) => `<div class="fo-sec-h"><h3>${esc(g.label)}</h3><span>${g.list.length} 個家族</span></div>
       <div class="fo-cards">
-        <button type="button" class="fo-card fo-card-new" data-new="1"><span>＋</span><b>新家族</b><small>一個人可以同時屬於多個家族（例如娘家、婆家），兩個家族會自動連在一起。</small></button>
-        ${fams.map((f) => {
+        ${gi === 0 && g.uid === me.id ? `<button type="button" class="fo-card fo-card-new" data-new="1"><span>＋</span><b>新家族</b><small>一個人可以同時屬於多個家族（例如娘家、婆家），兩個家族會自動連在一起。</small></button>` : ''}
+        ${g.list.map((f) => {
           const ms = membersOf(f.id).map((m) => person(m.person_id)).filter(Boolean);
           const ag = S.agents.filter((a) => a.family_id === f.id).sort((a) => (a.role === 'primary' ? -1 : 1)).map((a) => teamName(a.user_id));
           const rels = S.rels.filter((r) => ms.some((p) => p.id === r.a || p.id === r.b)).length;
@@ -118,8 +154,8 @@
             <div class="fo-chips">${ms.slice(0, 6).map((p) => `<span>${esc(p.name)}</span>`).join('')}${ms.length > 6 ? `<span>＋${ms.length - 6}</span>` : ''}</div>
             <em>開啟家族 →</em></button>`;
         }).join('')}
-      </div>
-      ${fams.length ? '' : `<div class="fo-none">${S.families.length ? '找不到符合的家族' : '還沒有家族，按「＋ 新家族」建立第一個。'}</div>`}`;
+      </div>`).join('')}
+      ${gs.some((g) => g.list.length) ? '' : `<div class="fo-none">${S.families.length ? '找不到符合的家族' : '還沒有家族，按「＋ 新家族」建立第一個。'}</div>`}`;
     box.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => select(b.dataset.f)));
     box.querySelector('[data-new]')?.addEventListener('click', () => familyForm(null));
     box.querySelectorAll('[data-tile=todo]').forEach((b) => b.addEventListener('click', () => todoList(t.house.some((x) => !x.fam) || !t.group.length ? 'house' : 'group')));
@@ -593,6 +629,15 @@
     $('fo-add-member').addEventListener('click', memberForm);
     $('fo-add-rel').addEventListener('click', relForm);
     $('fo-search').addEventListener('input', renderList);
+    // 速查：按「/」或 Ctrl+K 直接跳到搜尋框；只剩一個結果時按 Enter 直接開啟
+    document.addEventListener('keydown', (e) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); $('fo-search').focus(); $('fo-search').select(); }
+    });
+    $('fo-search').addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.target.value = ''; renderList(); }
+      if (e.key === 'Enter') { const hits = $('fo-list').querySelectorAll('[data-f]'); if (hits.length) select(hits[0].dataset.f); }
+    });
     $('fo-cross').addEventListener('change', drawGraph);
     $('fo-fit').addEventListener('click', () => { zoom = 1; drawGraph(); });
     $('fo-zin').addEventListener('click', () => { zoom = Math.min(2.5, zoom * 1.25); drawGraph(); });
