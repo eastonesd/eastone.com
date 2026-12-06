@@ -1,0 +1,45 @@
+/* 保障一頁：手機優先，桌機兩欄，列印 A4 */
+.op-body { background: var(--f-bg); color: var(--f-ink); margin: 0; font-family: "Noto Sans TC", sans-serif; }
+.op-bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px; background: var(--f-panel); border-bottom: 1px solid var(--f-line); }
+.op-back { color: var(--f-sub); text-decoration: none; font-size: .9rem; }
+.op-print { font: inherit; font-size: .85rem; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--f-gold); color: #fff; cursor: pointer; }
+.op { max-width: 1100px; margin: 0 auto; padding: 18px 16px 40px; }
+.op-loading { color: var(--f-muted); text-align: center; padding: 60px 0; }
+.op-head { margin: 6px 0 18px; }
+.op-eye { font-size: .72rem; letter-spacing: .14em; color: var(--f-gold); font-weight: 700; }
+.op-head h1 { margin: 4px 0 6px; font-family: "Noto Serif TC", serif; font-size: 1.7rem; }
+.op-head p { margin: 0; color: var(--f-sub); font-size: .9rem; }
+.op-head p b { color: var(--f-ink); font-variant-numeric: tabular-nums; }
+.op-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+.op-p { border: 1px solid var(--f-line); border-radius: 20px; background: var(--f-panel); padding: 16px; }
+.op-p header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.op-p header > div:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.op-p header b { font-size: 1.1rem; }
+.op-p header span { font-size: .78rem; color: var(--f-muted); }
+.op-av { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-family: "Noto Serif TC", serif; font-weight: 900; color: #fff; background: linear-gradient(145deg, #d4a94a, #9c7424); }
+.op-gapn, .op-ok { font-style: normal; font-size: .72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.op-gapn { background: rgba(180, 69, 47, .12); color: var(--f-red, #B4452F); }
+.op-ok { background: rgba(46, 117, 82, .12); color: var(--f-green, #2E7552); }
+.op-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.op-t { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--f-panel2); border: 1px solid var(--f-line2, var(--f-line)); }
+.op-t span { font-size: .74rem; color: var(--f-sub); }
+.op-t b { font-size: 1.12rem; font-variant-numeric: tabular-nums; color: var(--f-ink); }
+.op-t b em { font-style: normal; font-size: .68rem; font-weight: 500; color: var(--f-muted); margin-left: 3px; }
+.op-t small { font-size: .66rem; color: var(--f-muted); }
+.op-t.gap { background: rgba(180, 69, 47, .06); border-color: rgba(180, 69, 47, .35); }
+.op-t.gap b { color: var(--f-red, #B4452F); }
+.op-note { margin: 10px 0 0; font-size: .74rem; color: var(--f-gold); }
+.op-pay { margin-top: 22px; border: 1px solid var(--f-line); border-radius: 20px; background: var(--f-panel); padding: 16px; }
+.op-pay h2 { margin: 0 0 10px; font-size: 1.05rem; }
+.op-pay table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.op-pay td { padding: 8px 6px; border-top: 1px solid var(--f-line2, var(--f-line)); vertical-align: top; }
+.op-pay td small { display: block; font-size: .7rem; color: var(--f-muted); }
+.op-pay td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.op-foot { margin-top: 16px; font-size: .72rem; color: var(--f-muted); text-align: center; }
+@media (max-width: 480px) { .op-people { grid-template-columns: 1fr; } .op-head h1 { font-size: 1.4rem; } }
+@media print {
+  .op-bar { display: none; }
+  .op-body { background: #fff; }
+  .op { padding: 0; }
+  .op-p, .op-pay { break-inside: avoid; }
+}
