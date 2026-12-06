@@ -43,3 +43,4 @@
   .op { padding: 0; }
   .op-p, .op-pay { break-inside: avoid; }
 }
+.op-head p small { font-size: .72rem; color: var(--f-muted); margin-left: 4px; }

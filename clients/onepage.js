@@ -40,7 +40,8 @@ function schedule(person, RES, today) {
     if (ct.pending || !ct.paying) return;
     const k = `${ct.holderId}|${ct.policyIndex}`;
     const d = 1 - (ct.discount || 0) / 100;
-    const p = byPolicy.get(k) || { company: ct.company, policy_no: ct.policy_no, mode: ct.pay_mode, eff: ct.effective, currency: ct.currency, annual: 0, annualTwd: 0 };
+    const p = byPolicy.get(k) || { company: ct.company, policy_no: ct.policy_no, mode: ct.pay_mode, eff: ct.effective, currency: ct.currency, annual: 0, annualTwd: 0, payYears: 0 };
+    p.payYears = p.payYears === null || ct.payYears == null ? null : Math.max(p.payYears, ct.payYears); // 整張保單繳到最久的那一項
     p.annual += ct.annualPremium * d;
     p.annualTwd += ct.annualPremium * d * (ct.fxRate ?? 1);
     byPolicy.set(k, p);
@@ -54,8 +55,9 @@ function schedule(person, RES, today) {
     const e = new Date(p.eff + "T00:00:00");
     for (let i = 0; i < 12 * 80; i += step) {
       const dt = new Date(e.getFullYear(), e.getMonth() + i, e.getDate());
-      if (dt < today) continue;
       if (dt > end) break;
+      if (p.payYears != null && Math.floor(i / 12) + 1 > p.payYears) break; // 繳費期滿（含躉繳）就不再列
+      if (dt < today) continue;
       out.push({ date: kbIso(dt), who: person, company: p.company, policy_no: p.policy_no, mode: p.mode, amt: p.annual / n, twd: p.annualTwd / n, currency: p.currency });
     }
   });
@@ -93,12 +95,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     const people = members.map(({ client, role }) => {
       const RES = kbCompute({ allClients: all, insured: client, fx });
       pays = pays.concat(schedule(client.name, RES, today));
-      totalYear += RES.premium.thisYear;
+      totalYear += RES.premium.nextYear;
       const gaps = TILES.filter((t) => !t.codes.some((c) => RES.values[c])).length;
       const pending = RES.contracts.some((c) => c.pending || !c.product);
       return `<section class="op-p">
         <header><div class="op-av">${esc((client.name || "?").slice(0, 1))}</div>
-          <div><b>${esc(client.name)}</b><span>${esc(role)}${role ? "・" : ""}${RES.contracts.filter((c) => !c.pending).length} 項保障・年繳約 ${money(RES.premium.thisYear)} 元</span></div>
+          <div><b>${esc(client.name)}</b><span>${esc(role)}${role ? "・" : ""}${RES.contracts.filter((c) => !c.pending).length} 項保障・每年保費約 ${money(RES.premium.nextYear)} 元</span></div>
           ${gaps ? `<i class="op-gapn">${gaps} 個缺口</i>` : `<i class="op-ok">八項齊全</i>`}</header>
         <div class="op-tiles">${TILES.map((t) => tile(RES, t)).join("")}</div>
         ${pending ? `<p class="op-note">有保單資料待確認，數字可能偏低。</p>` : ""}
@@ -108,7 +110,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("op").innerHTML = `
       <header class="op-head">
         <div><span class="op-eye">EASTONE｜保障一頁</span><h1>${esc(title)}${famId ? " 家" : ""}的保障</h1>
-          <p>${roc(kbIso(today))} 製表・${members.length} 位家人・全家年繳保費約 <b>${money(totalYear)}</b> 元</p></div>
+          <p>${roc(kbIso(today))} 製表・${members.length} 位家人・全家每年保費約 <b>${money(totalYear)}</b> 元<small>（不含躉繳與已繳清）</small></p></div>
       </header>
       ${people.length ? `<div class="op-people">${people.join("")}</div>` : `<p class="op-loading">這個家族的成員還沒有連結客戶資料。</p>`}
       <section class="op-pay"><h2>未來 12 個月繳費</h2>

@@ -139,6 +139,7 @@ function kbResolveCover(text, term) {
   return t ? `${Number(t[1]) + Number(m[1])}年` : '';
 }
 function kbPayYears(text, issueAge) {
+  if (/躉繳|一次繳/.test(String(text || ''))) return 1; // 躉繳＝只繳一次（第一個保單年度），之後不再繳
   const end = kbEndAge(text, issueAge);
   return end == null ? null : Math.max(0, end - issueAge);
 }
