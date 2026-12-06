@@ -271,7 +271,7 @@ function kbCollectContracts(allClients, insuredId) {
     const base = {
       holderId: c.id, policyIndex: pi, policy_no: p.policy_no, company: M.company || '',
       applicant: L.applicant_name || '', applicant_id: L.applicant_id || '', effective: L.effective_date,
-      pay_mode: L.pay_mode || '年繳', status: L.status || '正常', currency: M.currency || 'TWD',
+      pay_mode: L.pay_mode || '年繳', status: L.status || '正常', currency: M.currency || 'TWD', currencySet: !!M.currency,
       discount: L.discount && L.discount.on ? Number(L.discount.pct) || 0 : 0, riderCount: (L.riders || []).length,
       beneficiaries: L.beneficiaries || [],
     };
@@ -319,7 +319,8 @@ function kbCompute({ allClients, insured, asOf, fx }) {
     const payingNext = paying && (yearly ? (age == null || age + 1 < coverEnd) : (payYears == null || py + 1 <= payYears));
     const units = kbUnits(product, ct.sa, ct.saUnit);
     const periods = KB_MODE_PERIODS[ct.pay_mode] || 1;
-    const currency = (product && product.currency) || ct.currency || 'TWD'; // 知識庫幣別留空＝多幣別商品，依保單
+    // 幣別：保單上有填就以保單為準（例：外幣商品用新臺幣繳，主人 115/12/06）；沒填才看知識庫；知識庫留空＝多幣別商品
+    const currency = (ct.currencySet && ct.currency) || (product && product.currency) || ct.currency || 'TWD';
     const fxRate = fxRates[currency] ?? null; // null＝這個幣別沒有匯率，不換算
     // 年繳標準保費：分期繳的保費除以繳別係數還原（「年繳保費總和」用）
     const factor = (product && product.modal_factors && product.modal_factors[ct.pay_mode]) || (ct.pay_mode === '年繳' ? 1 : null);
