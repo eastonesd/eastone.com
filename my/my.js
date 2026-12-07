@@ -23,6 +23,20 @@
   const lineUrl = `https://line.me/R/ti/p/${encodeURIComponent(LINE_OA_ID || '')}`;
   $('my-line').href = lineUrl;
 
+  // ---------- LINE 收財經日報：產生綁定碼，傳給官方帳號就完成（週一到週五早上 9 點送達；主人 115/12/07） ----------
+  $('my-daily').addEventListener('click', async () => {
+    const box = $('my-daily-box');
+    box.hidden = false;
+    box.innerHTML = '產生中…';
+    const { data: code, error } = await sb.rpc('create_line_link_code');
+    if (error) { box.textContent = errText(error); return; }
+    box.innerHTML = `<b>每天早上的財經日報，傳到您的 LINE</b>
+      <ol><li><a href="${lineUrl}" target="_blank" rel="noopener">加入東石官方帳號</a>（已加入可略過）</li>
+      <li>把下面這組號碼傳給官方帳號（30 分鐘內有效）</li></ol>
+      <div class="my-code">${esc(code)}</div>
+      <small>收到「訂閱成功」就完成了。週一到週五早上 9 點送達；不想收時傳「解除綁定」。</small>`;
+  });
+
   const invite = (new URLSearchParams(location.search).get('invite') || '').trim().toUpperCase();
   if (invite) store.set(invite);
 

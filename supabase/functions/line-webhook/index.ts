@@ -62,6 +62,11 @@ Deno.serve(async (req) => {
         if (error) throw error;
         await db.from("line_link_codes").delete().eq("code", cmd.code);
         const { data: u } = await db.auth.admin.getUserById(code.owner);
+        // 客戶專區帳號（手機註冊）只收財經日報；業務員帳號收到期提醒（主人 115/12/07）
+        if ((u?.user?.email ?? "").endsWith("@phone.eastone.invalid")) {
+          await reply(ev.replyToken, "訂閱成功！週一到週五早上 9 點會把財經日報傳到這裡。\n不想收時傳「解除綁定」。");
+          continue;
+        }
         await reply(ev.replyToken,
           `綁定成功！帳號：${u?.user?.email ?? ""}\n之後保單到期前 30 天（可在東石家族辦公室「LINE 提醒」改成 60 或 90 天），會在週一到週五早上 9 點傳提醒到這裡。\n要停止提醒請傳「解除綁定」。`);
         continue;
