@@ -8,6 +8,8 @@
 //   2～4 送到哪裡依 line_links.remind_channel：line（預設）／discord（dkyp2377）
 // discord：提醒含客戶資料，由 A.R.T.H.U.R. 機器人私訊該業務員本人（arthur_discord.discord_user_id，Secret DISCORD_BOT_TOKEN）；
 //          沒綁 Discord 帳號或私訊不通才用 Secret DISCORD_REPORT_WEBHOOK 發到頻道；兩者都沒有就照常發 LINE，避免漏收（主人 115/12/03）
+// 財經日報訂閱者（report_subscribers：客戶的 LINE，不需要帳號；主人 115/12/07）：只收日報圖，記在 report_subscriber_log。
+// body {"find_followers": true}：列出官方帳號好友的顯示名稱與 LINE ID，用來把客戶加進訂閱者。
 // 呼叫時必須帶 x-cron-token。body {"dry_run": true}：只回報會發什麼。
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
@@ -93,7 +95,26 @@ Deno.serve(async (req) => {
   const { data: allowed } = await db.rpc("check_reminder_token", { t: req.headers.get("x-cron-token") ?? "" });
   if (!allowed) return json({ error: "unauthorized" }, 401);
 
-  const dryRun = !!(await req.json().catch(() => ({}))).dry_run;
+  const body = await req.json().catch(() => ({}));
+  const dryRun = !!body.dry_run;
+  if (body.find_followers) {
+    const tok = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") ?? "";
+    const ids: string[] = [];
+    let start = "";
+    for (let i = 0; i < 20; i++) {
+      const r = await fetch(`https://api.line.me/v2/bot/followers/ids?limit=1000${start ? `&start=${start}` : ""}`, { headers: { Authorization: `Bearer ${tok}` } });
+      if (!r.ok) return json({ error: `followers ${r.status} ${(await r.text()).slice(0, 200)}` }, 502);
+      const j = await r.json();
+      ids.push(...(j.userIds ?? []));
+      if (!j.next) break;
+      start = j.next;
+    }
+    const people = await Promise.all(ids.map(async (id) => {
+      const r = await fetch(`https://api.line.me/v2/bot/profile/${id}`, { headers: { Authorization: `Bearer ${tok}` } });
+      return { id, name: r.ok ? (await r.json()).displayName : null };
+    }));
+    return json({ followers: people });
+  }
   const todayIso = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
   // 推播只在平日跑：週末到期的家族待辦，下一個平日補提醒（往回看 7 天、還沒提醒過的）
   const weekAgo = new Date(Date.parse(todayIso) - 7 * 864e5).toISOString().slice(0, 10);
@@ -199,6 +220,21 @@ Deno.serve(async (req) => {
       if (e2) entry.log_error = e2.message;
     }
     report_.push(entry);
+  }
+  // 財經日報訂閱者（客戶）：只送日報圖
+  if (report) {
+    const [subRes, subLog] = await Promise.all([
+      db.from("report_subscribers").select("line_user_id, name").eq("active", true),
+      db.from("report_subscriber_log").select("line_user_id").eq("report_date", todayIso),
+    ]);
+    const done = new Set((subLog.data ?? []).map((r: { line_user_id: string }) => r.line_user_id));
+    for (const sub of (subRes.data ?? []) as { line_user_id: string; name: string }[]) {
+      if (done.has(sub.line_user_id)) continue;
+      if (dryRun || !accessToken) { report_.push({ subscriber: sub.name, line: dryRun ? "would send" : "no token" }); continue; }
+      const res = await lineApi("push", accessToken, { to: sub.line_user_id, messages: [{ type: "image", originalContentUrl: report.image, previewImageUrl: report.preview }] });
+      if (res.ok) await db.from("report_subscriber_log").insert({ line_user_id: sub.line_user_id, report_date: todayIso });
+      report_.push({ subscriber: sub.name, line: res.ok ? "sent" : `LINE error ${res.status}` });
+    }
   }
   for (const [owner, rows] of dueByOwner) {
     if (!linked.has(owner)) report_.push({ owner, policies: rows.length, result: "skipped: LINE not bound" });

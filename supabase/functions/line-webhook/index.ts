@@ -38,6 +38,13 @@ Deno.serve(async (req) => {
       const lineUserId: string | undefined = ev.source?.userId;
       if (!ev.replyToken || ev.source?.type !== "user" || !lineUserId) continue;
 
+      // 記下傳過訊息的好友（ID＋顯示名稱），主人指定的客戶可加進財經日報訂閱（主人 115/12/07）
+      if (ev.type === "message" || ev.type === "follow") {
+        const p = await fetch(`https://api.line.me/v2/bot/profile/${lineUserId}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const name = p.ok ? (await p.json()).displayName : null;
+        await db.from("line_contacts").upsert({ line_user_id: lineUserId, display_name: name, last_at: new Date().toISOString() });
+      }
+
       // 加好友時不回覆（官方帳號後台已有自己的歡迎訊息）
       if (ev.type !== "message" || ev.message?.type !== "text") continue;
 
