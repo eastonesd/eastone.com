@@ -104,3 +104,11 @@ body.fo-v2 .modal-box { background: var(--f-panel); border: 1px solid var(--f-li
   body.fo-v2 .tax-main, body.fo-v2 .fin-main { padding: 0 14px 40px; }
   body.fo-v2 .fin-tabs, body.fo-v2 .ps-tabs { border-radius: 18px; flex-wrap: wrap; }
 }
+
+/* 家族辦公室工具列（115/12/08）：圖示與文字分開；手機版排成整齊的四欄格子 */
+.life-tabs .tab-btn i { font-style: normal; margin-right: 6px; }
+@media (max-width: 640px) {
+  body.fo-v2 .life-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  body.fo-v2 .life-tabs .tab-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; border-radius: 14px; font-size: 12px; text-align: center; white-space: nowrap; }
+  body.fo-v2 .life-tabs .tab-btn i { margin: 0; font-size: 20px; line-height: 1; }
+}

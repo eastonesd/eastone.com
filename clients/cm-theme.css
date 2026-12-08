@@ -153,3 +153,6 @@ body.cm-v2 .kb-detail h3 { font-family: "Noto Serif TC", serif; border-bottom-co
 body.cm-v2 .kb-rate-grid div { background: var(--f-panel2); }
 /* 保單資料庫表格：代號粗體、自動建立標籤金色 */
 body.cm-v2 .code-table td:first-child { font-weight: 700; color: var(--f-ink); }
+
+/* 客戶清單：每一列左右等高（td 不能是 flex，改由裡面的 div 排版；115/12/08） */
+body.cm-v2 .file-list-table td { vertical-align: middle; }

@@ -751,7 +751,7 @@ async function refreshFileList() {
     const tr = document.createElement("tr");
     tr.dataset.id = c.id;
     if (c.id === currentDetailId) tr.classList.add("on");
-    tr.innerHTML = `<td class="fl-who"><span class="fl-av">${escHtml((c.name || "?").slice(0, 1))}</span><span><b>${escHtml(c.name)}</b><small>${escHtml(c.id)}${c.gender ? "・" + escHtml(c.gender) : ""}</small></span></td><td class="fl-tags">${tags}</td>
+    tr.innerHTML = `<td><div class="fl-who"><span class="fl-av">${escHtml((c.name || "?").slice(0, 1))}</span><span><b>${escHtml(c.name)}</b><small>${escHtml(c.id)}${c.gender ? "・" + escHtml(c.gender) : ""}</small></span></div></td><td class="fl-tags">${tags}</td>
       <td><span class="icon-btn delete-client-btn" data-id="${escHtml(c.id)}">刪除</span></td>`;
     // 點整列打開客戶資料卡（編輯資料在資料卡裡）
     tr.addEventListener("click", (e) => {
