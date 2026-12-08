@@ -143,13 +143,14 @@
     <div class="grid" id="endorse-grid"></div>
   </section>
 
-  <!-- 解約頁：目前解約文件併在契變申請書裡，之後分離出來再放這裡 -->
+  <!-- 解約頁（115/12/09 從契變申請書拆出來） -->
   <section id="page-surrender" class="hidden">
     <div class="page-title">
       <h2>解約文件</h2>
+      <span class="count" id="c-surrender"></span>
     </div>
-    <p class="page-sub">目前各公司的解約申請，已包含在「契變」分頁的契約變更申請書中，請先到契變分頁下載。獨立的解約文件整理好後會放在這裡。</p>
-    <p><button type="button" class="doc-go" onclick="showPage('endorse')">前往契變文件 →</button></p>
+    <p class="page-sub">點選公司名稱下方的按鈕，即可下載該公司解約（終止契約）申請書。標示「契變書內辦理」的公司沒有獨立解約書，請到契變分頁下載，在契變書上勾選解約／終止契約。</p>
+    <div class="grid" id="surrender-grid"></div>
   </section>
 </main>
 
@@ -209,6 +210,32 @@
     { name:"富邦產物車險", file:"富產車險契變書.pdf" },
   ];
 
+  // 解約文件（放在 pdfs-surrender/；115/12/09 從各公司契變申請書拆出）
+  // 沒有獨立解約書的公司：解約在契變書內勾選，按鈕直接下載契變書；只有網址的公司照舊開官網
+  const surrenderCompanies = [
+    { name:"國泰人壽(含國寶、幸福)", file:"國泰人壽解約書.pdf", dl:"國泰人壽_保全給付申請書(解約).pdf" },
+    { name:"富邦人壽(含ING安泰、喬治亞、花旗)", file:"富邦人壽解約書.pdf" },
+    { name:"南山人壽(含朝陽、興農)", file:"南山人壽解約書.pdf" },
+    { name:"新光人壽(含保德信、台新)", file:"新光台新解約書.pdf" },
+    { name:"台灣人壽(含中國信託、大都會)", href:"pdfs-endorse/台灣人壽契變書.pdf", dl:"台灣人壽_契約變更申請書(含解約).pdf", note:"契變書內辦理" },
+    { name:"玉山人壽(原三商美邦)", file:"三商美邦解約書.pdf" },
+    { name:"全球人壽(含國華、全美)", file:"全球人壽解約書.pdf", dl:"全球人壽_終止契約重要事項書面告知書.pdf" },
+    { name:"保誠人壽", file:"保誠人壽解約書.pdf" },
+    { name:"遠雄人壽(含蘇黎世、中興)", href:"pdfs-endorse/遠雄人壽契變書.pdf", dl:"遠雄人壽_契約變更申請書(含解約).pdf", note:"契變書內辦理" },
+    { name:"元大人壽(含紐約)", type:"link", link:"https://www.yuantalife.com.tw/our-services/form/catalog/" },
+    { name:"安聯人壽(含匯豐、統一)", type:"link", link:"https://www.allianz.com.tw/zh_TW/download-zone/policy-changing-forms.html" },
+    { name:"第一金人壽(含第一英傑華)", href:"pdfs-endorse/第一金人壽契變書.pdf", dl:"第一金人壽_契約變更申請書(含解約).pdf", note:"契變書內辦理" },
+    { name:"合作金庫人壽", href:"pdfs-endorse/合作金庫契變書.pdf", dl:"合作金庫人壽_契約變更申請書(含解約).pdf", note:"契變書內辦理" },
+    { name:"台銀人壽(含中央)", file:"台銀人壽解約書.pdf" },
+    { name:"宏泰人壽", file:"宏泰人壽解約書.pdf" },
+    { name:"中華郵政壽險", href:"pdfs-endorse/中華郵政契變書.pdf", dl:"中華郵政_契約變動通知書(含解約).pdf", note:"契變書內辦理" },
+    { name:"凱基人壽(含中國、保誠、慶豐、第一、瑞泰、華僑)", href:"pdfs-endorse/凱基人壽契變書.pdf", dl:"凱基人壽_契約變更申請書(含解約).pdf", note:"契變書內辦理" },
+    { name:"友邦人壽(含美國)", href:"pdfs-endorse/友邦人壽契變書.pdf", dl:"友邦人壽_契約變更申請書(含解約).pdf", note:"契變書內辦理" },
+    { name:"安達人壽(含康健、中泰)", href:"pdfs-endorse/安達人壽契變書.pdf", dl:"安達人壽_契約變更申請書(含解約).pdf", note:"契變書內辦理" },
+    { name:"法國巴黎人壽", type:"link", link:"https://life.cardif.com.tw/a311" },
+    { name:"富邦產物車險", file:"富產車險退保聲明書.pdf", dl:"富邦產物_退保聲明書.pdf" },
+  ];
+
   // 簽約文件（放在 pdfs-sign/）
   const signDocs = [
     { name:"保戶個人資料蒐集、處理及利用告知書（信安保險經紀人）", file:"信安個資告知書.pdf", dl:"信安_保戶個人資料告知書.pdf" },
@@ -250,7 +277,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        ${isLink ? `前往${docLabel}文件` : `下載${docLabel}文件`}
+        ${isLink ? `前往${docLabel}文件` : c.note ? '下載契變書（內含解約）' : `下載${docLabel}文件`}
         <span class="stamp">${isLink ? '已開啟' : '已下載'}</span>
       `;
 
@@ -313,6 +340,10 @@
   renderGrid(claimCompanies, document.getElementById('claim-grid'), {
     folder: 'pdfs', docLabel: '理賠', docSuffix: '_理賠申請書.pdf',
   });
+  renderGrid(surrenderCompanies, document.getElementById('surrender-grid'), {
+    folder: 'pdfs-surrender', docLabel: '解約', docSuffix: '_解約申請書.pdf',
+  });
+  document.getElementById('c-surrender').textContent = `共 ${surrenderCompanies.length} 份`;
   renderGrid(endorseCompanies, document.getElementById('endorse-grid'), {
     folder: 'pdfs-endorse', docLabel: '契變', docSuffix: '_契約變更申請書.pdf',
   });
