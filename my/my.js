@@ -6,7 +6,16 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const VIEWS = ['v-login', 'v-signup', 'v-forgot', 'v-reset', 'v-bind', 'v-list', 'v-home', 'v-car'];
-  const show = (v) => { VIEWS.forEach((x) => { $(x).hidden = x !== v; }); document.body.classList.toggle('view-home', v === 'v-home' || v === 'v-car'); window.scrollTo(0, 0); };
+  const SUB = { 'v-home': '客戶專區', 'v-list': '保單資料', 'v-car': '我的強制險', 'v-login': '客戶登入', 'v-signup': '註冊', 'v-forgot': '重設密碼', 'v-reset': '設定新密碼', 'v-bind': '輸入邀請碼' };
+  let curView = 'v-home';
+  const show = (v) => {
+    curView = v;
+    VIEWS.forEach((x) => { $(x).hidden = x !== v; });
+    $('cbar-sub').textContent = SUB[v] || '客戶專區';
+    $('cbar-back').hidden = v === 'v-home';
+    $('cbar-btn').hidden = ['v-login', 'v-signup', 'v-forgot', 'v-reset'].includes(v);
+    window.scrollTo(0, 0);
+  };
   const KEY = 'eastone-portal-invite';
   const store = { get: () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } },
     set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* 無痕 */ } } };
@@ -39,10 +48,11 @@
     signedIn = !!name;
     $('mh-hello').textContent = name ? `${name} 您好` : '歡迎';
     $('mh-sub').textContent = sub || '登入後可查看您的保單資料';
-    $('mh-auth').textContent = signedIn ? '登出' : '登入';
-    $('mh-auth').classList.toggle('in', signedIn);
+    $('cbar-btn').textContent = signedIn ? '登出' : '登入';
+    $('cbar-btn').classList.toggle('in', signedIn);
     if (!signedIn) $('mh-car').hidden = true; else loadCars();
-    document.querySelectorAll('.mh-tile').forEach((t) => {
+    document.querySelectorAll('#v-list .mh-tile').forEach((t) => { t.querySelector('i').innerHTML = svg(t.dataset.icon); });
+    document.querySelectorAll('#v-home .mh-tile').forEach((t) => {
       const locked = !signedIn && t.dataset.lock;
       t.classList.toggle('locked', !!locked);
       t.querySelector('i').innerHTML = svg(locked ? 'lock' : t.dataset.icon);
@@ -55,7 +65,7 @@
     if (!signedIn) { e.preventDefault(); show('v-login'); }
   }));
   $('mh-policy').addEventListener('click', (e) => { e.preventDefault(); if (signedIn) show('v-list'); });
-  $('my-back').addEventListener('click', () => show('v-home'));
+  $('cbar-back').addEventListener('click', () => (signedIn ? show('v-home') : home(null)));
 
   // ---------- 我的強制險與車險（產險資料，115/12/08）：打開東石就找得到強制險，不用再去保險公司網站 ----------
   const rocDay = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || '') ? `${+d.slice(0, 4) - 1911}/${d.slice(5, 7)}/${d.slice(8, 10)}` : '—');
@@ -87,19 +97,19 @@
     }).join('');
   }
   $('mh-car').addEventListener('click', (e) => { e.preventDefault(); show('v-car'); });
-  $('car-back').addEventListener('click', () => show('v-home'));
   $('car-list').addEventListener('click', async (e) => {
     const b = e.target.closest('.car-copy'); if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.no); b.textContent = '已複製'; } catch { b.textContent = b.dataset.no; }
     setTimeout(() => { b.textContent = '複製保險證號碼'; }, 1800);
   });
-  $('mh-auth').addEventListener('click', async () => {
+  $('cbar-btn').addEventListener('click', async () => {
     if (!signedIn) return show('v-login');
     await sb.auth.signOut({ scope: 'local' }); home(null);
   });
 
   // ---------- LINE 收財經日報：產生綁定碼，傳給官方帳號就完成（週一到週五早上 9 點送達；主人 115/12/07） ----------
-  $('my-daily').addEventListener('click', async () => {
+  $('my-daily').addEventListener('click', async (ev) => {
+    ev.preventDefault();
     const box = $('my-daily-box');
     box.hidden = false;
     box.innerHTML = '產生中…';
@@ -206,8 +216,7 @@
   };
 
   function render(d) {
-    $('my-name').textContent = `${d.name || ''} 您好`;
-    $('my-av').textContent = (d.name || '東').slice(0, 1);
+    $('my-name').textContent = d.name ? `${d.name} 的保單` : '保單資料';
     const list = d.policies || [];
     const active = list.filter((p) => !p.status || p.status === '正常').length;
     const companies = new Set(list.map((p) => p.company).filter(Boolean)).size;

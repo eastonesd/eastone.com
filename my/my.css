@@ -155,3 +155,33 @@ html[data-theme="dark"] .mh-auth { background: var(--f-gold); color: #0A1120; }
 .car-v .mono { margin: 6px 0; font-size: 12px; }
 .car-i { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--f-line2); }
 .car-i b { font-weight: 500; text-align: right; }
+
+/* ============ 客戶端統一外觀（115/12/08）：藏青頂欄＋四格卡片風格，所有客戶頁面共用 ============ */
+.cbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; background: #1B2A4A; border-bottom: 3px solid #B8892B; color: #F6F3EC; }
+html[data-theme="dark"] .cbar { background: #0E1626; }
+.cbar-logo { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(184,137,43,.7); }
+.cbar-t { flex: 1; min-width: 0; display: grid; }
+.cbar-t b { font: 700 18px/24px "Noto Serif TC", serif; letter-spacing: .04em; white-space: nowrap; }
+.cbar-t small { font-size: 12px; letter-spacing: .3em; color: rgba(246,243,236,.7); }
+.cbar-back { font: 400 30px/1 sans-serif; width: 36px; height: 36px; margin-right: -4px; border: 0; background: transparent; color: #E4C77E; cursor: pointer; }
+.cbar-back[hidden], .cbar-btn[hidden] { display: none; }
+.cbar-btn { font: 700 14px/20px "Noto Sans TC", sans-serif; padding: 8px 18px; border-radius: 99px; border: 0; background: linear-gradient(135deg, #E4C77E, #B8892B); color: #16213A; cursor: pointer; }
+.cbar-btn.in { background: transparent; color: #F6F3EC; border: 1px solid rgba(246,243,236,.35); font-weight: 500; }
+.mh { min-height: auto; padding-top: 24px; }
+.mh-grid-sm .mh-tile { min-height: 120px; }
+.mh-list { max-width: 720px; }
+/* 登入等表單卡片也跟四格卡片同一個圓角與邊框 */
+body.fo-v2 .auth-card { border-radius: 18px; margin: 24px auto; width: calc(100% - 40px); max-width: 440px; box-sizing: border-box; }
+/* 保單卡片＝四格卡片風格 */
+.mh-list .my-card, html[data-theme="dark"] .mh-list .my-card { background: var(--f-panel); color: var(--f-ink); border: 1px solid var(--f-line); border-radius: 18px; padding: 18px 16px; box-shadow: var(--f-shadow); }
+.mh-list .my-card header b { font: 700 17px/24px "Noto Serif TC", serif; }
+.mh-list .my-card dl { grid-template-columns: 1fr 1fr; }
+.mh-list .my-card dt { color: var(--f-muted); opacity: 1; }
+.mh-list .my-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mh-list .my-stats div { border-radius: 18px; text-align: center; padding: 14px 8px; }
+.mh-list .my-stats b { display: block; font: 700 24px "Noto Serif TC", serif; color: var(--f-gold); }
+.mh-list .my-stats span { font-size: 12px; color: var(--f-muted); }
+.mh-list .my-fund, .mh-list .my-rep { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 18px; color: var(--f-ink); }
+.mh-list .my-h2 { font: 700 17px "Noto Serif TC", serif; color: var(--f-ink); margin: 8px 0 0; }
+.mh-list .my-daily { background: var(--f-panel); border: 1px solid var(--f-gold); border-radius: 18px; color: var(--f-ink); margin: 0; }
+.mh-list > * { margin-bottom: 0; }
