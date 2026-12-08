@@ -507,3 +507,4 @@ html[data-theme="dark"] .cs-lamp.on { color: #b9e0c0; } html[data-theme="dark"] 
 .svc-note { color: #445; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svc-src { color: #99a; font-size: 12px; }
 @media (max-width: 600px) { .svc-row { grid-template-columns: 1fr auto; } .svc-note { grid-column: 1 / -1; white-space: normal; } .svc-src { display: none; } }
+.detail-section-title:has(.svc-add-btn) { display: flex; align-items: center; }
