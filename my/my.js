@@ -89,6 +89,7 @@
         ${k ? `<div class="car-k"><div class="car-k-h"><b>強制汽車責任保險</b><span class="car-st ${cls}">${txt}</span></div>
           <dl><div><dt>保險公司</dt><dd>${esc(k.company)}</dd></div><div><dt>保險證號碼</dt><dd class="mono">${esc(k.policy_no)}</dd></div>
           <div class="wide"><dt>保險期間</dt><dd>${rocDay(k.start)} ～ ${rocDay(k.end)}</dd></div></dl>
+          ${c.cert ? `<button type="button" class="car-cert" data-path="${esc(c.cert)}">查看強制險保險證</button>` : ''}
           <button type="button" class="car-copy" data-no="${esc(k.policy_no)}">複製保險證號碼</button></div>` : '<div class="car-none">這輛車目前沒有強制險紀錄</div>'}
         ${v ? `<details class="car-v"><summary>任意險 ${rocDay(v.start)} ～ ${rocDay(v.end)}</summary>
           <div class="mono">保單號碼 ${esc(v.policy_no)}</div>
@@ -106,6 +107,18 @@
     $('my-stats').innerHTML = `<div><b>${lifeN}</b><span>張壽險</span></div><div><b>${cars.length}</b><span>張產險</span></div><div><b>${okCars}</b><span>張強制險有效</span></div>`;
   }
   $('mh-car').addEventListener('click', (e) => { e.preventDefault(); show('v-car'); });
+  // 保險證：開成全螢幕圖片，長按就能存到手機；PDF 直接開新分頁
+  async function openCert(path) {
+    const { data } = await sb.storage.from('cali-certs').createSignedUrl(path, 600);
+    if (!data?.signedUrl) return alert('目前打不開保險證，請按「聯繫東石」。');
+    if (/\.pdf$/i.test(path)) { window.open(data.signedUrl, '_blank'); return; }
+    const ov = document.createElement('div');
+    ov.className = 'cert-ov';
+    ov.innerHTML = `<img src="${data.signedUrl}" alt="強制險保險證"><p>長按圖片可存到手機</p><button type="button">關閉</button>`;
+    ov.addEventListener('click', (e) => { if (e.target.tagName !== 'IMG') ov.remove(); });
+    document.body.appendChild(ov);
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('.car-cert'); if (b) openCert(b.dataset.path); });
   $('car-list').addEventListener('click', async (e) => {
     const b = e.target.closest('.car-copy'); if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.no); b.textContent = '已複製'; } catch { b.textContent = b.dataset.no; }

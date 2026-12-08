@@ -1783,6 +1783,48 @@ async function showDetail(id) {
   holder.innerHTML = renderRecordDetail(rec);
   const editBtn = document.getElementById('btnEditRecord');
   if (editBtn) { editBtn.hidden = !!VIEW_OWNER; editBtn.onclick = () => startEdit(id); }
+  if (rec.has_compulsory && !VIEW_OWNER) certBlock(holder, rec.id);
+}
+
+// ---------- 強制險電子保險證（115/12/08）：上傳一次，客戶在客戶專區就能直接看、直接存 ----------
+// 存在 cali-certs/<業務員 uid>/<保單編號>.<副檔名>；客戶只讀得到自己的
+async function certBlock(holder, id) {
+  const box = document.createElement('div');
+  box.className = 'cert-box';
+  holder.appendChild(box);
+  const dir = String(APP_UID);
+  async function paint() {
+    box.innerHTML = '<div class="grp-title">強制險電子保險證</div><div class="cert-row">讀取中…</div>';
+    const { data } = await sb.storage.from('cali-certs').list(dir, { search: `${id}.` });
+    const f = (data || []).find((o) => o.name.startsWith(`${id}.`));
+    let view = '';
+    if (f) {
+      const { data: u } = await sb.storage.from('cali-certs').createSignedUrl(`${dir}/${f.name}`, 600);
+      view = /\.pdf$/i.test(f.name) ? `<a class="btn btn-ghost" href="${u?.signedUrl}" target="_blank" rel="noopener">開啟 PDF</a>`
+        : `<a href="${u?.signedUrl}" target="_blank" rel="noopener"><img class="cert-img" src="${u?.signedUrl}" alt="強制險保險證"></a>`;
+    }
+    box.innerHTML = `<div class="grp-title">強制險電子保險證</div>
+      <div class="cert-row">${f ? '已上傳，客戶在客戶專區看得到。' : '還沒上傳。上傳後，客戶打開東石就能直接看、直接存，不用再去官方網站查。'}</div>
+      ${view}
+      <div class="cert-act"><label class="btn btn-primary">${f ? '換一張' : '上傳保險證'}<input type="file" accept="image/*,application/pdf" hidden></label>
+      ${f ? '<button type="button" class="btn btn-ghost cert-del">刪除</button>' : ''}</div>`;
+    box.querySelector('input').addEventListener('change', async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const ext = file.type === 'application/pdf' ? 'pdf' : (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+      box.querySelector('.cert-row').textContent = '上傳中…';
+      if (f) await sb.storage.from('cali-certs').remove([`${dir}/${f.name}`]);
+      const { error } = await sb.storage.from('cali-certs').upload(`${dir}/${id}.${ext}`, file, { upsert: true, contentType: file.type });
+      if (error) { box.querySelector('.cert-row').textContent = '上傳失敗：' + error.message; return; }
+      paint();
+    });
+    const del = box.querySelector('.cert-del');
+    if (del) del.addEventListener('click', async () => {
+      if (!confirm('確定刪除這張強制險保險證？客戶那邊也會看不到。')) return;
+      await sb.storage.from('cali-certs').remove([`${dir}/${f.name}`]);
+      paint();
+    });
+  }
+  paint();
 }
 
 document.getElementById('btnBackToList').addEventListener('click', showList);
