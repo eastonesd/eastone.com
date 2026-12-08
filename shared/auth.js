@@ -28,6 +28,23 @@ let AUTH_REQUIRED = false; // 這頁是否需要登入（requireLogin 呼叫過�
 // 助理帳號：登入後在資料庫裡「代表」主要業務員（staff_assistants）；APP_UID 就是資料的擁有者
 let APP_UID = null;
 
+// 客戶端頁首：我的保單／財經日報／東石行情＋登出；業務員的導覽、帳號選單都不出現
+function portalChrome() {
+  document.body.classList.add('is-portal');
+  const nav = document.querySelector('.ghdr-nav');
+  if (!nav) return;
+  const here = location.pathname;
+  const items = [['my/', '我的保單'], ['market/', '財經日報'], ['stock/', '東石行情']];
+  nav.innerHTML = items.map(([href, label]) =>
+    `<button type="button" class="${here.includes('/' + href) ? 'active' : ''}" data-href="${AUTH_ROOT}${href}">${label}</button>`).join('') +
+    '<button type="button" class="ghdr-logout" data-logout="1">登出</button>';
+  nav.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.logout) { await sb.auth.signOut(); location.replace(`${AUTH_ROOT}my/index.html`); return; }
+    location.href = b.dataset.href;
+  });
+}
+
 async function requireLogin(rootPrefix, opts = {}) {
   AUTH_REQUIRED = true;
   const { data } = await sb.auth.getSession();
@@ -42,6 +59,8 @@ async function requireLogin(rootPrefix, opts = {}) {
     const { data: me } = await sb.from('portal_links').select('user_id').eq('user_id', session.user.id).maybeSingle();
     if (me) { location.replace(`${AUTH_ROOT}my/index.html`); return new Promise(() => {}); }
   } catch { /* 查不到就照常 */ }
+  // 客戶帳號在共用頁面（東石行情、文件下載）：換成客戶端頁首，不顯示業務員選單（主人 115/12/08）
+  if (!staff && opts.allowPortal) { APP_UID = session.user.id; portalChrome(); return session.user; }
   // 團隊成員（含助理）一定要通過雙重驗證才繼續
   if (staff) await ensureMfa(session.user);
   renderAvatar(session.user);

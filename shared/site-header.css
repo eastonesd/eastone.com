@@ -177,3 +177,7 @@ html[data-theme="dark"] .cm-bar { background: #141E33; }
   .cm-era { grid-column: 1 / -1; justify-self: center; margin: 4px 0 0; }
 }
 @media (max-width: 560px) { .ghdr-right { display: contents !important; } }
+
+/* 客戶帳號（客戶專區）看共用頁面：隱藏業務員帳號選單與工具 */
+body.is-portal .ghdr-avatar, body.is-portal .ghdr-tools .agent-only { display: none !important; }
+body.is-portal .ghdr-logout { opacity: .8; }
