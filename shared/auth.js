@@ -258,7 +258,6 @@ function toggleAccountMenu(btn) {
     <div class="acct-sep"></div>
     <button type="button" class="acct-item" data-act="line" role="menuitem">${ICONS.line}<span>LINE 提醒</span></button>
     <button type="button" class="acct-item" data-act="pw" role="menuitem">${ICONS.key}<span>修改密碼</span></button>
-    <a class="acct-item" role="menuitem" href="${AUTH_ROOT}kb/index.html">${ICONS.book}<span>保單知識庫</span></a>
     <div class="acct-sep"></div>
     <div class="acct-label">聯絡我們</div>
     <a class="acct-item" role="menuitem" target="_blank" rel="noopener"
