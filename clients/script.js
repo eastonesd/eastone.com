@@ -875,6 +875,30 @@ let currentDetailId = null;
 // 健診日＋一年（2/29 → 隔年 2/28）
 const nextYear = (iso) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y + 1, m - 1, d)); if (t.getUTCMonth() !== m - 1) t.setUTCDate(0); return t.toISOString().slice(0, 10); };
 
+// 服務紀錄：日日行事曆「業務熊」的行程會自動記進來，也可以在這裡手動補
+async function loadSvcLog(c) {
+  const box = document.getElementById("svc-log"); if (!box) return;
+  const { data, error } = await sb.from("arthur_contacts").select("id, kind, happened_on, at_time, place, note, cal_event_id")
+    .or(`client_id.eq.${c.id},and(client_id.is.null,client_name.eq.${JSON.stringify(c.name || "")})`).order("happened_on", { ascending: false }).limit(100);
+  if (error) { box.innerHTML = `<p style="color:#999;">服務紀錄讀取失敗</p>`; return; }
+  box.innerHTML = data.length ? data.map((r) => `<div class="svc-row">
+      <span class="svc-day">${escHtml(fmtDate(r.happened_on))}${r.at_time ? " " + escHtml(r.at_time.slice(0, 5)) : ""}</span>
+      <b class="svc-kind">${escHtml(r.kind || "")}</b>
+      <span class="svc-note">${escHtml([r.place, r.note].filter(Boolean).join("・"))}</span>
+      <span class="svc-src">${r.cal_event_id ? "📅 行事曆" : ""}</span></div>`).join("") : `<p style="color:#999;">還沒有服務紀錄。日日行事曆寫「業務熊」並選客戶，就會自動記到這裡。</p>`;
+  const btn = document.getElementById("svc-add-btn"), form = document.getElementById("svc-form");
+  btn.onclick = () => { form.hidden = !form.hidden; };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const { data: u } = await sb.auth.getUser();
+    const { data: own } = await sb.rpc("app_uid");
+    const { error: err } = await sb.from("arthur_contacts").insert({ owner: own || u.user.id, client_id: c.id, client_name: c.name || "", kind: document.getElementById("svc-kind").value,
+      happened_on: document.getElementById("svc-day").value, note: document.getElementById("svc-note").value.trim() || null });
+    if (err) { showToast("沒存成功，請再試一次"); return; }
+    form.hidden = true; document.getElementById("svc-note").value = ""; showToast("已記下"); loadSvcLog(c);
+  };
+}
+
 async function openDetail(clientId) {
   const c = await clientGet(clientId);
   if (!c) {
@@ -951,6 +975,14 @@ async function openDetail(clientId) {
       <span>${escHtml([p.data.has_compulsory ? "強制險" : "", p.data.has_voluntary ? "任意險" : ""].filter(Boolean).join("＋"))}</span>
       <span>${p.data.policy_end_date ? "到期 " + escHtml(fmtDate(p.data.policy_end_date)) : ""}</span>
       <span class="num">${p.data.total_premium ? Number(p.data.total_premium).toLocaleString("zh-TW") + " 元" : ""}</span></a>`).join("") : `<p style="color:#999;">尚無產險保單</p>`}</div>
+    <div class="detail-section-title"><span>服務紀錄</span><button type="button" class="btn-secondary svc-add-btn" id="svc-add-btn">＋ 新增一筆</button></div>
+    <form id="svc-form" class="svc-form" hidden>
+      <select id="svc-kind">${["理賠", "契變", "解約", "簽約", "面談", "保單健診", "資產健診", "其他"].map((k) => `<option>${k}</option>`).join("")}</select>
+      <input type="date" id="svc-day" value="${new Date().toLocaleDateString("sv-SE")}">
+      <input id="svc-note" maxlength="200" placeholder="備註（選填）">
+      <button type="submit" class="btn-primary">儲存</button>
+    </form>
+    <div id="svc-log" class="svc-log"><p style="color:#999;">讀取中…</p></div>
     <div class="detail-actions">
       <button type="button" class="btn-primary" id="btn-policy-client">新增／修改保單</button>
       <button type="button" class="btn-secondary btn-checkup" id="btn-checkup">保單健診報告</button>
@@ -966,6 +998,7 @@ async function openDetail(clientId) {
     </div>
   `;
 
+  loadSvcLog(c);
   const policyUrl = (i) => `policy.html?id=${encodeURIComponent(c.id)}${i == null ? "" : "&i=" + i}`;
   const bindRows = () => document.querySelectorAll("#catalog-body .detail-policy-row").forEach((el) =>
     el.addEventListener("click", () => (location.href = policyUrl(el.dataset.i))));

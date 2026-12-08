@@ -494,3 +494,16 @@ html[data-theme="dark"] .cs-lamp.on { color: #b9e0c0; } html[data-theme="dark"] 
 .act-tabs .tab-btn.active { background: var(--tc-bg-1b2a4a); color: #fff; border-color: var(--tc-bd-1b2a4a); }
 .act-tabs .tab-btn[hidden] { display: none; }
 .topbar h1 span[hidden] { display: none; }
+
+/* 服務紀錄 */
+.svc-add-btn { margin-left: auto; padding: 4px 12px; font-size: 13px; }
+.svc-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.svc-form select, .svc-form input { padding: 6px 10px; border: 1px solid #d6d9e0; border-radius: 8px; font: inherit; }
+.svc-form #svc-note { flex: 1; min-width: 160px; }
+.svc-log { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.svc-row { display: grid; grid-template-columns: 9em 5.5em 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid #e6e8ee; border-radius: 10px; font-size: 14px; }
+.svc-day { color: #667; font-variant-numeric: tabular-nums; }
+.svc-kind { color: #1b2a4a; }
+.svc-note { color: #445; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.svc-src { color: #99a; font-size: 12px; }
+@media (max-width: 600px) { .svc-row { grid-template-columns: 1fr auto; } .svc-note { grid-column: 1 / -1; white-space: normal; } .svc-src { display: none; } }
