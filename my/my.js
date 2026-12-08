@@ -60,7 +60,7 @@
   // ---------- 我的強制險與車險（產險資料，115/12/08）：打開東石就找得到強制險，不用再去保險公司網站 ----------
   const rocDay = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || '') ? `${+d.slice(0, 4) - 1911}/${d.slice(5, 7)}/${d.slice(8, 10)}` : '—');
   const daysLeft = (d) => Math.round((Date.parse(d) - Date.parse(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10))) / 864e5);
-  const state = (end) => { const n = daysLeft(end); return !isFinite(n) ? ['', ''] : n < 0 ? ['bad', '已到期'] : n <= 30 ? ['warn', `剩 ${n} 天到期`] : ['ok', '有效中']; };
+  const state = (end, start) => { if (start && daysLeft(start) > 0) return ['warn', `${rocDay(start)} 起生效`]; const n = daysLeft(end); return !isFinite(n) ? ['', ''] : n < 0 ? ['bad', '已到期'] : n <= 30 ? ['warn', `剩 ${n} 天到期`] : ['ok', '有效中']; };
   let cars = [];
   async function loadCars() {
     try { const { data } = await sb.rpc('portal_vehicles'); cars = data || []; } catch { cars = []; }
@@ -72,7 +72,7 @@
     a.hidden = false;
     $('car-list').innerHTML = cars.map((c) => {
       const k = c.compulsory, v = c.voluntary;
-      const [cls, txt] = k ? state(k.end) : ['', ''];
+      const [cls, txt] = k ? state(k.end, k.start) : ['', ''];
       return `<article class="car-card">
         <div class="car-plate">${esc(c.plate || '—')}</div>
         <div class="car-sub">${esc([c.vehicle_type && c.vehicle_type.replace(/^\d+\s*/, ''), c.model].filter(Boolean).join('・'))}${c.insured_name ? `・被保險人 ${esc(c.insured_name)}` : ''}</div>
