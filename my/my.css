@@ -102,3 +102,23 @@ body.fo-v2 .my-wrap, body.fo-v2 .my-wrap * { box-sizing: border-box; } @media (m
 .my-code { font: 700 22px/1.4 ui-monospace, monospace; letter-spacing: 3px; margin: 6px 0; user-select: all; }
 a.my-out { text-decoration: none; display: inline-flex; align-items: center; }
 a.my-out { text-decoration: none; display: inline-block; }
+
+/* ============ 客戶首頁（手機版四大區塊，115/12/08 依 Figma）：深淺色都用東石色票 --f-* ============ */
+body.view-home .ghdr-wrap { display: none; }
+.mh { max-width: 480px; margin: 0 auto; min-height: 100svh; padding: 40px 20px 28px; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box; }
+.mh-top { display: flex; justify-content: space-between; align-items: center; }
+.mh-eyebrow { display: block; font: 500 10px/14px "Noto Sans TC", sans-serif; letter-spacing: .04em; color: var(--f-gold); }
+.mh-brand { font: 700 20px/28px "Noto Serif TC", serif; color: var(--f-ink); }
+.mh-auth { font: 700 14px/20px "Noto Sans TC", sans-serif; padding: 8px 18px; border-radius: 99px; border: 1px solid transparent; background: var(--f-navy); color: #fff; cursor: pointer; }
+html[data-theme="dark"] .mh-auth { background: var(--f-gold); color: #0A1120; }
+.mh-auth.in, html[data-theme="dark"] .mh-auth.in { background: var(--f-panel); color: var(--f-sub); border-color: var(--f-line); font-weight: 500; }
+.mh-hi h1 { margin: 0; font: 700 26px/36px "Noto Serif TC", serif; color: var(--f-ink); }
+.mh-hi p { margin: 4px 0 0; font-size: 13px; line-height: 20px; color: var(--f-sub); }
+.mh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mh-tile { display: flex; flex-direction: column; min-height: 168px; padding: 18px 16px; box-sizing: border-box; border-radius: 18px; background: var(--f-panel); border: 1px solid var(--f-line); box-shadow: var(--f-shadow); text-decoration: none; color: var(--f-ink); transition: transform .12s; }
+.mh-tile:active { transform: scale(.98); }
+.mh-tile i { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--f-gold-soft); color: var(--f-gold); margin-bottom: auto; }
+.mh-tile b { font: 700 18px/26px "Noto Serif TC", serif; margin-top: 16px; }
+.mh-tile span { font-size: 12px; line-height: 17px; color: var(--f-muted); margin-top: 6px; }
+.mh-tile.locked { opacity: .6; }
+.mh-foot { margin-top: auto; text-align: center; font-size: 11px; line-height: 16px; color: var(--f-muted); }

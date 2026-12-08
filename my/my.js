@@ -5,8 +5,8 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VIEWS = ['v-login', 'v-signup', 'v-forgot', 'v-reset', 'v-bind', 'v-list'];
-  const show = (v) => VIEWS.forEach((x) => { $(x).hidden = x !== v; });
+  const VIEWS = ['v-login', 'v-signup', 'v-forgot', 'v-reset', 'v-bind', 'v-list', 'v-home'];
+  const show = (v) => { VIEWS.forEach((x) => { $(x).hidden = x !== v; }); document.body.classList.toggle('view-home', v === 'v-home'); window.scrollTo(0, 0); };
   const KEY = 'eastone-portal-invite';
   const store = { get: () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } },
     set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* 無痕 */ } } };
@@ -22,6 +22,42 @@
   };
   const lineUrl = `https://line.me/R/ti/p/${encodeURIComponent(LINE_OA_ID || '')}`;
   $('my-line').href = lineUrl;
+
+  // ---------- 客戶首頁：四大區塊；未登入時保單資料、東石行情上鎖，點了去登入 ----------
+  const ICON = {
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    news: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+    chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+    lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  };
+  const svg = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+  let signedIn = false;
+  $('mh-contact').href = lineUrl;
+  function home(name, sub) {
+    signedIn = !!name;
+    $('mh-hello').textContent = name ? `${name} 您好` : '歡迎';
+    $('mh-sub').textContent = sub || '登入後可查看您的保單資料';
+    $('mh-auth').textContent = signedIn ? '登出' : '登入';
+    $('mh-auth').classList.toggle('in', signedIn);
+    document.querySelectorAll('.mh-tile').forEach((t) => {
+      const locked = !signedIn && t.dataset.lock;
+      t.classList.toggle('locked', !!locked);
+      t.querySelector('i').innerHTML = svg(locked ? 'lock' : t.dataset.icon);
+      if (!t.dataset.sub) t.dataset.sub = t.querySelector('span').textContent;
+      t.querySelector('span').textContent = locked ? '登入後查看' : t.dataset.sub;
+    });
+    show('v-home');
+  }
+  document.querySelectorAll('.mh-tile[data-lock]').forEach((t) => t.addEventListener('click', (e) => {
+    if (!signedIn) { e.preventDefault(); show('v-login'); }
+  }));
+  $('mh-policy').addEventListener('click', (e) => { e.preventDefault(); if (signedIn) show('v-list'); });
+  $('my-back').addEventListener('click', () => show('v-home'));
+  $('mh-auth').addEventListener('click', async () => {
+    if (!signedIn) return show('v-login');
+    await sb.auth.signOut({ scope: 'local' }); home(null);
+  });
 
   // ---------- LINE 收財經日報：產生綁定碼，傳給官方帳號就完成（週一到週五早上 9 點送達；主人 115/12/07） ----------
   $('my-daily').addEventListener('click', async () => {
@@ -161,7 +197,10 @@
         ${riders ? `<table><thead><tr><th>附約</th><th>保額</th><th>保障</th><th class="num">保費</th></tr></thead><tbody>${riders}</tbody></table>` : ''}
       </article>`;
     }).join('') : '<div class="my-empty">目前沒有建檔的保單。如有疑問請透過 LINE 聯繫東石。</div>';
-    show('v-list');
+    const t = new Date(Date.now() + 8 * 3600e3);
+    const wk = '日一二三四五六'[t.getUTCDay()];
+    const today = `${t.getUTCFullYear() - 1911}/${String(t.getUTCMonth() + 1).padStart(2, '0')}/${String(t.getUTCDate()).padStart(2, '0')}（${wk}）`;
+    home(d.name || '', list.length ? `${today}・${active === list.length ? '保單皆正常有效' : `${active}／${list.length} 張保單正常有效`}` : today);
   }
 
   async function boot() {
@@ -169,7 +208,7 @@
     if (/type=recovery/.test(location.hash)) return show('v-reset');
     if (data && data.session) {
       try { await enter(); } catch (e) { show('v-bind'); $('bd-msg').textContent = errText(e); }
-    } else if (invite) { $('su-code').value = invite; show('v-signup'); } else show('v-login');
+    } else if (invite) { $('su-code').value = invite; show('v-signup'); } else home(null);
   }
   sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') show('v-reset'); });
 
@@ -182,7 +221,7 @@
   $('to-login').addEventListener('click', go('v-login'));
   $('to-forgot').addEventListener('click', go('v-forgot'));
   document.querySelectorAll('.back-login').forEach((a) => a.addEventListener('click', go('v-login')));
-  document.querySelectorAll('.do-logout').forEach((a) => a.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut({ scope: 'local' }); show('v-login'); }));
+  document.querySelectorAll('.do-logout').forEach((a) => a.addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut({ scope: 'local' }); home(null); }));
 
   $('v-login').addEventListener('submit', async (e) => {
     e.preventDefault(); busy(e.target, true); $('li-msg').textContent = '';

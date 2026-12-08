@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../shared/site-header.css?v=20261208-1">
 <link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
 <link rel="stylesheet" href="../clients/fo-theme.css?v=20261205-2">
-<link rel="stylesheet" href="my.css?v=20261208-1">
+<link rel="stylesheet" href="my.css?v=20261208-2">
 </head>
 <body class="auth-page fo-v2">
 
@@ -35,7 +35,7 @@
     <label>密碼<input type="password" id="li-pass" autocomplete="current-password" required></label>
     <div class="auth-msg" id="li-msg"></div>
     <button type="submit" class="auth-btn auth-btn-block">登入</button>
-    <a class="auth-btn auth-btn-block auth-btn-home" href="../home.html">回首頁</a>
+    <a class="auth-btn auth-btn-block auth-btn-home" href="index.html">回首頁</a>
     <p class="auth-note">第一次使用？<a href="#" id="to-signup">用邀請碼註冊</a>　｜　<a href="#" id="to-forgot">忘記密碼</a></p>
   </form>
 
@@ -47,7 +47,7 @@
     <label>設定密碼（至少 8 碼）<input type="password" id="su-pass" autocomplete="new-password" minlength="8" required></label>
     <div class="auth-msg" id="su-msg"></div>
     <button type="submit" class="auth-btn auth-btn-block">註冊</button>
-    <a class="auth-btn auth-btn-block auth-btn-home" href="../home.html">回首頁</a>
+    <a class="auth-btn auth-btn-block auth-btn-home" href="index.html">回首頁</a>
     <p class="auth-note">已經有帳號？<a href="#" id="to-login">直接登入</a></p>
   </form>
 
@@ -58,7 +58,7 @@
     <label>以前用電子信箱註冊的，請輸入信箱<input type="email" id="fg-email" autocomplete="username" required></label>
     <div class="auth-msg" id="fg-msg"></div>
     <button type="submit" class="auth-btn auth-btn-block">寄送重設信</button>
-    <a class="auth-btn auth-btn-block auth-btn-home" href="../home.html">回首頁</a>
+    <a class="auth-btn auth-btn-block auth-btn-home" href="index.html">回首頁</a>
     <p class="auth-note"><a href="#" class="back-login">回到登入</a></p>
   </form>
 
@@ -80,11 +80,28 @@
     <p class="auth-note"><a href="#" class="do-logout">登出</a></p>
   </form>
 
+  <!-- 客戶首頁（手機版四大區塊，115/12/08 依 Figma 設計） -->
+  <section id="v-home" class="mh" hidden>
+    <header class="mh-top">
+      <div><small class="mh-eyebrow">EASTONE FAMILY OFFICE</small><div class="mh-brand">東石家族辦公室</div></div>
+      <button type="button" class="mh-auth" id="mh-auth">登入</button>
+    </header>
+    <div class="mh-hi"><h1 id="mh-hello">歡迎</h1><p id="mh-sub">登入後可查看您的保單資料</p></div>
+    <div class="mh-grid">
+      <a class="mh-tile" id="mh-contact" target="_blank" rel="noopener" data-icon="chat"><i></i><b>聯繫東石</b><span>LINE 一對一服務</span></a>
+      <a class="mh-tile" href="#" id="mh-policy" data-icon="shield" data-lock="1"><i></i><b>保單資料</b><span>我的保單、保障一頁</span></a>
+      <a class="mh-tile" href="../market/" data-icon="news"><i></i><b>財經日報</b><span>每天早上 9 點更新</span></a>
+      <a class="mh-tile" href="../stock/" id="mh-stock" data-icon="chart" data-lock="1"><i></i><b>東石行情</b><span>台股、美股、基金報價</span></a>
+    </div>
+    <p class="mh-foot">保單資料僅供查閱，實際內容以保險公司保單為準。</p>
+  </section>
+
   <!-- 保單 -->
   <section id="v-list" class="my-wrap" hidden>
     <div class="my-head">
       <div class="my-who"><span class="my-av" id="my-av"></span><div><small class="my-eyebrow">EASTONE FAMILY OFFICE · 客戶專區</small><h1 id="my-name"></h1><div class="my-sub">保單資料僅供查閱，實際內容以保險公司保單為準。</div></div></div>
       <div class="my-actions">
+        <button type="button" class="my-out" id="my-back">← 首頁</button>
         <a class="my-line" id="my-line" target="_blank" rel="noopener">LINE 聯繫東石</a>
         <a class="my-out" href="../stock/">東石行情</a>
         <button type="button" class="my-out" id="my-daily">LINE 收財經日報</button>
@@ -103,6 +120,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="../shared/supabase-client.js?v=20261120-2"></script>
-<script src="my.js?v=20261207-1"></script>
+<script src="my.js?v=20261208-1"></script>
 </body>
 </html>
