@@ -1,6 +1,7 @@
 // ============================================================
 // 一次性設定：LINE 官方帳號下方的圖文選單（客戶版，115/12/04 起）
 // 上排：預約諮詢｜客戶專區｜保單健檢；下排：理賠服務｜契約變更｜財經日報
+// 「客戶專區」按了跳出「我的東石」按鈕卡片（line-webhook 的 postback m=home；115/12/08）
 // 理賠、契約變更是「傳出文字」，由 line-webhook 自動回覆準備清單，顧問與助理在聊天室接手
 // 呼叫方式：POST，帶 x-cron-token（資料庫 Vault 的通行碼）。重跑會先刪掉舊的同名選單再建新的。
 // 選單圖片放在 GitHub：eastone.com/tools/line-richmenu.jpg（2500×1686，三欄兩列）
@@ -56,7 +57,7 @@ Deno.serve(async (req) => {
       chatBarText: "服務選單",
       areas: [
         { bounds: { x: 0, y: 0, width: 834, height: 843 }, action: { type: "uri", label: "預約諮詢", uri: LINKS.book } },
-        { bounds: { x: 834, y: 0, width: 833, height: 843 }, action: { type: "uri", label: "客戶專區", uri: LINKS.my } },
+        { bounds: { x: 834, y: 0, width: 833, height: 843 }, action: { type: "postback", label: "客戶專區", data: "m=home", displayText: "我的東石" } },
         { bounds: { x: 1667, y: 0, width: 833, height: 843 }, action: { type: "uri", label: "保單健檢", uri: LINKS.checkup } },
         { bounds: { x: 0, y: 843, width: 834, height: 843 }, action: { type: "message", label: "理賠服務", text: "理賠服務" } },
         { bounds: { x: 834, y: 843, width: 833, height: 843 }, action: { type: "message", label: "契約變更", text: "契約變更" } },

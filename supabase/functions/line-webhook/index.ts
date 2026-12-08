@@ -9,6 +9,7 @@
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 import { CHANGE_TEXT, CLAIM_TEXT, HELP_TEXT, lineApi, parseCommand, verifyLineSignature } from "./line.ts";
+import { carsFlex, homeFlex, latestReport, notLinkedFlex, policiesFlex, type Summary } from "./menu.ts";
 
 function adminClient() {
   const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -32,6 +33,36 @@ Deno.serve(async (req) => {
   const db = adminClient();
   const reply = (replyToken: string, text: string) =>
     lineApi("reply", accessToken, { replyToken, messages: [{ type: "text", text }] });
+  // deno-lint-ignore no-explicit-any
+  const replyMsgs = (replyToken: string, messages: any[]) => lineApi("reply", accessToken, { replyToken, messages });
+  const summaryOf = async (uid: string) => ((await db.rpc("line_client_summary", { p_line_user: uid })).data ?? null) as Summary | null;
+
+  // 「我的東石」按鈕卡片選單（115/12/08）：postback m=home|pol|cars|cert|daily
+  async function menu(replyToken: string, uid: string, m: string, q: URLSearchParams) {
+    if (m === "daily") {
+      const r = await latestReport();
+      return r ? replyMsgs(replyToken, [{ type: "image", originalContentUrl: r.image, previewImageUrl: r.preview }])
+        : reply(replyToken, "今天的財經日報還在準備中，平日早上 9 點會更新。");
+    }
+    const s = await summaryOf(uid);
+    if (m === "home") return replyMsgs(replyToken, [homeFlex(s?.name)]);
+    if (!s) return replyMsgs(replyToken, [notLinkedFlex()]);
+    if (m === "pol") return replyMsgs(replyToken, [policiesFlex(s)]);
+    if (m === "cars") return replyMsgs(replyToken, [carsFlex(s)]);
+    if (m === "cert") {
+      const car = s.cars.find((c) => String(c.id) === q.get("id"));
+      if (!car?.cert) return reply(replyToken, "這張保險證還沒上傳，請按「找顧問」，我們幫您補上。");
+      const { data: u } = await db.storage.from("cali-certs").createSignedUrl(car.cert, 7 * 86400);
+      if (!u?.signedUrl) return reply(replyToken, "保險證暫時打不開，請按「找顧問」。");
+      if (/\.(jpe?g|png)$/i.test(car.cert)) {
+        return replyMsgs(replyToken, [
+          { type: "image", originalContentUrl: u.signedUrl, previewImageUrl: u.signedUrl },
+          { type: "text", text: `${car.plate} 強制險保險證（長按可存到手機或轉傳）` }]);
+      }
+      return reply(replyToken, `${car.plate} 強制險保險證（7 天內有效）：\n${u.signedUrl}`);
+    }
+    return replyMsgs(replyToken, [homeFlex(s.name)]);
+  }
 
   for (const ev of body.events ?? []) {
     try {
@@ -45,8 +76,24 @@ Deno.serve(async (req) => {
         await db.from("line_contacts").upsert({ line_user_id: lineUserId, display_name: name, last_at: new Date().toISOString() });
       }
 
+      if (ev.type === "postback") {
+        const q = new URLSearchParams(ev.postback?.data ?? "");
+        await menu(ev.replyToken, lineUserId, q.get("m") ?? "home", q);
+        continue;
+      }
+
       // 加好友時不回覆（官方帳號後台已有自己的歡迎訊息）
       if (ev.type !== "message" || ev.message?.type !== "text") continue;
+
+      const said = String(ev.message.text || "").trim();
+      if (["我的東石", "客戶專區", "選單", "我的保單"].includes(said)) {
+        await menu(ev.replyToken, lineUserId, said === "我的保單" ? "pol" : "home", new URLSearchParams());
+        continue;
+      }
+      if (["強制險", "保險證", "強制險保險證"].includes(said)) {
+        await menu(ev.replyToken, lineUserId, "cars", new URLSearchParams());
+        continue;
+      }
 
       const cmd = parseCommand(ev.message.text);
 
@@ -71,7 +118,7 @@ Deno.serve(async (req) => {
         const { data: u } = await db.auth.admin.getUserById(code.owner);
         // 客戶專區帳號（手機註冊）只收財經日報；業務員帳號收到期提醒（主人 115/12/07）
         if ((u?.user?.email ?? "").endsWith("@phone.eastone.invalid")) {
-          await reply(ev.replyToken, "訂閱成功！週一到週五早上 9 點會把財經日報傳到這裡。\n不想收時傳「解除綁定」。");
+          await reply(ev.replyToken, "連結成功！週一到週五早上 9 點會把財經日報傳到這裡。\n之後按下方選單「客戶專區」，就能直接查保單、拿強制險保險證。\n不想收時傳「解除綁定」。");
           continue;
         }
         await reply(ev.replyToken,
