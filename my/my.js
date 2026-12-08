@@ -90,7 +90,6 @@
           <dl><div><dt>保險公司</dt><dd>${esc(k.company)}</dd></div><div><dt>保險證號碼</dt><dd class="mono">${esc(k.policy_no)}</dd></div>
           <div class="wide"><dt>保險期間</dt><dd>${rocDay(k.start)} ～ ${rocDay(k.end)}</dd></div></dl>
           ${c.cert ? `<button type="button" class="car-cert" data-path="${esc(c.cert)}">查看強制險保險證</button>` : ''}
-          <label class="car-up">${c.cert ? '換一張保險證' : '上傳電子式保險證'}<input type="file" accept="image/*,application/pdf" hidden data-key="${esc(c.key || '')}" data-old="${esc(c.cert || '')}"></label>
           <button type="button" class="car-copy" data-no="${esc(k.policy_no)}">複製保險證號碼</button></div>` : '<div class="car-none">這輛車目前沒有強制險紀錄</div>'}
         ${v ? `<details class="car-v"><summary>任意險 ${rocDay(v.start)} ～ ${rocDay(v.end)}</summary>
           <div class="mono">保單號碼 ${esc(v.policy_no)}</div>
@@ -120,18 +119,6 @@
     document.body.appendChild(ov);
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('.car-cert'); if (b) openCert(b.dataset.path); });
-  // 客戶自己上傳電子式保險證（官方網站下載的圖片或 PDF），之後打開東石或在 LINE 就拿得到
-  document.addEventListener('change', async (e) => {
-    const inp = e.target.closest('.car-up input'); if (!inp || !inp.files[0]) return;
-    const file = inp.files[0], lab = inp.parentElement;
-    if (file.size > 10 * 1024 * 1024) { alert('檔案超過 10MB，請改傳較小的圖片。'); return; }
-    const ext = file.type === 'application/pdf' ? 'pdf' : (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-    lab.firstChild.textContent = '上傳中…';
-    if (inp.dataset.old) await sb.storage.from('cali-certs').remove([inp.dataset.old]);
-    const { error } = await sb.storage.from('cali-certs').upload(`${inp.dataset.key}.${ext}`, file, { upsert: true, contentType: file.type });
-    if (error) { lab.firstChild.textContent = '上傳失敗，請再試一次'; return; }
-    await loadCars();
-  });
   $('car-list').addEventListener('click', async (e) => {
     const b = e.target.closest('.car-copy'); if (!b) return;
     try { await navigator.clipboard.writeText(b.dataset.no); b.textContent = '已複製'; } catch { b.textContent = b.dataset.no; }
