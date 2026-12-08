@@ -156,3 +156,8 @@ body.cm-v2 .code-table td:first-child { font-weight: 700; color: var(--f-ink); }
 
 /* 客戶清單：每一列左右等高（td 不能是 flex，改由裡面的 div 排版；115/12/08） */
 body.cm-v2 .file-list-table td { vertical-align: middle; }
+
+/* 客戶總覽／人壽管理的分頁按鈕：拿掉保單資料庫、知識庫後只剩兩顆，平均撐滿整排（115/12/08） */
+body .life-tabs.act-tabs { display: flex !important; gap: 8px; width: 100%; box-sizing: border-box; }
+body .life-tabs.act-tabs .tab-btn:not([hidden]) { flex: 1 1 0; display: inline-flex; flex-direction: row; justify-content: center; align-items: center; gap: 6px; min-width: 0; }
+@media (min-width: 861px) { body .life-tabs.act-tabs { width: auto; min-width: 360px; } }
