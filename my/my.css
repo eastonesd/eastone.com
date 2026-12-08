@@ -101,3 +101,4 @@ body.fo-v2 .my-wrap, body.fo-v2 .my-wrap * { box-sizing: border-box; } @media (m
 .my-daily ol { margin: 6px 0; padding-left: 20px; }
 .my-code { font: 700 22px/1.4 ui-monospace, monospace; letter-spacing: 3px; margin: 6px 0; user-select: all; }
 a.my-out { text-decoration: none; display: inline-flex; align-items: center; }
+a.my-out { text-decoration: none; display: inline-block; }
