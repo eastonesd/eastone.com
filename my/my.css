@@ -105,7 +105,8 @@ a.my-out { text-decoration: none; display: inline-block; }
 
 /* ============ 客戶首頁（手機版四大區塊，115/12/08 依 Figma）：深淺色都用東石色票 --f-* ============ */
 body.view-home .ghdr-wrap { display: none; }
-.mh { max-width: 480px; margin: 0 auto; min-height: 100svh; padding: 40px 20px 28px; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box; }
+.mh[hidden] { display: none !important; }
+.mh { width: 100%; max-width: 480px; margin: 0 auto; min-height: 100svh; padding: 40px 20px 28px; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box; }
 .mh-top { display: flex; justify-content: space-between; align-items: center; }
 .mh-eyebrow { display: block; font: 500 10px/14px "Noto Sans TC", sans-serif; letter-spacing: .04em; color: var(--f-gold); }
 .mh-brand { font: 700 20px/28px "Noto Serif TC", serif; color: var(--f-ink); }
