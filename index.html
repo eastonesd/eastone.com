@@ -258,9 +258,13 @@
       note.className = 'status-note';
 
       btn.addEventListener('click', () => {
+        const isAppMode = (navigator.standalone === true) || matchMedia('(display-mode: standalone)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
         if (isLink) {
           // 直接導向該連結（開新分頁）
           window.open(c.link, '_blank');
+        } else if (isAppMode) {
+          // 手機（尤其從主畫面開的 App 模式）：開在系統的預覽視窗，按「完成」就回到東石，不會卡在文件裡（115/12/09）
+          window.open(new URL(c.href || (folder + '/' + c.file), location.href).href, '_blank');
         } else {
           // 觸發下載
           const a = document.createElement('a');
