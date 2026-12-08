@@ -75,12 +75,12 @@
   async function loadCars() {
     try { const { data } = await sb.rpc('portal_vehicles'); cars = data || []; } catch { cars = []; }
     const a = $('mh-car');
-    if (!cars.length) { a.hidden = true; return; }
+    if (!cars.length) { a.hidden = true; $('my-pc').innerHTML = ''; return; }
     const soon = cars.filter((c) => c.compulsory && daysLeft(c.compulsory.end) <= 30);
     a.innerHTML = `<i>${svg('car')}</i><div><b>我的強制險保險證</b><span>${cars.length} 輛車${soon.length ? `・${soon.length} 輛 30 天內到期` : '・皆在有效期間'}</span></div><em>›</em>`;
     a.classList.toggle('warn', !!soon.length);
     a.hidden = false;
-    $('car-list').innerHTML = cars.map((c) => {
+    const html = cars.map((c) => {
       const k = c.compulsory, v = c.voluntary;
       const [cls, txt] = k ? state(k.end, k.start) : ['', ''];
       return `<article class="car-card">
@@ -95,6 +95,15 @@
           ${(v.items || []).map((i) => `<div class="car-i"><span>${esc(i.item)}</span><b>${esc(i.amount || '')}</b></div>`).join('')}</details>` : ''}
       </article>`;
     }).join('');
+    $('car-list').innerHTML = html;
+    // 保單資料頁也列出產險（車險）；沒有壽險時拿掉「沒有建檔的保單」
+    $('my-pc').innerHTML = `<h2 class="my-h2">產險（車險）${cars.length} 張</h2>${html}`;
+    const empty = document.querySelector('#my-policies .my-empty');
+    if (empty) empty.remove();
+    const lifeN = document.querySelectorAll('#my-policies .my-card').length;
+    if (lifeN) document.querySelector('#my-policies').insertAdjacentHTML('afterbegin', `<h2 class="my-h2">壽險 ${lifeN} 張</h2>`);
+    const okCars = cars.filter((c) => c.compulsory && daysLeft(c.compulsory.end) >= 0).length;
+    $('my-stats').innerHTML = `<div><b>${lifeN}</b><span>張壽險</span></div><div><b>${cars.length}</b><span>張產險</span></div><div><b>${okCars}</b><span>張強制險有效</span></div>`;
   }
   $('mh-car').addEventListener('click', (e) => { e.preventDefault(); show('v-car'); });
   $('car-list').addEventListener('click', async (e) => {
