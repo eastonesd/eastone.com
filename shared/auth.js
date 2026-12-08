@@ -40,7 +40,7 @@ function portalChrome() {
     '<button type="button" class="ghdr-logout" data-logout="1">登出</button>';
   nav.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.logout) { await sb.auth.signOut(); location.replace(`${AUTH_ROOT}my/index.html`); return; }
+    if (b.dataset.logout) { await sb.auth.signOut({ scope: 'local' }); // 只登出東石家辦，不影響亞瑟 location.replace(`${AUTH_ROOT}my/index.html`); return; }
     location.href = b.dataset.href;
   });
 }
