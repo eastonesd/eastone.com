@@ -185,3 +185,5 @@ body.fo-v2 .auth-card { border-radius: 18px; margin: 24px auto; width: calc(100%
 .mh-list .my-h2 { font: 700 17px "Noto Serif TC", serif; color: var(--f-ink); margin: 8px 0 0; }
 .mh-list .my-daily { background: var(--f-panel); border: 1px solid var(--f-gold); border-radius: 18px; color: var(--f-ink); margin: 0; }
 .mh-list > * { margin-bottom: 0; }
+body.fo-v2.auth-page #app { display: block; padding: 0 0 24px; }
+.mh-list > div:empty { display: none; }
