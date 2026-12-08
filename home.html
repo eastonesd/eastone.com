@@ -63,7 +63,8 @@ main,header,footer{position:relative;z-index:1}
 .hd nav a{padding:8px 12px;border-radius:999px;text-decoration:none;font-size:14px;color:var(--soft)}
 .hd nav a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 .hd .btn{min-height:40px;padding:0 16px;font-size:14px}
-@media (max-width:860px){.hd nav{display:none}.hd .btn{margin-left:auto}}
+.hd .hd-login{display:none}
+@media (max-width:860px){.hd nav{display:none}.hd .btn{margin-left:auto}.hd .hd-cta{display:none}.hd .hd-login{display:inline-flex}}
 </style>
 <header class="hd glass">
   <a class="brand" href="#top"><img src="icons/logo.png?v=3" alt=""><b>東石家族辦公室</b></a>
@@ -71,7 +72,8 @@ main,header,footer{position:relative;z-index:1}
     <a href="#services">服務</a><a href="#family">家族視角</a><a href="#how">如何開始</a>
     <a href="market/index.html">財經日報</a><a href="stock/index.html">東石行情</a><a href="login.html">登入</a>
   </nav>
-  <a class="btn gold line" href="#contact">預約諮詢</a>
+  <a class="btn gold line hd-cta" href="#contact">預約諮詢</a>
+  <a class="btn gold hd-login" href="my/index.html">登入</a>
 </header>
 
 <main>

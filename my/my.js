@@ -5,8 +5,8 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VIEWS = ['v-login', 'v-signup', 'v-forgot', 'v-reset', 'v-bind', 'v-list', 'v-home'];
-  const show = (v) => { VIEWS.forEach((x) => { $(x).hidden = x !== v; }); document.body.classList.toggle('view-home', v === 'v-home'); window.scrollTo(0, 0); };
+  const VIEWS = ['v-login', 'v-signup', 'v-forgot', 'v-reset', 'v-bind', 'v-list', 'v-home', 'v-car'];
+  const show = (v) => { VIEWS.forEach((x) => { $(x).hidden = x !== v; }); document.body.classList.toggle('view-home', v === 'v-home' || v === 'v-car'); window.scrollTo(0, 0); };
   const KEY = 'eastone-portal-invite';
   const store = { get: () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } },
     set: (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* 無痕 */ } } };
@@ -30,6 +30,7 @@
     news: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
     chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    car: '<path d="M5 17h14M5 17a2 2 0 1 1-4 0v-5l2-5h14l2 5v5a2 2 0 1 1-4 0"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 12h18"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
   let signedIn = false;
@@ -40,6 +41,7 @@
     $('mh-sub').textContent = sub || '登入後可查看您的保單資料';
     $('mh-auth').textContent = signedIn ? '登出' : '登入';
     $('mh-auth').classList.toggle('in', signedIn);
+    if (!signedIn) $('mh-car').hidden = true; else loadCars();
     document.querySelectorAll('.mh-tile').forEach((t) => {
       const locked = !signedIn && t.dataset.lock;
       t.classList.toggle('locked', !!locked);
@@ -54,6 +56,43 @@
   }));
   $('mh-policy').addEventListener('click', (e) => { e.preventDefault(); if (signedIn) show('v-list'); });
   $('my-back').addEventListener('click', () => show('v-home'));
+
+  // ---------- 我的強制險與車險（產險資料，115/12/08）：打開東石就找得到強制險，不用再去保險公司網站 ----------
+  const rocDay = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || '') ? `${+d.slice(0, 4) - 1911}/${d.slice(5, 7)}/${d.slice(8, 10)}` : '—');
+  const daysLeft = (d) => Math.round((Date.parse(d) - Date.parse(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10))) / 864e5);
+  const state = (end) => { const n = daysLeft(end); return !isFinite(n) ? ['', ''] : n < 0 ? ['bad', '已到期'] : n <= 30 ? ['warn', `剩 ${n} 天到期`] : ['ok', '有效中']; };
+  let cars = [];
+  async function loadCars() {
+    try { const { data } = await sb.rpc('portal_vehicles'); cars = data || []; } catch { cars = []; }
+    const a = $('mh-car');
+    if (!cars.length) { a.hidden = true; return; }
+    const soon = cars.filter((c) => c.compulsory && daysLeft(c.compulsory.end) <= 30);
+    a.innerHTML = `<i>${svg('car')}</i><div><b>我的強制險保險證</b><span>${cars.length} 輛車${soon.length ? `・${soon.length} 輛 30 天內到期` : '・皆在有效期間'}</span></div><em>›</em>`;
+    a.classList.toggle('warn', !!soon.length);
+    a.hidden = false;
+    $('car-list').innerHTML = cars.map((c) => {
+      const k = c.compulsory, v = c.voluntary;
+      const [cls, txt] = k ? state(k.end) : ['', ''];
+      return `<article class="car-card">
+        <div class="car-plate">${esc(c.plate || '—')}</div>
+        <div class="car-sub">${esc([c.vehicle_type && c.vehicle_type.replace(/^\d+\s*/, ''), c.model].filter(Boolean).join('・'))}${c.insured_name ? `・被保險人 ${esc(c.insured_name)}` : ''}</div>
+        ${k ? `<div class="car-k"><div class="car-k-h"><b>強制汽車責任保險</b><span class="car-st ${cls}">${txt}</span></div>
+          <dl><div><dt>保險公司</dt><dd>${esc(k.company)}</dd></div><div><dt>保險證號碼</dt><dd class="mono">${esc(k.policy_no)}</dd></div>
+          <div class="wide"><dt>保險期間</dt><dd>${rocDay(k.start)} ～ ${rocDay(k.end)}</dd></div></dl>
+          <button type="button" class="car-copy" data-no="${esc(k.policy_no)}">複製保險證號碼</button></div>` : '<div class="car-none">這輛車目前沒有強制險紀錄</div>'}
+        ${v ? `<details class="car-v"><summary>任意險 ${rocDay(v.start)} ～ ${rocDay(v.end)}</summary>
+          <div class="mono">保單號碼 ${esc(v.policy_no)}</div>
+          ${(v.items || []).map((i) => `<div class="car-i"><span>${esc(i.item)}</span><b>${esc(i.amount || '')}</b></div>`).join('')}</details>` : ''}
+      </article>`;
+    }).join('');
+  }
+  $('mh-car').addEventListener('click', (e) => { e.preventDefault(); show('v-car'); });
+  $('car-back').addEventListener('click', () => show('v-home'));
+  $('car-list').addEventListener('click', async (e) => {
+    const b = e.target.closest('.car-copy'); if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.no); b.textContent = '已複製'; } catch { b.textContent = b.dataset.no; }
+    setTimeout(() => { b.textContent = '複製保險證號碼'; }, 1800);
+  });
   $('mh-auth').addEventListener('click', async () => {
     if (!signedIn) return show('v-login');
     await sb.auth.signOut({ scope: 'local' }); home(null);

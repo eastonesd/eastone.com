@@ -123,3 +123,35 @@ html[data-theme="dark"] .mh-auth { background: var(--f-gold); color: #0A1120; }
 .mh-tile span { font-size: 12px; line-height: 17px; color: var(--f-muted); margin-top: 6px; }
 .mh-tile.locked { opacity: .6; }
 .mh-foot { margin-top: auto; text-align: center; font-size: 11px; line-height: 16px; color: var(--f-muted); }
+
+/* 我的強制險（115/12/08） */
+.mh-car { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: var(--f-panel); border: 1px solid var(--f-gold); box-shadow: var(--f-shadow); text-decoration: none; color: var(--f-ink); }
+.mh-car[hidden] { display: none; }
+.mh-car i { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--f-gold-soft); color: var(--f-gold); }
+.mh-car div { flex: 1; display: grid; gap: 2px; }
+.mh-car b { font: 700 17px/24px "Noto Serif TC", serif; }
+.mh-car span { font-size: 12px; color: var(--f-muted); }
+.mh-car.warn span { color: var(--f-red); font-weight: 600; }
+.mh-car em { font-style: normal; font-size: 26px; color: var(--f-gold); }
+.car-card { background: var(--f-panel); border: 1px solid var(--f-line); border-radius: 18px; padding: 18px 16px; margin-bottom: 14px; box-shadow: var(--f-shadow); color: var(--f-ink); }
+.car-plate { display: inline-block; font: 700 22px/1.2 "Noto Sans TC", sans-serif; letter-spacing: .08em; padding: 4px 12px; border: 2px solid var(--f-ink); border-radius: 8px; }
+.car-sub { font-size: 12px; color: var(--f-muted); margin: 8px 0 12px; }
+.car-k { border-top: 1px dashed var(--f-line); padding-top: 12px; }
+.car-k-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.car-k-h b { font: 700 15px "Noto Serif TC", serif; }
+.car-st { font-size: 12px; padding: 2px 10px; border-radius: 99px; }
+.car-st.ok { background: rgba(46,117,82,.12); color: var(--f-green); }
+.car-st.warn { background: rgba(176,127,34,.15); color: var(--f-gold); }
+.car-st.bad { background: rgba(180,69,47,.12); color: var(--f-red); }
+.car-card dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0 0 12px; }
+.car-card dl .wide { grid-column: span 2; }
+.car-card dt { font-size: 11px; color: var(--f-muted); }
+.car-card dd { margin: 2px 0 0; font-weight: 700; font-size: 15px; }
+.mono { font-variant-numeric: tabular-nums; letter-spacing: .02em; word-break: break-all; }
+.car-copy { width: 100%; font: 600 14px "Noto Sans TC", sans-serif; padding: 10px; border-radius: 12px; border: 1px solid var(--f-line); background: var(--f-gold-soft); color: var(--f-gold); cursor: pointer; }
+.car-none { font-size: 13px; color: var(--f-muted); border-top: 1px dashed var(--f-line); padding-top: 12px; }
+.car-v { margin-top: 12px; font-size: 13px; color: var(--f-sub); }
+.car-v summary { cursor: pointer; font-weight: 600; }
+.car-v .mono { margin: 6px 0; font-size: 12px; }
+.car-i { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--f-line2); }
+.car-i b { font-weight: 500; text-align: right; }

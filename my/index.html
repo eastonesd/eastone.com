@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="../shared/site-header.css?v=20261208-1">
 <link rel="stylesheet" href="../shared/auth.css?v=20261130-1">
 <link rel="stylesheet" href="../clients/fo-theme.css?v=20261205-2">
-<link rel="stylesheet" href="my.css?v=20261208-3">
+<link rel="stylesheet" href="my.css?v=20261208-4">
 </head>
 <body class="auth-page fo-v2">
 
@@ -93,7 +93,18 @@
       <a class="mh-tile" href="../market/" data-icon="news"><i></i><b>財經日報</b><span>每天早上 9 點更新</span></a>
       <a class="mh-tile" href="../stock/" id="mh-stock" data-icon="chart" data-lock="1"><i></i><b>東石行情</b><span>台股、美股、基金報價</span></a>
     </div>
+    <a class="mh-car" href="#" id="mh-car" hidden></a>
     <p class="mh-foot">保單資料僅供查閱，實際內容以保險公司保單為準。</p>
+  </section>
+
+  <!-- 我的車險／強制險 -->
+  <section id="v-car" class="mh" hidden>
+    <header class="mh-top">
+      <button type="button" class="mh-auth in" id="car-back">← 首頁</button>
+      <div class="mh-brand" style="font-size:17px">我的強制險與車險</div>
+    </header>
+    <div id="car-list"></div>
+    <p class="mh-foot">以上為東石依保險公司資料整理的投保紀錄，供查詢使用；正式保險證以保險公司核發為準。<br>需要正式電子保險證（PDF），請按「聯繫東石」，我們幫您調閱。</p>
   </section>
 
   <!-- 保單 -->
@@ -120,6 +131,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="../shared/supabase-client.js?v=20261120-2"></script>
-<script src="my.js?v=20261208-1"></script>
+<script src="my.js?v=20261208-2"></script>
 </body>
 </html>
