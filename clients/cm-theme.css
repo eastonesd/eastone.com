@@ -164,4 +164,6 @@ body .life-tabs.act-tabs .tab-btn:not([hidden]) { flex: 1 1 0; display: inline-f
 @media (max-width: 720px) {
   body.cm-v2 .topbar .tabs:not(.life-tabs) { display: flex; width: 100%; box-sizing: border-box; gap: 4px; }
   body.cm-v2 .topbar .tabs:not(.life-tabs) .tab-btn { flex: 1 1 0; min-width: 0; padding: 8px 4px; white-space: nowrap; text-align: center; }
+  body.cm-v2 .tm-members:not([hidden]) { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  body.cm-v2 .tm-members button { width: 100%; text-align: left; }
 }
