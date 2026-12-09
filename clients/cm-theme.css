@@ -161,3 +161,7 @@ body.cm-v2 .file-list-table td { vertical-align: middle; }
 body .life-tabs.act-tabs { display: flex !important; gap: 8px; width: 100%; box-sizing: border-box; }
 body .life-tabs.act-tabs .tab-btn:not([hidden]) { flex: 1 1 0; display: inline-flex; flex-direction: row; justify-content: center; align-items: center; gap: 6px; min-width: 0; }
 @media (min-width: 861px) { body .life-tabs.act-tabs { width: auto; min-width: 360px; } }
+@media (max-width: 720px) {
+  body.cm-v2 .topbar .tabs:not(.life-tabs) { display: flex; width: 100%; box-sizing: border-box; gap: 4px; }
+  body.cm-v2 .topbar .tabs:not(.life-tabs) .tab-btn { flex: 1 1 0; min-width: 0; padding: 8px 4px; white-space: nowrap; text-align: center; }
+}
