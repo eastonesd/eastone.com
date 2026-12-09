@@ -110,14 +110,20 @@ Deno.serve(async (req) => {
           await reply(ev.replyToken, "綁定碼錯誤或已過期（有效 30 分鐘）。請回到東石家族辦公室重新產生一組。");
           continue;
         }
-        await db.from("line_links").delete().eq("line_user_id", lineUserId);
+        // 同一個 LINE 可同時綁一個業務員帳號＋一個客戶專區帳號；只換掉「同類」的舊綁定（115/12/09）
+        const isPortal = async (uid: string) => ((await db.auth.admin.getUserById(uid)).data?.user?.email ?? "").endsWith("@phone.eastone.invalid");
+        const { data: u } = await db.auth.admin.getUserById(code.owner);
+        const newPortal = (u?.user?.email ?? "").endsWith("@phone.eastone.invalid");
+        const { data: olds } = await db.from("line_links").select("owner").eq("line_user_id", lineUserId);
+        for (const o of olds ?? []) {
+          if (o.owner !== code.owner && (await isPortal(o.owner)) === newPortal) await db.from("line_links").delete().eq("owner", o.owner);
+        }
         const { error } = await db.from("line_links")
           .upsert({ owner: code.owner, line_user_id: lineUserId, linked_at: new Date().toISOString() }, { onConflict: "owner" });
         if (error) throw error;
         await db.from("line_link_codes").delete().eq("code", cmd.code);
-        const { data: u } = await db.auth.admin.getUserById(code.owner);
         // 客戶專區帳號（手機註冊）只收財經日報；業務員帳號收到期提醒（主人 115/12/07）
-        if ((u?.user?.email ?? "").endsWith("@phone.eastone.invalid")) {
+        if (newPortal) {
           await reply(ev.replyToken, "連結成功！週一到週五早上 9 點會把財經日報傳到這裡。\n之後按下方選單「客戶專區」，就能直接查保單、拿強制險保險證。\n不想收時傳「解除綁定」。");
           continue;
         }
