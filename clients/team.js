@@ -1,3 +1,20 @@
+// 保單健診（主人 115/12/09）：每年在生日月的前一個月做；這輪前 10 個月內做過就算完成；沒填生日才用上次健診滿一年
+const checkupNext = (birthday, last) => {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (birthday) {
+    const bm = +birthday.slice(5, 7) - 1;
+    let s = new Date(t.getFullYear(), bm - 1, 1);
+    if ((t - new Date(s.getFullYear(), s.getMonth() + 1, 0)) / 864e5 > 31) s = new Date(t.getFullYear() + 1, bm - 1, 1);
+    const from = new Date(s); from.setMonth(from.getMonth() - 10);
+    const done = !!last && new Date(last) >= from;
+    if (done) s = new Date(s.getFullYear() + 1, s.getMonth(), 1);
+    return { date: ymd(s), month: s.getMonth() + 1, year: s.getFullYear(), byBirthday: true, done };
+  }
+  if (!last) return null;
+  const d = new Date(last); d.setFullYear(d.getFullYear() + 1);
+  return { date: ymd(d), month: d.getMonth() + 1, year: d.getFullYear(), byBirthday: false, done: false };
+};
 // ============================================================
 // 團隊頁（主管）：唯讀檢視成員的客戶——保單數、產險、上次健診、個資同意書、近期到期
 // 資料走 security definer RPC：team_clients／team_overview（只有主管能呼叫，查看會寫入 team_access_log）
@@ -63,9 +80,9 @@
     rows = (cRes.data || []).filter(Boolean).map((c) => {
       const life = (c.policies || []).filter((p) => !p.life || !['解約', '停效', '失效', '終止'].includes(p.life.status)).length;
       const pcs = pcBy.get(String(c.id).toUpperCase()) || [];
-      const due = pcs.map((p) => p.end).filter((d) => d && days(d) >= 0 && days(d) <= 60).sort()[0] || '';
+      const due = pcs.map((p) => p.end).filter((d) => d && days(d) >= 0 && days(d) <= 90).sort()[0] || '';
       const b = c.birthday; const age = b ? (() => { const [y, m, d] = b.split('-').map(Number), [ty, tm, td] = today.split('-').map(Number); return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0); })() : '';
-      const nextCheck = c.last_checkup ? (() => { const d = new Date(c.last_checkup); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); })() : '';
+      const nextCheck = checkupNext(c.birthday, c.last_checkup)?.date || '';
       return { c, life, pc: pcs.length, due, age, signed: signed.has(c.id), nextCheck };
     });
     draw();

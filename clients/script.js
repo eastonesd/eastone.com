@@ -873,6 +873,23 @@ function catalogExpandedHtml(policies) {
 
 let currentDetailId = null;
 // 健診日＋一年（2/29 → 隔年 2/28）
+// 保單健診（主人 115/12/09）：每年在生日月的前一個月做；這輪前 10 個月內做過就算完成；沒填生日才用上次健診滿一年
+const checkupNext = (birthday, last) => {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (birthday) {
+    const bm = +birthday.slice(5, 7) - 1;
+    let s = new Date(t.getFullYear(), bm - 1, 1);
+    if ((t - new Date(s.getFullYear(), s.getMonth() + 1, 0)) / 864e5 > 31) s = new Date(t.getFullYear() + 1, bm - 1, 1);
+    const from = new Date(s); from.setMonth(from.getMonth() - 10);
+    const done = !!last && new Date(last) >= from;
+    if (done) s = new Date(s.getFullYear() + 1, s.getMonth(), 1);
+    return { date: ymd(s), month: s.getMonth() + 1, year: s.getFullYear(), byBirthday: true, done };
+  }
+  if (!last) return null;
+  const d = new Date(last); d.setFullYear(d.getFullYear() + 1);
+  return { date: ymd(d), month: d.getMonth() + 1, year: d.getFullYear(), byBirthday: false, done: false };
+};
 const nextYear = (iso) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y + 1, m - 1, d)); if (t.getUTCMonth() !== m - 1) t.setUTCDate(0); return t.toISOString().slice(0, 10); };
 
 // 服務紀錄：日日行事曆「業務熊」的行程會自動記進來，也可以在這裡手動補
@@ -942,7 +959,7 @@ async function openDetail(clientId) {
           <input type="date" id="dt-checkup" value="${escHtml(c.last_checkup || "")}" max="${new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)}">
           <button type="button" class="dt-mini-btn" id="dt-checkup-today">今天</button>
         </div>
-        <em class="dt-none">${c.last_checkup ? `下次 ${escHtml(fmtDate(nextYear(c.last_checkup)))} 前` : "尚未登錄"}</em>
+        <em class="dt-none">${(() => { const k = checkupNext(c.birthday, c.last_checkup); return k ? (k.byBirthday ? `下次 ${k.year - 1911} 年 ${k.month} 月（生日前一個月）` : `下次 ${escHtml(fmtDate(k.date))} 前`) : "尚未登錄"; })()}</em>
       </div>
       <div class="detail-cell dt-cs">
         <span>個資同意書</span>
