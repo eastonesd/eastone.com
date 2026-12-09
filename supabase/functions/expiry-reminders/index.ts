@@ -263,13 +263,13 @@ async function bookingRemind(db: ReturnType<typeof adminClient>, dryRun: boolean
     const t = tw(Date.parse(st));
     if (t.toISOString().slice(0, 10) !== tomorrow) continue;
     const who = (b.line_name || b.name || "").trim();
-    const { data: cs } = await db.from("line_contacts").select("line_user_id").eq("display_name", who);
+    const { data: cs } = await db.from("line_contacts").select("line_user_id, display_name").eq("display_name", who);
     if (!cs || cs.length !== 1) { out.push({ id: b.id, skip: `LINE 好友對到 ${cs?.length ?? 0} 人` }); continue; }
     const hm = t.toISOString().slice(11, 16);
     const md = `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
     const wk = "日一二三四五六"[t.getUTCDay()];
-    const where = b.mode === "實體" && b.area ? `，地點在${b.area}附近` : b.mode ? `（${b.mode}）` : "";
-    const text = `${b.name || who} 您好，我是東石家族辦公室的東逵 😊\n提醒您，我們約在明天 ${md}（${wk}）${hm}${where}。\n方便的話回覆「確認」；如果時間需要調整，也直接跟我說就好，明天見！`;
+    const where = b.mode === "實體" && b.area ? `地點在${b.area}` : b.mode ? `這次是${b.mode}面談` : "";
+    const text = `${cs[0].display_name}午安～我是東逵😊\n提醒您，我們明天${md}（${wk}）${hm}有預約\n${where ? where + "\n" : ""}沒問題的話回覆「確認」，如果要調整時間可以跟我說，明天見！`;
     if (dryRun) { out.push({ id: b.id, to: who, text }); continue; }
     const res = await lineApi("push", tok, { to: cs[0].line_user_id, messages: [{ type: "text", text }] });
     if (res.ok) await db.from("booking_client_remind_log").insert({ booking_id: b.id });
