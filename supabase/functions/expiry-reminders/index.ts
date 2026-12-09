@@ -10,6 +10,8 @@
 //          沒綁 Discord 帳號或私訊不通才用 Secret DISCORD_REPORT_WEBHOOK 發到頻道；兩者都沒有就照常發 LINE，避免漏收（主人 115/12/03）
 // 財經日報訂閱者（report_subscribers：客戶的 LINE，不需要帳號；主人 115/12/07）：只收日報圖，記在 report_subscriber_log。
 // body {"find_followers": true}：列出官方帳號好友的顯示名稱與 LINE ID，用來把客戶加進訂閱者。
+// body {"booking_remind": true}：每天 12:00 呼叫，對明天已確認的面談，用官方 LINE 提醒客戶本人
+//   （LINE 好友名稱＝預約單上的 LINE 名稱、且只對到一人才發；同一筆只發一次，記在 booking_client_remind_log；主人 115/12/10）。
 // 呼叫時必須帶 x-cron-token。body {"dry_run": true}：只回報會發什麼。
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
@@ -115,6 +117,7 @@ Deno.serve(async (req) => {
     }));
     return json({ followers: people });
   }
+  if (body.booking_remind) return json(await bookingRemind(db, dryRun));
   const todayIso = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
   // 推播只在平日跑：週末到期的家族待辦，下一個平日補提醒（往回看 7 天、還沒提醒過的）
   const weekAgo = new Date(Date.parse(todayIso) - 7 * 864e5).toISOString().slice(0, 10);
@@ -241,3 +244,36 @@ Deno.serve(async (req) => {
   }
   return json({ today: todayIso, dry_run: dryRun, report_ready: !!report, discord_ready: !!discordHook, recipients: report_.length, report: report_ });
 });
+
+// 明天的面談：官方 LINE 提醒客戶
+async function bookingRemind(db: ReturnType<typeof adminClient>, dryRun: boolean) {
+  const tok = Deno.env.get("LINE_CHANNEL_ACCESS_TOKEN") ?? "";
+  const tw = (t: number) => new Date(t + 8 * 3600_000);
+  const tomorrow = tw(Date.now() + 864e5).toISOString().slice(0, 10);
+  const { data: bks } = await db.from("bookings").select("id, name, line_name, mode, area, confirmed_slot").eq("status", "confirmed").not("confirmed_slot", "is", null);
+  const ids = (bks ?? []).map((b) => b.confirmed_slot);
+  const { data: slots } = ids.length ? await db.from("booking_slots").select("id, start_at").in("id", ids) : { data: [] };
+  const S = new Map((slots ?? []).map((s) => [s.id, s.start_at as string]));
+  const { data: done } = await db.from("booking_client_remind_log").select("booking_id");
+  const sent = new Set((done ?? []).map((d) => d.booking_id));
+  const out: unknown[] = [];
+  for (const b of bks ?? []) {
+    const st = S.get(b.confirmed_slot);
+    if (!st || sent.has(b.id)) continue;
+    const t = tw(Date.parse(st));
+    if (t.toISOString().slice(0, 10) !== tomorrow) continue;
+    const who = (b.line_name || b.name || "").trim();
+    const { data: cs } = await db.from("line_contacts").select("line_user_id").eq("display_name", who);
+    if (!cs || cs.length !== 1) { out.push({ id: b.id, skip: `LINE 好友對到 ${cs?.length ?? 0} 人` }); continue; }
+    const hm = t.toISOString().slice(11, 16);
+    const md = `${t.getUTCMonth() + 1}/${t.getUTCDate()}`;
+    const wk = "日一二三四五六"[t.getUTCDay()];
+    const where = b.mode === "實體" && b.area ? `，地點在${b.area}附近` : b.mode ? `（${b.mode}）` : "";
+    const text = `${b.name || who} 您好，我是東石家族辦公室的東逵 😊\n提醒您，我們約在明天 ${md}（${wk}）${hm}${where}。\n方便的話回覆「確認」；如果時間需要調整，也直接跟我說就好，明天見！`;
+    if (dryRun) { out.push({ id: b.id, to: who, text }); continue; }
+    const res = await lineApi("push", tok, { to: cs[0].line_user_id, messages: [{ type: "text", text }] });
+    if (res.ok) await db.from("booking_client_remind_log").insert({ booking_id: b.id });
+    out.push({ id: b.id, to: who, ok: res.ok, status: res.status });
+  }
+  return { tomorrow, results: out };
+}
