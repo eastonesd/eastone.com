@@ -175,7 +175,7 @@
   }
 
   // ---------- 我的基金：投資型保單連結標的與基金的淨值、報酬、配息（資料：東石行情，政府開放資料） ----------
-  const FUND_DATA = 'https://eastonesd.github.io/stock/data/funds/';
+  const FUND_DATA = 'https://eastonesd.github.io/official/data/funds/';
   const rocD = (d) => `${+d.slice(0, 4) - 1911}/${d.slice(5, 7)}/${d.slice(8, 10)}`;
   const pctTxt = (x) => (x == null || !isFinite(x) ? '—' : `${x > 0 ? '+' : ''}${(x * 100).toFixed(1)}%`);
   const csvRows = async (path) => {

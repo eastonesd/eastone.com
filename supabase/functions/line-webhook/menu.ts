@@ -5,8 +5,8 @@
 // 只有客戶專區帳號綁定過 LINE 的客戶看得到自己的資料（line_client_summary）
 // ============================================================
 const NAVY = "#1B2A4A", GOLD = "#B8892B", CREAM = "#FBF8F0", INK = "#16213A", MUTED = "#8A93A6";
-const MY = "https://eastonesd.github.io/eastone.com/my/";
-const REPORT_BASE = "https://raw.githubusercontent.com/eastonesd/eastone.com/daily-report";
+const MY = "https://eastonesd.github.io/official/my/";
+const REPORT_BASE = "https://raw.githubusercontent.com/eastonesd/official/daily-report";
 
 export type Car = { id: number; plate?: string; vehicle_type?: string; cert?: string; company?: string; policy_no?: string; start?: string; end?: string };
 export type Summary = { name?: string; life: { policy_no?: string; company?: string; name?: string; status?: string; insured?: string }[]; cars: Car[] };

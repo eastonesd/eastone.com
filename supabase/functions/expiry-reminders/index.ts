@@ -17,7 +17,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 import { buildReminderTexts, daysUntil, type DueRow, lineApi } from "./line.ts";
 
-const REPORT_BASE = "https://raw.githubusercontent.com/eastonesd/eastone.com/daily-report";
+const REPORT_BASE = "https://raw.githubusercontent.com/eastonesd/official/daily-report";
 const FINAL_DAYS = 10;
 
 function adminClient() {

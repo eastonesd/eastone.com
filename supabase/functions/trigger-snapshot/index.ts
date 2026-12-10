@@ -2,11 +2,11 @@
 // 每天 08:25（台北時間）由資料庫排程呼叫：請 GitHub 立刻執行「Daily market snapshot」拍財經日報截圖。
 // GitHub 自己的排程偶爾會延遲或漏跑，這裡是主要觸發；GitHub 排程當備援。
 // 呼叫時必須帶 x-cron-token（存在資料庫 Vault 裡的通行碼），否則拒絕。
-// 需要的 Secret：GITHUB_TOKEN（只對 eastonesd/eastone.com 有「Actions：讀寫」權限的 fine-grained token）
+// 需要的 Secret：GITHUB_TOKEN（只對 eastonesd/official 有「Actions：讀寫」權限的 fine-grained token）
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 
-const REPO = "eastonesd/eastone.com";
+const REPO = "eastonesd/official";
 const WORKFLOW = "daily-snapshot.yml";
 
 function adminClient() {

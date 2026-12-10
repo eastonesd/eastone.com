@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 
 const outDir = process.argv[2] || "out";
-const SITE_URL = process.env.SITE_URL || "https://eastonesd.github.io/eastone.com/market/index.html";
+const SITE_URL = process.env.SITE_URL || "https://eastonesd.github.io/official/market/index.html";
 
 // 台北時間的今天（YYYY-MM-DD）
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" }).format(new Date());

@@ -6,7 +6,7 @@
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 // 計算核心直接讀網站上的 clients/finance-calc.js，與資產負債頁永遠同一版
-const CALC_URL = "https://eastonesd.github.io/eastone.com/clients/finance-calc.js";
+const CALC_URL = "https://eastonesd.github.io/official/clients/finance-calc.js";
 // deno-lint-ignore no-explicit-any
 let C: any = null;
 async function loadCalc() {
@@ -18,7 +18,7 @@ async function loadCalc() {
   if (!C) throw new Error("FinCalc 載入失敗");
   return C;
 }
-const STOCK_SITE = "https://eastonesd.github.io/stock/";
+const STOCK_SITE = "https://eastonesd.github.io/official/";
 const TABLES: Record<string, string> = {
   assets: "fin_assets", assetValues: "fin_asset_values", liabilities: "fin_liabilities", liabilityBalances: "fin_liability_balances",
   collateralLinks: "fin_collateral_links", fundingLinks: "fin_funding_links", cashEvents: "fin_cash_events",

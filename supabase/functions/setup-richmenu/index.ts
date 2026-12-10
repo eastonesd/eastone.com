@@ -10,8 +10,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 
 const NAME = "eastone-main";
-const imageUrl = (ref: string) => `https://raw.githubusercontent.com/eastonesd/eastone.com/${ref}/tools/line-richmenu.jpg`;
-const BASE = "https://eastonesd.github.io/eastone.com/";
+const imageUrl = (ref: string) => `https://raw.githubusercontent.com/eastonesd/official/${ref}/tools/line-richmenu.jpg`;
+const BASE = "https://eastonesd.github.io/official/";
 const LINKS = {
   book: `${BASE}book.html?utm_source=line&utm_medium=richmenu`,
   my: `${BASE}my/`,
