@@ -103,3 +103,4 @@
 .cs-tbl th, .cs-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--f-line2, #EFE9DC); text-align: center; color: var(--f-ink, #16213A); font-weight: 400; }
 .cs-tbl thead th { background: var(--f-panel2, #FBF8F2); color: var(--f-gold, #B07F22); }
 .cs-tbl tbody th { position: sticky; left: 0; background: var(--f-panel, #fff); text-align: left; font-weight: 500; }
+.cs-sms{margin-top:10px;width:100%}

@@ -28,6 +28,9 @@
   const needFields = (d) => (d.scope === 'c' ? ['new_c_no'] : d.scope === 'v' ? ['new_v_no'] : d.combo ? ['new_no'] : ['new_c_no', 'new_v_no']);
   const FIELD_NAME = { new_no: '新保單號（二合一）', new_c_no: '新強制險保單號', new_v_no: '新任意險保單號' };
   const cleanSubj = (t) => String(t || '').replace(/\b(?:[A-Z]{2}|\d{2})\d{6}/g, '').replace(/\s{2,}/g, ' ').trim();
+  // 續保確認簡訊公版（主人 115/12/11 定稿）：稱呼用被保險人名字後兩個字（兩個字的名字就用全名）
+  const callName = (n) => { const t = String(n || '').trim(); return t.length > 2 ? t.slice(-2) : t; };
+  const renewSms = (d) => `${callName(d.client)}您好，我是東逵。您的車險 ${roc(d.expiry).replace(/\./g, '/') || '（到期日）'} 到期，請問要照原方案續保嗎？有要調整保障或資料有變動都可以跟我說，回覆「續保」我就幫您處理報價。謝謝！`;
   const normPlate = (p) => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   function commDate(base) {                          // 15 號（含）以前 → 當月底；以後 → 次月底
     const [y, m, d] = String(base || today()).slice(0, 10).split('-').map(Number);
@@ -338,6 +341,7 @@
     const newNo = needFields(d).map((k) => kv(FIELD_NAME[k], d[k])).join('');
     wrap().innerHTML = `<div class="card cs-card"><button type="button" class="btn btn-ghost" id="csBack">‹ 案件清單</button>
       <div class="cs-dh"><b>${e(d.client)}</b><span class="cs-type t-${e(d.type)}">${TYPE[d.type] || ''}</span><button type="button" class="cs-edit" id="csEdit">修改</button></div>
+      ${d.type === 'renew' ? '<button type="button" class="btn btn-secondary cs-sms" id="csSms">複製續保確認簡訊</button>' : ''}
       <div class="cs-m">${[d.subject, d.insurer, `${d.source === 'tpbu' ? '思穎掛件' : '我自己開'} ${roc(r.created_at)}`].filter(Boolean).map(e).join('・')}</div>
       <div class="cs-sec">
         ${kv('舊強制險保單號', d.old_c_no)}${kv('舊任意險保單號', d.old_v_no)}${kv('舊單到期日', roc(d.expiry))}
@@ -359,6 +363,8 @@
     const W = wrap();
     W.querySelector('#csBack').onclick = () => { cur = null; renderList(); };
     W.querySelector('#csEdit').onclick = () => renderForm(r);
+    const sms = W.querySelector('#csSms');
+    if (sms) sms.onclick = async () => { try { await navigator.clipboard.writeText(renewSms(d)); sms.textContent = '已複製 ✓'; } catch { prompt('複製這段簡訊：', renewSms(d)); } };
     if (W.querySelector('#csRcpt')) paintReceipts(r, W.querySelector('#csRcpt'));
     const sh = W.querySelector('#csShow');
     if (sh) sh.onclick = () => { const el = W.querySelector('#csCard'), on = sh.dataset.on === '1';
