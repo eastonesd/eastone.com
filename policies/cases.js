@@ -87,7 +87,10 @@
     const nStuck = open.filter((x) => x.i.stuck).length;
     const ym = today().slice(0, 7);
     const nComm = live.filter((x) => String(autoComm(x.r.data)).startsWith(ym)).length;
-    const list = live.filter((x) => (showClosed ? x.i.closed : !x.i.closed) && (filter === 'all' || x.r.data.type === filter));
+    // 結案了但新保單號還沒填的，留在進行中清單提醒補單號
+    const needNo = (r) => r.data.type !== 'endorse' && !(r.data.combo ? r.data.new_no : (r.data.new_c_no || r.data.new_v_no));
+    live.forEach((x) => { x.i.missing = x.i.closed && needNo(x.r); });
+    const list = live.filter((x) => (showClosed ? x.i.closed && !x.i.missing : (!x.i.closed || x.i.missing)) && (filter === 'all' || x.r.data.type === filter));
     list.sort((a, b) => (b.i.stuck - a.i.stuck) || new Date(b.r.updated_at) - new Date(a.r.updated_at));
     wrap().innerHTML = `<div class="card cs-card">
       <div class="cs-top"><div class="step-title">產險案件</div><button type="button" class="btn btn-primary" id="csNew">＋ 開案</button></div>
@@ -97,7 +100,7 @@
       <div class="cs-list">${list.length ? list.map(({ r, i }) => { const cd = autoComm(r.data); return `<button type="button" class="cs-item${i.stuck ? ' stuck' : ''}" data-id="${r.id}">
         <div class="cs-h"><b>${e(r.data.client || '（未填客戶）')}</b><small>${e(r.data.subject || '')}</small><span class="cs-type t-${e(r.data.type)}">${TYPE[r.data.type] || ''}</span></div>
         ${bar(i)}
-        <div class="cs-n">${i.closed ? '<span>已結案</span>' : `<span>下一步：<b>${e(i.next)}</b></span>`}<em class="${i.stuck ? 'red' : ''}">${i.stuck ? `卡 ${i.idle} 天` : ''}</em></div>
+        <div class="cs-n">${i.missing ? '<span>已送件・<b>待補新保單號</b></span>' : i.closed ? '<span>已結案</span>' : `<span>下一步：<b>${e(i.next)}</b></span>`}<em class="${i.stuck ? 'red' : ''}">${i.stuck ? `卡 ${i.idle} 天` : ''}</em></div>
         <div class="cs-m">${[r.data.source === 'tpbu' ? '思穎掛件' : '我自己開', r.data.insurer, r.data.start ? `起保 ${roc(r.data.start)}` : '', cd ? `入佣 ${roc(cd)}` : '', `${agoTxt(i.idle)}更新`].filter(Boolean).map(e).join('・')}</div></button>`; }).join('')
         : `<p class="cs-none">${showClosed ? '還沒有結案的案件。' : '目前沒有進行中的案件，按「＋ 開案」新增。'}</p>`}</div>
       ${list.length && !showClosed ? '<p class="cs-hint">卡住 3 天以上的排最上面</p>' : ''}</div>`;
