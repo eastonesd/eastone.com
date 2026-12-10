@@ -9,7 +9,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const C = FinCalc;
-  const STOCK_SITE = 'https://eastonesd.github.io/eastone.stock/';
+  const STOCK_SITE = 'https://eastonesd.github.io/stock/';
   const CATS = { cash: '活存／現金', deposit: '定存', fund: '基金', stock: '股票／ETF', mcn: '境外結構性商品', investment_policy: '投資型保單／年金', savings_policy: '儲蓄險', house: '房屋（含基地）', land: '土地', equity: '公司股權／未上市', vehicle: '車輛', other: '其他' };
   const LIAB = { mortgage: '房貸', policy_loan: '保單借款', securities_loan: '基金質借', other: '其他借款' };
   const PURPOSE = { hot: '熱錢', cold: '冷錢', none: '未分類' };

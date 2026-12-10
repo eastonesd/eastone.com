@@ -12,7 +12,7 @@
 // ============================================================
 import { createClient } from "npm:@supabase/supabase-js@2.117.3";
 
-const DATA = "https://eastonesd.github.io/eastone.stock/data/funds/";
+const DATA = "https://eastonesd.github.io/stock/data/funds/";
 const API = "https://discord.com/api/v10";
 const GOLD = 0xf5b43a;
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });

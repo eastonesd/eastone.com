@@ -11,7 +11,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const C = FinCalc, W = 10000;
   const MIN_ASSETS = 10000000; // 門檻：總資產八位數
-  const SCEN_URL = 'https://eastonesd.github.io/eastone.stock/data/macro/scenarios.json';
+  const SCEN_URL = 'https://eastonesd.github.io/stock/data/macro/scenarios.json';
   // 各情境期間台灣央行重貼現率的升幅（百分點；降息或不變記 0），房貸利率以此估算
   const CBC_RISE = { 2008: 0, 2015: 0, 2020: 0, 2022: 0.625 };
   const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);

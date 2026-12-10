@@ -57,7 +57,7 @@
     const next = new URLSearchParams(location.search).get('next') || '';
     // 系統內的頁面才導回去（可帶 ?id=… 與 #分頁），其他一律回首頁
     // 東石行情（另一個 repo，同網域）登入後回到診股
-    if (/^eastone\.stock\/index\.html/.test(next)) return '../eastone.stock/';
+    if (/^stock\/index\.html/.test(next)) return '../stock/';
     return /^(index\.html|clients\/(index|policy|checkup|report|finance|tax)\.html|stock\/index\.html|policies\/index\.html|kb\/index\.html)(\?[\w=&%.-]*)?(#[\w=-]*)?$/.test(next) ? next : 'index.html';
   }
 

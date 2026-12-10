@@ -9,7 +9,7 @@
   "use strict";
 
   // 整合進東石保險：淨值資料仍由原 eastone.stock repo 的 GitHub Actions 每天更新，直接讀那邊
-  const BASE = "/eastone.stock/data/funds/";
+  const BASE = "/stock/data/funds/";
   let indexPromise = null;
 
   function loadIndex(refresh) {

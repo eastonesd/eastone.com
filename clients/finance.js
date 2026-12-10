@@ -214,7 +214,7 @@ async function refreshFx() {
 // 基金：東石行情每天收集的投信投顧公會（境內）／集保結算所（境外）淨值 → data/funds/index.json
 // 股票：FinMind（台股 TaiwanStockPrice、美股 USStockPrice 收盤價），沿用東石行情存在本機的 FinMind 金鑰
 // 只送商品代號，不送客戶、數量或金額；失敗時保留原本估值
-const STOCK_SITE = 'https://eastonesd.github.io/eastone.stock/';
+const STOCK_SITE = 'https://eastonesd.github.io/stock/';
 const FINMIND = 'https://api.finmindtrade.com/api/v4/data';
 let fundIndex = null;
 let lastQuoteAt = null;

@@ -18,7 +18,7 @@ async function loadCalc() {
   if (!C) throw new Error("FinCalc 載入失敗");
   return C;
 }
-const STOCK_SITE = "https://eastonesd.github.io/eastone.stock/";
+const STOCK_SITE = "https://eastonesd.github.io/stock/";
 const TABLES: Record<string, string> = {
   assets: "fin_assets", assetValues: "fin_asset_values", liabilities: "fin_liabilities", liabilityBalances: "fin_liability_balances",
   collateralLinks: "fin_collateral_links", fundingLinks: "fin_funding_links", cashEvents: "fin_cash_events",
