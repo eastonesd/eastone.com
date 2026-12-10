@@ -24,6 +24,9 @@
   const daysAgo = (iso) => Math.floor((Date.now() - new Date(iso)) / 864e5);
   const agoTxt = (n) => (n <= 0 ? '今天' : n === 1 ? '昨天' : `${n} 天前`);
   const fmtCard = (n) => String(n || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
+  // 本次投保範圍：both 強制＋任意（可二合一）／c 只有強制險／v 只有任意險 → 出單時必填的新保單號欄位
+  const needFields = (d) => (d.scope === 'c' ? ['new_c_no'] : d.scope === 'v' ? ['new_v_no'] : d.combo ? ['new_no'] : ['new_c_no', 'new_v_no']);
+  const FIELD_NAME = { new_no: '新保單號（二合一）', new_c_no: '新強制險保單號', new_v_no: '新任意險保單號' };
   const normPlate = (p) => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   function commDate(base) {                          // 15 號（含）以前 → 當月底；以後 → 次月底
     const [y, m, d] = String(base || today()).slice(0, 10).split('-').map(Number);
@@ -88,7 +91,7 @@
     const ym = today().slice(0, 7);
     const nComm = live.filter((x) => String(autoComm(x.r.data)).startsWith(ym)).length;
     // 結案了但新保單號還沒填的，留在進行中清單提醒補單號
-    const needNo = (r) => r.data.type !== 'endorse' && !(r.data.combo ? r.data.new_no : (r.data.new_c_no || r.data.new_v_no));
+    const needNo = (r) => r.data.type !== 'endorse' && needFields(r.data).some((k) => !r.data[k]);
     live.forEach((x) => { x.i.missing = x.i.closed && needNo(x.r); });
     const list = live.filter((x) => (showClosed ? x.i.closed && !x.i.missing : (!x.i.closed || x.i.missing)) && (filter === 'all' || x.r.data.type === filter));
     list.sort((a, b) => (b.i.stuck - a.i.stuck) || new Date(b.r.updated_at) - new Date(a.r.updated_at));
@@ -129,10 +132,11 @@
           <label>任意險保單號<input name="old_v_no" value="${e(d.old_v_no)}"></label>
           <label>舊單到期日<input type="date" name="expiry" value="${e(d.expiry)}"></label></fieldset>
         <fieldset class="cs-fs" data-for="new renew"><legend>新保單</legend>
-          <label class="cs-chk"><input type="checkbox" name="combo"${d.combo ? ' checked' : ''}> 強制險＋任意險同一張（二合一）</label>
-          <label class="cs-combo">新保單號<input name="new_no" value="${e(d.new_no)}" placeholder="出單後再填"></label>
-          <label class="cs-split">新強制險保單號<input name="new_c_no" value="${e(d.new_c_no)}" placeholder="出單後再填"></label>
-          <label class="cs-split">新任意險保單號<input name="new_v_no" value="${e(d.new_v_no)}" placeholder="出單後再填"></label>
+          <label>本次投保<select name="scope"><option value="both"${(d.scope || 'both') === 'both' ? ' selected' : ''}>強制險＋任意險</option><option value="c"${d.scope === 'c' ? ' selected' : ''}>只有強制險</option><option value="v"${d.scope === 'v' ? ' selected' : ''}>只有任意險</option></select></label>
+          <label class="cs-chk cs-both"><input type="checkbox" name="combo"${d.combo ? ' checked' : ''}> 強制險＋任意險同一張（二合一）</label>
+          <label class="cs-combo">新保單號<input name="new_no" value="${e(d.new_no)}" placeholder="出單時填"></label>
+          <label class="cs-split">新強制險保單號<input name="new_c_no" value="${e(d.new_c_no)}" placeholder="出單時填"></label>
+          <label class="cs-split">新任意險保單號<input name="new_v_no" value="${e(d.new_v_no)}" placeholder="出單時填"></label>
           <label>保期起算日<input type="date" name="start" value="${e(d.start)}"></label>
           <label>預計佣金發放日<input type="date" name="comm_date" value="${e(d.comm_manual ? d.comm_date : autoComm(d))}"><small class="cs-tip">出單日 15 號（含）以前 → 當月底；16 號以後 → 次月底。自動算，要改可以直接改。</small></label></fieldset>
         <fieldset class="cs-fs" data-for="new renew"><legend>信用卡（繳保費用）</legend>
@@ -147,13 +151,14 @@
     const sync = () => {
       const t = $f('type').value;
       F.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(t); });
-      const c = $f('combo').checked;
+      const sc = $f('scope').value, c = sc === 'both' && $f('combo').checked;
+      F.querySelector('.cs-both').hidden = sc !== 'both';
       F.querySelectorAll('.cs-combo').forEach((el) => { el.hidden = !c; });
-      F.querySelectorAll('.cs-split').forEach((el) => { el.hidden = c; });
+      F.querySelectorAll('.cs-split').forEach((el) => { el.hidden = c || (sc === 'c' && el.querySelector('[name=new_v_no]')) || (sc === 'v' && el.querySelector('[name=new_c_no]')); });
       F.querySelector('.cs-other').hidden = $f('insurer_sel').value !== '其他';
     };
     sync();
-    ['type', 'combo', 'insurer_sel'].forEach((n) => $f(n).addEventListener('change', sync));
+    ['type', 'combo', 'insurer_sel', 'scope'].forEach((n) => $f(n).addEventListener('change', sync));
     // 車牌：手機用 email 鍵盤（會直接跳英文輸入法），打進來一律轉大寫、只留英數和 -
     $f('plate').addEventListener('input', (ev) => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); if (v !== ev.target.value) ev.target.value = v; });
     $f('card_no').addEventListener('input', (ev) => { ev.target.value = fmtCard(ev.target.value).slice(0, 23); });
@@ -191,7 +196,7 @@
         type, source: f.source, client: f.client.trim(), subject: f.subject.trim(), insurer,
         plate: type === 'renew' ? f.plate || '' : '', src_policy: type === 'renew' ? link : null,
         old_c_no: f.old_c_no || '', old_v_no: f.old_v_no || '', expiry: f.expiry || '',
-        combo: !!f.combo, new_no: f.new_no || '', new_c_no: f.new_c_no || '', new_v_no: f.new_v_no || '',
+        scope: f.scope || 'both', combo: f.scope === 'both' && !!f.combo, new_no: f.new_no || '', new_c_no: f.new_c_no || '', new_v_no: f.new_v_no || '',
         start: f.start || '', comm_manual: commTouched, comm_date: f.comm_date || '',
         card_holder: (f.card_holder || '').trim(), card_bank: (f.card_bank || '').trim(), card_exp: f.card_exp || '',
         card_no: (f.card_no || '').replace(/\D/g, ''),
@@ -224,7 +229,7 @@
     cur = r;
     const i = info(r), d = r.data, cd = autoComm(d);
     const kv = (k, v) => (v ? `<div class="cs-kv"><span>${k}</span><b>${e(v)}</b></div>` : '');
-    const newNo = d.combo ? kv('新保單號（二合一）', d.new_no) : kv('新強制險保單號', d.new_c_no) + kv('新任意險保單號', d.new_v_no);
+    const newNo = needFields(d).map((k) => kv(FIELD_NAME[k], d[k])).join('');
     wrap().innerHTML = `<div class="card cs-card"><button type="button" class="btn btn-ghost" id="csBack">‹ 案件清單</button>
       <div class="cs-dh"><b>${e(d.client)}</b><span class="cs-type t-${e(d.type)}">${TYPE[d.type] || ''}</span><button type="button" class="cs-edit" id="csEdit">修改</button></div>
       <div class="cs-m">${[d.subject, d.insurer, `${d.source === 'tpbu' ? '思穎掛件' : '我自己開'} ${roc(r.created_at)}`].filter(Boolean).map(e).join('・')}</div>
@@ -254,7 +259,18 @@
     W.querySelectorAll('.cs-step').forEach((b) => b.onclick = async () => {
       const k = Number(b.dataset.k), done = { ...(r.data.done || {}) };
       if (done[k]) { for (let j = k; j < i.steps.length; j++) delete done[j]; }       // 取消：這步之後一起取消
-      else { for (let j = 0; j <= k; j++) if (!done[j]) done[j] = today(); }          // 打勾：前面沒勾的一起補勾
+      else {
+        const iss = ISSUE_STEP[r.data.type];
+        if (iss !== undefined && k >= iss) {                        // 出單：一定要填新保單號
+          for (const f of needFields(r.data)) {
+            if (r.data[f]) continue;
+            const v = (prompt(`出單了，請填${FIELD_NAME[f]}：`) || '').trim();
+            if (!v) { alert(`沒有${FIELD_NAME[f]}不能打勾「出單」。`); return; }
+            r.data[f] = v;
+          }
+        }
+        for (let j = 0; j <= k; j++) if (!done[j]) done[j] = today();               // 打勾：前面沒勾的一起補勾
+      }
       r.data.done = done;
       r.data.closed = Object.keys(done).length >= i.steps.length;
       if (!r.data.comm_manual) r.data.comm_date = autoComm(r.data);
