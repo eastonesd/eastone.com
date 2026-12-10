@@ -1415,7 +1415,7 @@ function resetWizard() {
 
 // ---------- list view ----------
 // ========================= 分頁切換 =========================
-const VIEWS = { form: 'wizardWrap', list: 'listWrap', detail: 'detailWrap', codes: 'codesWrap' };
+const VIEWS = { form: 'wizardWrap', list: 'listWrap', detail: 'detailWrap', codes: 'codesWrap', cases: 'casesWrap' };
 const pcWide = () => window.matchMedia('(min-width: 1100px)').matches;
 let pcCur = null;           // 目前資料卡顯示的保單
 function setView(v) {
@@ -1429,6 +1429,7 @@ function setView(v) {
   document.getElementById('navForm').classList.toggle('active', tab === 'form');
   document.getElementById('navList').classList.toggle('active', tab === 'list');
   document.getElementById('navCodes').classList.toggle('active', tab === 'codes');
+  document.getElementById('navCases').classList.toggle('active', tab === 'cases');
   if (window.closePicker) window.closePicker();
 }
 
@@ -1843,6 +1844,7 @@ document.getElementById('navForm').addEventListener('click', (e) => {
   if (doneScreenActive) { resetWizard(); } else { showForm(); }
 });
 document.getElementById('navList').addEventListener('click', (e) => { e.preventDefault(); showList(); });
+document.getElementById('navCases').addEventListener('click', (e) => { e.preventDefault(); showCases(); });
 document.getElementById('stepTag').addEventListener('click', () => {
   if (doneScreenActive) resetWizard();
 });
@@ -1891,6 +1893,7 @@ requireLogin('../').then((user) => {
   if (VIEW_OWNER) return startMemberView();
   // 從客戶資料卡點產險保單過來（#list）直接開保單彙總
   if (location.hash === '#list') showList();
+  else if (location.hash === '#cases') showCases();
   else {
     // 從客戶資料卡「新增產險保單」過來：帶入被保人基本資料
     const cid = new URLSearchParams(location.search).get('client');
@@ -1922,6 +1925,7 @@ async function prefillFromClient(id) {
 // 主管唯讀檢視成員的產險保單（?owner=<成員 uid>）：只留保單彙總、詳細資料與條款，不能新增／修改／刪除／匯入
 async function startMemberView() {
   document.getElementById('navForm').hidden = true;
+  document.getElementById('navCases').hidden = true;
   document.getElementById('btnImportBackup').hidden = true;
   const bar = document.getElementById('memberBar');
   bar.hidden = false;

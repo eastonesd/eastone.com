@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="style.css?v=20261202-1">
 <link rel="stylesheet" href="../clients/fo-theme.css?v=20261208-3">
 <link rel="stylesheet" href="../clients/cm-theme.css?v=20261209-2">
+<link rel="stylesheet" href="cases.css?v=20261211-1">
 <style>.cert-box{margin-top:18px}.cert-row{font-size:.9rem;color:var(--f-sub,#555);margin:6px 0 10px}.cert-img{max-width:100%;border-radius:12px;border:1px solid var(--f-line,#ddd)}.cert-act{display:flex;gap:10px;margin-top:10px}.cert-act label{cursor:pointer}</style>
 </head>
 <body class="fo-v2 cm-v2" data-cm="pc" data-cm-root="../">
@@ -42,6 +43,7 @@
   <nav class="tabs">
     <button type="button" class="tab-btn active" id="navForm">＋ 新增保單</button>
     <button type="button" class="tab-btn" id="navList">📁 保單彙總</button>
+    <button type="button" class="tab-btn" id="navCases">📋 案件</button>
     <button type="button" class="tab-btn" id="navCodes">⚙ 保單條款</button>
   </nav>
 </header>
@@ -96,6 +98,9 @@
 </div>
 </div>
 
+<!-- 產險案件追蹤 -->
+<div id="casesWrap" style="display:none;"></div>
+
 <!-- 保單條款 -->
 <div id="codesWrap" style="display:none;">
   <div class="card">
@@ -118,8 +123,9 @@
 <script src="zipcodes.js?v=20261116-1"></script>
 <script src="db.js?v=20261130-1"></script>
 <script src="../clients/picker.js?v=20261116-1"></script>
-<script src="script.js?v=20261208-1"></script>
+<script src="script.js?v=20261211-1"></script>
 <script src="clauses.js?v=20261202-1"></script>
+<script src="cases.js?v=20261211-1"></script>
 <script src="../shared/cm-nav.js?v=20261130-1"></script>
 </body>
 </html>

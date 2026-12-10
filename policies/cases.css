@@ -1,0 +1,59 @@
+/* 產險案件追蹤（115/12/11）：用家辦 fo-v2 的色票變數，深色模式自動跟著換 */
+.cs-card { max-width: 720px; margin: 0 auto; }
+.cs-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.cs-top .step-title { margin: 0; flex: 1; }
+.cs-kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.cs-kpi div { background: var(--f-panel2, #FBF8F2); border: 1px solid var(--f-line, #E6DECB); border-radius: 12px; padding: 8px 12px; }
+.cs-kpi b { display: block; font-size: 22px; color: var(--f-ink, #16213A); }
+.cs-kpi span { font-size: 12px; color: var(--f-muted, #8A93A6); }
+.cs-kpi .due b { color: var(--f-gold, #B07F22); }
+.cs-kpi .stk b { color: var(--f-red, #B4452F); }
+.cs-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.cs-filter button { border: 1px solid var(--f-line, #E6DECB); background: transparent; color: var(--f-sub, #4A556E); border-radius: 99px; padding: 5px 12px; font-size: 13px; cursor: pointer; font-family: inherit; }
+.cs-filter button.on { background: var(--f-navy, #16213A); color: #fff; border-color: transparent; }
+.cs-filter .cs-closed { margin-left: auto; border: 0; }
+.cs-filter .cs-closed.on { background: transparent; color: var(--f-gold, #B07F22); }
+.cs-list { display: grid; gap: 10px; }
+.cs-item { display: block; width: 100%; text-align: left; font-family: inherit; color: var(--f-ink, #16213A); background: var(--f-panel, #fff); border: 1px solid var(--f-line, #E6DECB); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+.cs-item.stuck { border-color: var(--f-red, #B4452F); }
+.cs-h, .cs-dh { display: flex; align-items: center; gap: 8px; }
+.cs-h b { font-size: 15px; }
+.cs-h small, .cs-m { font-size: 12px; color: var(--f-muted, #8A93A6); }
+.cs-type { margin-left: auto; font-size: 11.5px; color: #fff; background: var(--f-navy, #16213A); border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+.cs-type.t-new { background: var(--f-green, #2E7552); }
+.cs-type.t-endorse { background: #7A7466; }
+.cs-bar { display: flex; gap: 4px; margin: 10px 0 8px; }
+.cs-bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--f-line, #E6DECB); }
+.cs-bar i.on { background: var(--f-gold, #B07F22); }
+.cs-bar i.cur { background: var(--f-gold-soft, #F6ECD6); outline: 1px solid var(--f-gold, #B07F22); }
+.cs-n { display: flex; align-items: center; font-size: 13.5px; }
+.cs-n b { color: var(--f-ink, #16213A); }
+.cs-n em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--f-muted, #8A93A6); }
+.cs-n em.gold { color: var(--f-gold, #B07F22); }
+.cs-n em.red { color: var(--f-red, #B4452F); }
+.cs-m { margin-top: 2px; }
+.cs-none, .cs-hint { color: var(--f-muted, #8A93A6); font-size: 13px; text-align: center; }
+.cs-dh { margin-top: 12px; }
+.cs-dh b { font-family: "Noto Serif TC", serif; font-size: 21px; }
+.cs-dh .cs-type { margin-left: 0; }
+.cs-edit { margin-left: auto; border: 1px solid var(--f-line, #E6DECB); background: transparent; color: var(--f-sub, #4A556E); border-radius: 8px; padding: 5px 12px; font-family: inherit; cursor: pointer; }
+.cs-sec { margin-top: 14px; border: 1px solid var(--f-line, #E6DECB); border-radius: 12px; padding: 10px 14px; display: grid; gap: 6px; }
+.cs-lbl { font-size: 13px; color: var(--f-muted, #8A93A6); }
+.cs-step { display: flex; align-items: center; gap: 10px; min-height: 44px; width: 100%; border: 0; background: transparent; text-align: left; font: inherit; font-size: 14.5px; color: var(--f-muted, #8A93A6); cursor: pointer; padding: 0; }
+.cs-step i { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--f-line, #E6DECB); display: grid; place-items: center; font-style: normal; font-size: 13px; box-sizing: border-box; }
+.cs-step.on { color: var(--f-ink, #16213A); }
+.cs-step.on i { background: var(--f-gold, #B07F22); border-color: var(--f-gold, #B07F22); color: #fff; }
+.cs-step.cur { color: var(--f-ink, #16213A); font-weight: 700; background: var(--f-gold-soft, #F6ECD6); margin: 0 -14px; padding: 0 14px; width: calc(100% + 28px); }
+.cs-step.cur i { border-color: var(--f-gold, #B07F22); }
+.cs-step em { margin-left: auto; font-style: normal; font-weight: 400; font-size: 12px; color: var(--f-muted, #8A93A6); }
+.cs-step.cur em { color: var(--f-gold, #B07F22); }
+.cs-row { display: flex; align-items: center; gap: 10px; }
+.cs-row input { margin-left: auto; }
+.cs-note { font-size: 13.5px; line-height: 1.6; border-left: 3px solid var(--f-gold, #B07F22); padding-left: 10px; }
+.cs-note small { color: var(--f-muted, #8A93A6); }
+.cs-add { display: flex; gap: 8px; }
+.cs-add input { flex: 1; min-width: 0; }
+.cs-form { display: grid; gap: 10px; margin-top: 10px; }
+.cs-form label { display: grid; gap: 4px; font-size: 13px; color: var(--f-sub, #4A556E); }
+.cs-form input, .cs-form select, .cs-add input, .cs-row input { font: inherit; font-size: 15px; padding: 9px 10px; border: 1px solid var(--f-line, #E6DECB); border-radius: 8px; background: var(--f-panel, #fff); color: var(--f-ink, #16213A); }
+.cs-act { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
