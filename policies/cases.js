@@ -89,7 +89,8 @@
     const open = live.filter((x) => !x.i.closed);
     const nStuck = open.filter((x) => x.i.stuck).length;
     const ym = today().slice(0, 7);
-    const nComm = live.filter((x) => String(autoComm(x.r.data)).startsWith(ym)).length;
+    const mon = live.filter((x) => String(autoComm(x.r.data)).startsWith(ym));
+    const nComm = mon.length, sumComm = mon.reduce((a, x) => { const c = commission(x.r.data); return a + (c && !c.na ? c.net : 0); }, 0);
     // 結案了但新保單號還沒填的，留在進行中清單提醒補單號
     const needNo = (r) => r.data.type !== 'endorse' && needFields(r.data).some((k) => !r.data[k]);
     live.forEach((x) => { x.i.missing = x.i.closed && needNo(x.r); });
@@ -97,14 +98,14 @@
     list.sort((a, b) => (b.i.stuck - a.i.stuck) || new Date(b.r.updated_at) - new Date(a.r.updated_at));
     wrap().innerHTML = `<div class="card cs-card">
       <div class="cs-top"><div class="step-title">產險案件</div><button type="button" class="btn btn-primary" id="csNew">＋ 開案</button></div>
-      <div class="cs-kpi"><div><b>${open.length}</b><span>進行中</span></div><div class="stk"><b>${nStuck}</b><span>卡住 3 天以上</span></div><div class="due"><b>${nComm}</b><span>本月入佣</span></div></div>
+      <div class="cs-kpi"><div><b>${open.length}</b><span>進行中</span></div><div class="stk"><b>${nStuck}</b><span>卡住 3 天以上</span></div><div class="due"><b>${money(sumComm)}</b><span>本月入佣 ${nComm} 件</span></div></div>
       <div class="cs-filter">${[['all', '全部'], ['new', '新件'], ['renew', '續保'], ['endorse', '批改／退保']].map(([k, t]) => `<button type="button" data-f="${k}" class="${filter === k ? 'on' : ''}">${t}</button>`).join('')}
         <button type="button" class="cs-closed${showClosed ? ' on' : ''}" id="csClosed">${showClosed ? '‹ 進行中' : '已結案 ›'}</button></div>
       <div class="cs-list">${list.length ? list.map(({ r, i }) => { const cd = autoComm(r.data); return `<button type="button" class="cs-item${i.stuck ? ' stuck' : ''}" data-id="${r.id}">
         <div class="cs-h"><b>${e(r.data.client || '（未填客戶）')}</b><small>${e(r.data.subject || '')}</small><span class="cs-type t-${e(r.data.type)}">${TYPE[r.data.type] || ''}</span></div>
         ${bar(i)}
         <div class="cs-n">${i.missing ? '<span>已送件・<b>待補新保單號</b></span>' : i.closed ? '<span>已結案</span>' : `<span>下一步：<b>${e(i.next)}</b></span>`}<em class="${i.stuck ? 'red' : ''}">${i.stuck ? `卡 ${i.idle} 天` : ''}</em></div>
-        <div class="cs-m">${[r.data.source === 'tpbu' ? '思穎掛件' : '我自己開', r.data.insurer, r.data.start ? `起保 ${roc(r.data.start)}` : '', cd ? `入佣 ${roc(cd)}` : '', `${agoTxt(i.idle)}更新`].filter(Boolean).map(e).join('・')}</div></button>`; }).join('')
+        <div class="cs-m">${[r.data.source === 'tpbu' ? '思穎掛件' : '我自己開', r.data.insurer, r.data.start ? `起保 ${roc(r.data.start)}` : '', cd ? `入佣 ${roc(cd)}${(() => { const c = commission(r.data); return c && !c.na ? ` ${money(c.net)}` : ''; })()}` : '', `${agoTxt(i.idle)}更新`].filter(Boolean).map(e).join('・')}</div></button>`; }).join('')
         : `<p class="cs-none">${showClosed ? '還沒有結案的案件。' : '目前沒有進行中的案件，按「＋ 開案」新增。'}</p>`}</div>
       ${list.length && !showClosed ? '<p class="cs-hint">卡住 3 天以上的排最上面</p>' : ''}</div>`;
     wrap().querySelector('#csNew').onclick = () => renderForm();
@@ -139,6 +140,12 @@
           <label class="cs-split">新任意險保單號<input name="new_v_no" value="${e(d.new_v_no)}" placeholder="出單時填"></label>
           <label>保期起算日<input type="date" name="start" value="${e(d.start)}"></label>
           <label>預計佣金發放日<input type="date" name="comm_date" value="${e(d.comm_manual ? d.comm_date : autoComm(d))}"><small class="cs-tip">出單日 15 號（含）以前 → 當月底；16 號以後 → 次月底。自動算，要改可以直接改。</small></label></fieldset>
+        <fieldset class="cs-fs" data-for="new renew"><legend>佣金計算</legend>
+          <label>車種<select name="veh">${Object.entries(VEH).map(([k, t]) => `<option value="${k}"${(d.veh || 'car') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label>強制險年期<select name="c_years">${[1, 2, 3].map((y) => `<option value="${y}"${Number(d.c_years || 1) === y ? ' selected' : ''}>${y} 年</option>`).join('')}</select></label>
+          <label>任意險保費（總額）<input name="v_prem" inputmode="numeric" value="${e(d.v_prem || '')}" placeholder="只保強制險就留空"></label>
+          <label>其中颱風洪水險保費<input name="ty_prem" inputmode="numeric" value="${e(d.ty_prem || '')}" placeholder="沒有就留空"></label>
+          <p class="cs-found" id="csComm"></p></fieldset>
         <fieldset class="cs-fs" data-for="new renew"><legend>信用卡（繳保費用）</legend>
           <label>持卡人<input name="card_holder" value="${e(d.card_holder)}" autocomplete="off"></label>
           <label>發卡銀行<input name="card_bank" value="${e(d.card_bank)}" autocomplete="off"></label>
@@ -157,7 +164,15 @@
       F.querySelectorAll('.cs-split').forEach((el) => { el.hidden = c || (sc === 'c' && el.querySelector('[name=new_v_no]')) || (sc === 'v' && el.querySelector('[name=new_c_no]')); });
       F.querySelector('.cs-other').hidden = $f('insurer_sel').value !== '其他';
     };
-    sync();
+    const preview = () => {
+      const g = (n) => (F.elements[n] ? F.elements[n].value : '');
+      const ins = g('insurer_sel') === '其他' ? g('insurer_other') : g('insurer_sel');
+      const c = commission({ type: g('type'), insurer: ins, scope: g('scope'), combo: F.elements.combo.checked && g('scope') === 'both', new_no: g('new_no'), new_c_no: g('new_c_no'), new_v_no: g('new_v_no'), veh: g('veh'), c_years: g('c_years'), v_prem: g('v_prem').replace(/\D/g, ''), ty_prem: g('ty_prem').replace(/\D/g, '') });
+      const out = wrap().querySelector('#csComm'); if (!out) return;
+      out.textContent = !c ? '' : c.na ? '目前只會算富邦的佣金。' : `預估實拿 ${money(c.net)}（強制 ${money(c.c)}${c.xt ? '・行投' : ''}＋任意 ${money(c.v)}，打八折）${c.needV ? '　※ 任意險保費還沒填' : ''}`;
+    };
+    F.addEventListener('input', preview); F.addEventListener('change', preview);
+    sync(); preview();
     ['type', 'combo', 'insurer_sel', 'scope'].forEach((n) => $f(n).addEventListener('change', sync));
     // 車牌：手機用 email 鍵盤（會直接跳英文輸入法），打進來一律轉大寫、只留英數和 -
     $f('plate').addEventListener('input', (ev) => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); if (v !== ev.target.value) ev.target.value = v; });
@@ -180,6 +195,11 @@
       $f('old_v_no').value = p.voluntary_policy_no || '';
       $f('expiry').value = hit.end;
       $f('start').value = hit.end;                    // 續保：新保期接在舊單到期那天
+      $f('veh').value = vehOf(p.vehicle_type);
+      if (p.has_voluntary !== false && p.has_voluntary !== 'false' && p.voluntary_premium) $f('v_prem').value = p.voluntary_premium;
+      const ty = (p.voluntary_items || []).filter((x) => /颱風|洪水/.test(x.item || '')).reduce((a, x) => a + (Number(x.premium) || 0), 0);
+      $f('ty_prem').value = ty || '';
+      preview();
       const match = INSURERS.find((x) => co && co.includes(x.replace('產', '')));
       if (match) $f('insurer_sel').value = match;
       sync();
@@ -196,6 +216,7 @@
         type, source: f.source, client: f.client.trim(), subject: f.subject.trim(), insurer,
         plate: type === 'renew' ? f.plate || '' : '', src_policy: type === 'renew' ? link : null,
         old_c_no: f.old_c_no || '', old_v_no: f.old_v_no || '', expiry: f.expiry || '',
+        veh: f.veh || 'car', c_years: Number(f.c_years) || 1, v_prem: (f.v_prem || '').replace(/\D/g, ''), ty_prem: (f.ty_prem || '').replace(/\D/g, ''),
         scope: f.scope || 'both', combo: f.scope === 'both' && !!f.combo, new_no: f.new_no || '', new_c_no: f.new_c_no || '', new_v_no: f.new_v_no || '',
         start: f.start || '', comm_manual: commTouched, comm_date: f.comm_date || '',
         card_holder: (f.card_holder || '').trim(), card_bank: (f.card_bank || '').trim(), card_exp: f.card_exp || '',
@@ -220,6 +241,30 @@
     };
   }
 
+
+  // ── 佣金（富邦，信安保經車險佣金率簡表 114.03.31 版）。保單號 115 開頭 = 行動投保（行投）欄；實拿先打八折（主人 115/12/11） ──
+  const SHARE = 0.8;
+  const FUBON = {
+    paper: { car: [330, 330, 330], moto: [120, 215, 215], micro: [80, 100, 100] },
+    xt:    { car: [330, 330, 330], moto: [60, 215, 215], micro: [0, 0, 0] },
+  };
+  const RATE_V = 0.184, RATE_TY = 0.124;   // 任意險（含駕駛人傷害）18.4%；颱風洪水 12.4%
+  const VEH = { car: '汽車', moto: '機車', micro: '微型電動車' };
+  const vehOf = (vt) => (/微型|電動自行/.test(vt || '') ? 'micro' : /普重|大重|輕|機車|重型/.test(vt || '') ? 'moto' : 'car');
+  const isXT = (no) => /^115/.test(String(no || '').trim());
+  function commission(d) {
+    if (d.type === 'endorse') return null;
+    if (d.insurer && !/富邦/.test(d.insurer)) return { na: true };
+    const sc = d.scope || 'both', hasC = sc !== 'v', hasV = sc !== 'c';
+    const cNo = d.combo ? d.new_no : d.new_c_no, vNo = d.combo ? d.new_no : d.new_v_no;
+    const yrs = Math.min(3, Math.max(1, Number(d.c_years) || 1)) - 1, veh = d.veh || 'car';
+    const c = hasC ? (FUBON[isXT(cNo) ? 'xt' : 'paper'][veh] || FUBON.paper.car)[yrs] : 0;
+    const vp = hasV ? Number(d.v_prem) || 0 : 0, ty = hasV ? Math.min(vp, Number(d.ty_prem) || 0) : 0;
+    const v = (vp - ty) * RATE_V + ty * RATE_TY;
+    const gross = c + v;
+    return { c, v, gross, net: Math.round(gross * SHARE), xt: hasC && isXT(cNo), needV: hasV && !vp };
+  }
+  const money = (n) => `NT$${Math.round(n).toLocaleString('zh-TW')}`;
   const hasCard = (d) => !!(String(d.card_no || '').replace(/\D/g, '').length >= 12 || d.card_last4);
   const BUCKET = 'pc-receipts';
   async function paintReceipts(r, box) {
@@ -266,7 +311,7 @@
       <div class="cs-m">${[d.subject, d.insurer, `${d.source === 'tpbu' ? '思穎掛件' : '我自己開'} ${roc(r.created_at)}`].filter(Boolean).map(e).join('・')}</div>
       <div class="cs-sec">
         ${kv('舊強制險保單號', d.old_c_no)}${kv('舊任意險保單號', d.old_v_no)}${kv('舊單到期日', roc(d.expiry))}
-        ${newNo}${kv('保期起算日', roc(d.start))}${kv('預計佣金發放日', roc(cd))}
+        ${newNo}${kv('保期起算日', roc(d.start))}${kv('預計佣金發放日', roc(cd))}${(() => { const c = commission(d); if (!c) return ''; if (c.na) return kv('預估佣金', '目前只算富邦'); return `<div class="cs-kv"><span>預估佣金（實拿）</span><b>${money(c.net)}</b></div><div class="cs-tip" style="text-align:right">強制 ${money(c.c)}${c.xt ? '（行投）' : ''}＋任意 ${money(c.v)}，打八折${c.needV ? '・任意險保費還沒填' : ''}</div>`; })()}
         ${d.src_policy ? `<a class="cs-link" href="${policyLink(d.src_policy)}">開舊保單資料 ›</a>` : ''}
         ${!d.old_c_no && !d.old_v_no && !newNo && !d.start && !cd ? '<p class="cs-none">保單號與日期還沒填，按「修改」補上。</p>' : ''}</div>
       ${d.card_no || d.card_last4 || d.card_holder ? `<div class="cs-sec"><div class="cs-lbl">信用卡（繳保費用）</div>

@@ -90,3 +90,4 @@
 .cs-rpdf { display: grid; place-items: center; height: 100%; text-align: center; text-decoration: none; color: var(--f-gold, #B07F22); font-weight: 700; }
 .cs-rdel { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 16px; line-height: 26px; cursor: pointer; padding: 0; }
 .cs-rup { justify-self: start; cursor: pointer; }
+.cs-kpi .due b { font-size: 18px; line-height: 1.6; }
