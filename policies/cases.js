@@ -27,6 +27,7 @@
   // 本次投保範圍：both 強制＋任意（可二合一）／c 只有強制險／v 只有任意險 → 出單時必填的新保單號欄位
   const needFields = (d) => (d.scope === 'c' ? ['new_c_no'] : d.scope === 'v' ? ['new_v_no'] : d.combo ? ['new_no'] : ['new_c_no', 'new_v_no']);
   const FIELD_NAME = { new_no: '新保單號（二合一）', new_c_no: '新強制險保單號', new_v_no: '新任意險保單號' };
+  const cleanSubj = (t) => String(t || '').replace(/\b(?:[A-Z]{2}|\d{2})\d{6}/g, '').replace(/\s{2,}/g, ' ').trim();
   const normPlate = (p) => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   function commDate(base) {                          // 15 號（含）以前 → 當月底；以後 → 次月底
     const [y, m, d] = String(base || today()).slice(0, 10).split('-').map(Number);
@@ -102,7 +103,7 @@
       <div class="cs-filter">${[['all', '全部'], ['new', '新件'], ['renew', '續保'], ['endorse', '批改／退保']].map(([k, t]) => `<button type="button" data-f="${k}" class="${filter === k ? 'on' : ''}">${t}</button>`).join('')}
         <button type="button" class="cs-closed${showClosed ? ' on' : ''}" id="csClosed">${showClosed ? '‹ 進行中' : '已結案 ›'}</button></div>
       <div class="cs-list">${list.length ? list.map(({ r, i }) => { const cd = autoComm(r.data); return `<button type="button" class="cs-item${i.stuck ? ' stuck' : ''}" data-id="${r.id}">
-        <div class="cs-h"><b>${e(r.data.client || '（未填客戶）')}</b><small>${e(r.data.subject || '')}</small><span class="cs-type t-${e(r.data.type)}">${TYPE[r.data.type] || ''}</span></div>
+        <div class="cs-h"><b>${e(r.data.client || '（未填客戶）')}</b><small>${e(cleanSubj(r.data.subject))}</small><span class="cs-type t-${e(r.data.type)}">${TYPE[r.data.type] || ''}</span></div>
         ${bar(i)}
         <div class="cs-n">${i.missing ? '<span>已送件・<b>待補新保單號</b></span>' : i.closed ? '<span>已結案</span>' : `<span>下一步：<b>${e(i.next)}</b></span>`}<em class="${i.stuck ? 'red' : ''}">${i.stuck ? `卡 ${i.idle} 天` : ''}</em></div>
         <div class="cs-m">${[r.data.source === 'tpbu' ? '思穎掛件' : '我自己開', r.data.insurer, r.data.start ? `起保 ${roc(r.data.start)}` : '', cd ? `入佣 ${roc(cd)}${(() => { const c = commission(r.data); return c && !c.na ? ` ${money(c.net)}` : ''; })()}` : '', `${agoTxt(i.idle)}更新`].filter(Boolean).map(e).join('・')}</div></button>`; }).join('')
