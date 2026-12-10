@@ -220,6 +220,37 @@
     };
   }
 
+  const hasCard = (d) => !!(String(d.card_no || '').replace(/\D/g, '').length >= 12 || d.card_last4);
+  const BUCKET = 'pc-receipts';
+  async function paintReceipts(r, box) {
+    const dir = `${APP_UID}/${r.id}`;
+    const { data, error } = await sb.storage.from(BUCKET).list(dir, { sortBy: { column: 'name', order: 'asc' } });
+    const files = error ? [] : (data || []).filter((f) => f.name && !f.name.startsWith('.'));
+    if ((r.data.receipts || 0) !== files.length) { r.data.receipts = files.length; save(r).catch(() => {}); }
+    const urls = await Promise.all(files.map((f) => sb.storage.from(BUCKET).createSignedUrl(`${dir}/${f.name}`, 600).then((x) => x.data?.signedUrl || '')));
+    const card = hasCard(r.data);
+    box.innerHTML = `<div class="cs-lbl">繳費證明（繳費截圖或收據正本照片）</div>
+      <p class="cs-rnote ${card || files.length ? 'ok' : ''}">${card ? '✓ 已填信用卡，不用上傳。' : files.length ? `✓ 已上傳 ${files.length} 張。` : '還沒上傳。客戶自己繳費的，要上傳繳費截圖或收據照片才能勾「收費」。'}</p>
+      ${files.length ? `<div class="cs-rgrid">${files.map((f, k) => `<div class="cs-rit">${/\.pdf$/i.test(f.name) ? `<a class="cs-rpdf" href="${urls[k]}" target="_blank" rel="noopener">PDF<br><small>${rocS(f.name.slice(0, 10))}</small></a>` : `<a href="${urls[k]}" target="_blank" rel="noopener"><img src="${urls[k]}" alt="繳費證明 ${k + 1}"></a>`}<button type="button" class="cs-rdel" data-n="${e(f.name)}" aria-label="刪除這張">×</button></div>`).join('')}</div>` : ''}
+      <label class="btn btn-secondary cs-rup">＋ 上傳繳費截圖／收據<input type="file" accept="image/*,application/pdf" multiple hidden></label>`;
+    box.querySelector('input').onchange = async (ev) => {
+      const list = [...ev.target.files]; if (!list.length) return;
+      box.querySelector('.cs-rnote').textContent = '上傳中…';
+      for (const file of list) {
+        const ext = file.type === 'application/pdf' ? 'pdf' : ((file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg'));
+        const name = `${today()}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+        const { error: er } = await sb.storage.from(BUCKET).upload(`${dir}/${name}`, file, { contentType: file.type || 'image/jpeg' });
+        if (er) { alert('上傳失敗：' + er.message); break; }
+      }
+      paintReceipts(r, box);
+    };
+    box.querySelectorAll('.cs-rdel').forEach((b) => b.onclick = async () => {
+      if (!confirm('確定刪除這張繳費證明？刪除後無法復原。')) return;
+      await sb.storage.from(BUCKET).remove([`${dir}/${b.dataset.n}`]);
+      paintReceipts(r, box);
+    });
+  }
+
   function policyLink(sp) {
     if (!sp) return '';
     return sp.owner === 'me' ? `index.html#p=${sp.id}` : `index.html?owner=${encodeURIComponent(sp.owner)}#p=${sp.id}`;
@@ -243,6 +274,7 @@
         <div class="cs-kv"><span>卡號</span><b id="csCard">${d.card_no ? `•••• •••• •••• ${e(d.card_no.slice(-4))}` : d.card_last4 ? `已清除（末四碼 ${e(d.card_last4)}）` : '—'}</b></div>
         ${kv('有效期限', d.card_exp)}
         ${d.card_no ? '<button type="button" class="cs-link cs-btnlink" id="csShow">顯示完整卡號</button>' : ''}</div>` : ''}
+      ${d.type !== 'endorse' ? `<div class="cs-sec" id="csRcpt"><div class="cs-lbl">繳費證明（繳費截圖或收據正本照片）</div><p class="cs-none">讀取中…</p></div>` : ''}
       <div class="cs-sec"><div class="cs-lbl">步驟（點一下打勾，自動記下日期）</div>
         ${i.steps.map((s, k) => `<button type="button" class="cs-step${i.done[k] ? ' on' : k === i.idx ? ' cur' : ''}" data-k="${k}"><i>${i.done[k] ? '✓' : ''}</i><span>${e(s)}${k === i.steps.length - 1 ? '（結案）' : ''}</span><em>${i.done[k] ? rocS(i.done[k]) : k === i.idx ? '現在這步' : ''}</em></button>`).join('')}</div>
       <div class="cs-sec"><div class="cs-lbl">備註</div>
@@ -252,6 +284,7 @@
     const W = wrap();
     W.querySelector('#csBack').onclick = () => { cur = null; renderList(); };
     W.querySelector('#csEdit').onclick = () => renderForm(r);
+    if (W.querySelector('#csRcpt')) paintReceipts(r, W.querySelector('#csRcpt'));
     const sh = W.querySelector('#csShow');
     if (sh) sh.onclick = () => { const el = W.querySelector('#csCard'), on = sh.dataset.on === '1';
       el.textContent = on ? `•••• •••• •••• ${d.card_no.slice(-4)}` : fmtCard(d.card_no); sh.dataset.on = on ? '' : '1'; sh.textContent = on ? '顯示完整卡號' : '隱藏卡號';
@@ -268,6 +301,10 @@
             if (!v) { alert(`沒有${FIELD_NAME[f]}不能打勾「出單」。`); return; }
             r.data[f] = v;
           }
+        }
+        const pay = i.steps.indexOf('收費');                                          // 公司規定：收費要有卡號，或上傳繳費截圖／收據
+        if (pay >= 0 && k >= pay && !i.done[pay] && !hasCard(r.data) && !(r.data.receipts > 0)) {
+          alert('「收費」要先上傳繳費截圖或收據照片（在上面的「繳費證明」），刷卡的話在「修改」填卡號。'); return;
         }
         for (let j = 0; j <= k; j++) if (!done[j]) done[j] = today();               // 打勾：前面沒勾的一起補勾
       }
