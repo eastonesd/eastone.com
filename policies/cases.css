@@ -71,3 +71,4 @@
 .cs-kv span { color: var(--f-muted, #8A93A6); }
 .cs-kv b { margin-left: auto; font-weight: 500; color: var(--f-ink, #16213A); text-align: right; }
 .cs-link { font-size: 13.5px; color: var(--f-gold, #B07F22); text-decoration: none; justify-self: end; }
+.cs-btnlink{border:0;background:none;cursor:pointer;font-family:inherit;padding:0}

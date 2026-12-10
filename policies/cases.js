@@ -23,6 +23,7 @@
   const rocS = (s) => { if (!s) return ''; const [, m, d] = String(s).slice(0, 10).split('-'); return `${Number(m)}.${Number(d)}`; };
   const daysAgo = (iso) => Math.floor((Date.now() - new Date(iso)) / 864e5);
   const agoTxt = (n) => (n <= 0 ? '今天' : n === 1 ? '昨天' : `${n} 天前`);
+  const fmtCard = (n) => String(n || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
   const normPlate = (p) => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   function commDate(base) {                          // 15 號（含）以前 → 當月底；以後 → 次月底
     const [y, m, d] = String(base || today()).slice(0, 10).split('-').map(Number);
@@ -131,6 +132,12 @@
           <label class="cs-split">新任意險保單號<input name="new_v_no" value="${e(d.new_v_no)}" placeholder="出單後再填"></label>
           <label>保期起算日<input type="date" name="start" value="${e(d.start)}"></label>
           <label>預計佣金發放日<input type="date" name="comm_date" value="${e(d.comm_manual ? d.comm_date : autoComm(d))}"><small class="cs-tip">出單日 15 號（含）以前 → 當月底；16 號以後 → 次月底。自動算，要改可以直接改。</small></label></fieldset>
+        <fieldset class="cs-fs" data-for="new renew"><legend>信用卡（繳保費用）</legend>
+          <label>持卡人<input name="card_holder" value="${e(d.card_holder)}" autocomplete="off"></label>
+          <label>發卡銀行<input name="card_bank" value="${e(d.card_bank)}" autocomplete="off"></label>
+          <label>卡號<input name="card_no" value="${e(fmtCard(d.card_no))}" inputmode="numeric" autocomplete="off" placeholder="${d.card_last4 && !d.card_no ? `已清除，末四碼 ${e(d.card_last4)}` : '0000 0000 0000 0000'}"></label>
+          <label>有效期限<input name="card_exp" value="${e(d.card_exp)}" inputmode="numeric" autocomplete="off" placeholder="MM/YY"></label>
+          <small class="cs-tip">不用填背面三碼。「收費」打勾時會問要不要把卡號清掉、只留末四碼。</small></fieldset>
         <div class="cs-act">${r ? '<button type="button" class="btn btn-secondary" id="csDel">刪除案件</button>' : ''}<button type="submit" class="btn btn-primary">${r ? '儲存' : '開案'}</button></div>
       </form></div>`;
     const F = wrap().querySelector('#csForm'), $f = (n) => F.elements[n];
@@ -146,6 +153,8 @@
     ['type', 'combo', 'insurer_sel'].forEach((n) => $f(n).addEventListener('change', sync));
     // 車牌：手機用 email 鍵盤（會直接跳英文輸入法），打進來一律轉大寫、只留英數和 -
     $f('plate').addEventListener('input', (ev) => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); if (v !== ev.target.value) ev.target.value = v; });
+    $f('card_no').addEventListener('input', (ev) => { ev.target.value = fmtCard(ev.target.value).slice(0, 23); });
+    $f('card_exp').addEventListener('input', (ev) => { const v = ev.target.value.replace(/\D/g, '').slice(0, 4); ev.target.value = v.length > 2 ? `${v.slice(0, 2)}/${v.slice(2)}` : v; });
     let commTouched = !!d.comm_manual;
     $f('comm_date').addEventListener('input', () => { commTouched = true; });
     $f('expiry').addEventListener('change', () => { if (!$f('start').value || $f('start').dataset.auto) { $f('start').value = $f('expiry').value; $f('start').dataset.auto = '1'; } });
@@ -181,6 +190,9 @@
         old_c_no: f.old_c_no || '', old_v_no: f.old_v_no || '', expiry: f.expiry || '',
         combo: !!f.combo, new_no: f.new_no || '', new_c_no: f.new_c_no || '', new_v_no: f.new_v_no || '',
         start: f.start || '', comm_manual: commTouched, comm_date: f.comm_date || '',
+        card_holder: (f.card_holder || '').trim(), card_bank: (f.card_bank || '').trim(), card_exp: f.card_exp || '',
+        card_no: (f.card_no || '').replace(/\D/g, ''),
+        card_last4: ((f.card_no || '').replace(/\D/g, '').slice(-4)) || (r ? r.data.card_last4 || '' : ''),
       };
       try {
         if (r) { Object.assign(r.data, patch); await save(r); renderDetail(r); }
@@ -218,6 +230,11 @@
         ${newNo}${kv('保期起算日', roc(d.start))}${kv('預計佣金發放日', roc(cd))}
         ${d.src_policy ? `<a class="cs-link" href="${policyLink(d.src_policy)}">開舊保單資料 ›</a>` : ''}
         ${!d.old_c_no && !d.old_v_no && !newNo && !d.start && !cd ? '<p class="cs-none">保單號與日期還沒填，按「修改」補上。</p>' : ''}</div>
+      ${d.card_no || d.card_last4 || d.card_holder ? `<div class="cs-sec"><div class="cs-lbl">信用卡（繳保費用）</div>
+        ${kv('持卡人', d.card_holder)}${kv('發卡銀行', d.card_bank)}
+        <div class="cs-kv"><span>卡號</span><b id="csCard">${d.card_no ? `•••• •••• •••• ${e(d.card_no.slice(-4))}` : d.card_last4 ? `已清除（末四碼 ${e(d.card_last4)}）` : '—'}</b></div>
+        ${kv('有效期限', d.card_exp)}
+        ${d.card_no ? '<button type="button" class="cs-link cs-btnlink" id="csShow">顯示完整卡號</button>' : ''}</div>` : ''}
       <div class="cs-sec"><div class="cs-lbl">步驟（點一下打勾，自動記下日期）</div>
         ${i.steps.map((s, k) => `<button type="button" class="cs-step${i.done[k] ? ' on' : k === i.idx ? ' cur' : ''}" data-k="${k}"><i>${i.done[k] ? '✓' : ''}</i><span>${e(s)}${k === i.steps.length - 1 ? '（結案）' : ''}</span><em>${i.done[k] ? rocS(i.done[k]) : k === i.idx ? '現在這步' : ''}</em></button>`).join('')}</div>
       <div class="cs-sec"><div class="cs-lbl">備註</div>
@@ -227,6 +244,10 @@
     const W = wrap();
     W.querySelector('#csBack').onclick = () => { cur = null; renderList(); };
     W.querySelector('#csEdit').onclick = () => renderForm(r);
+    const sh = W.querySelector('#csShow');
+    if (sh) sh.onclick = () => { const el = W.querySelector('#csCard'), on = sh.dataset.on === '1';
+      el.textContent = on ? `•••• •••• •••• ${d.card_no.slice(-4)}` : fmtCard(d.card_no); sh.dataset.on = on ? '' : '1'; sh.textContent = on ? '顯示完整卡號' : '隱藏卡號';
+      if (!on) setTimeout(() => { if (sh.isConnected && sh.dataset.on === '1') sh.click(); }, 30000); };
     W.querySelectorAll('.cs-step').forEach((b) => b.onclick = async () => {
       const k = Number(b.dataset.k), done = { ...(r.data.done || {}) };
       if (done[k]) { for (let j = k; j < i.steps.length; j++) delete done[j]; }       // 取消：這步之後一起取消
@@ -234,6 +255,9 @@
       r.data.done = done;
       r.data.closed = Object.keys(done).length >= i.steps.length;
       if (!r.data.comm_manual) r.data.comm_date = autoComm(r.data);
+      const payStep = i.steps.indexOf('收費');
+      if (payStep >= 0 && done[payStep] && !i.done[payStep] && r.data.card_no
+          && confirm('已收費。要把卡號清掉、只留末四碼嗎？（建議清掉，比較安全）')) { r.data.card_last4 = r.data.card_no.slice(-4); r.data.card_no = ''; }
       try { await save(r); renderDetail(r); } catch (err) { alert(err.message || err); }
     });
     W.querySelector('#csAdd').onsubmit = async (ev) => {
