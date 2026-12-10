@@ -1,0 +1,6 @@
+/* 115/12/11 主人指定：家辦全站改用霞鶩文楷（財經日報 market/ 不套用）。等寬字（保單號、程式碼）保留原字體。 */
+@import url("https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@300;400;700&display=swap");
+:root { --wenkai: "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+html body, html body *:not(code):not(pre):not(kbd):not(samp):not(.mono):not([class*="mono"]):not(svg):not(svg *) {
+  font-family: var(--wenkai) !important;
+}

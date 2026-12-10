@@ -1894,6 +1894,7 @@ requireLogin('../').then((user) => {
   // 從客戶資料卡點產險保單過來（#list）直接開保單彙總
   if (location.hash === '#list') showList();
   else if (location.hash === '#cases') showCases();
+  else if (/^#p=\d+$/.test(location.hash)) showDetail(location.hash.slice(3));
   else {
     // 從客戶資料卡「新增產險保單」過來：帶入被保人基本資料
     const cid = new URLSearchParams(location.search).get('client');

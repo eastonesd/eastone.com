@@ -1,7 +1,10 @@
 // ============================================================
 // 產險案件追蹤（115/12/11）：每件一張卡、每張卡一條步驟線
 // 資料表 pc_cases（owner 自動帶入，RLS：只看得到自己的；助理用 app_uid() 等同本人）
-// data：{type, client, subject, insurer, expiry, source, done:{步驟序號:'YYYY-MM-DD'}, next, notes:[{at,text}], closed}
+// data：{type, client, subject, plate, insurer, expiry, start, old_c_no, old_v_no, combo, new_no, new_c_no, new_v_no,
+//        comm_date, comm_manual, src_policy:{id, owner}, source, done:{步驟序號:'YYYY-MM-DD'}, notes:[{at,text}], closed}
+// 續保件：填車牌 → 從自己與陳思穎的產險保單找最近一張，帶入車輛、舊保單號、到期日（新保期 = 舊單到期日起算）
+// 預計佣金發放日：出單日（還沒出單用今天）1～15 號 → 當月最後一天；16 號以後 → 次月最後一天
 // ============================================================
 (function () {
   const STEPS = {
@@ -9,13 +12,22 @@
     renew: ['通知', '詢問意願', '報價', '客戶確認', '出單', '收費', '送件'],
     endorse: ['收件', '準備文件', '客戶簽名', '送件'],
   };
+  const ISSUE_STEP = { new: 3, renew: 4 };          // 「出單」是第幾步（佣金日由它起算）
   const TYPE = { new: '新件', renew: '續保', endorse: '批改／退保' };
+  const INSURERS = ['富邦產', '華南產', '兆豐產', '第一產', '國泰產', '新光產', '明台產', '泰安產', '和泰產', '旺旺友聯產', '新安東京海上產', '台灣產', '其他'];
+  const TPBU = '74981ebf-fb96-4553-b2fc-b8b20119ae81'; // 陳思穎
   const e = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = () => ymd(new Date());
   const roc = (s) => { if (!s) return ''; const [y, m, d] = String(s).slice(0, 10).split('-'); return `${y - 1911}.${m}.${d}`; };
   const rocS = (s) => { if (!s) return ''; const [, m, d] = String(s).slice(0, 10).split('-'); return `${Number(m)}.${Number(d)}`; };
   const daysAgo = (iso) => Math.floor((Date.now() - new Date(iso)) / 864e5);
   const agoTxt = (n) => (n <= 0 ? '今天' : n === 1 ? '昨天' : `${n} 天前`);
+  const normPlate = (p) => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function commDate(base) {                          // 15 號（含）以前 → 當月底；以後 → 次月底
+    const [y, m, d] = String(base || today()).slice(0, 10).split('-').map(Number);
+    return ymd(new Date(y, m - 1 + (d <= 15 ? 1 : 2), 0));
+  }
 
   let rows = [], filter = 'all', showClosed = false, cur = null;
   const wrap = () => document.getElementById('casesWrap');
@@ -25,9 +37,13 @@
     const idx = steps.findIndex((_, i) => !done[i]);
     const idle = daysAgo(r.updated_at);
     const closed = !!r.data.closed || idx === -1;
-    const due = !closed && r.data.next && r.data.next <= today();
-    const stuck = !closed && idle >= 3 && !due;
-    return { steps, done, idx, next: idx === -1 ? '' : steps[idx], idle, closed, due, stuck };
+    const stuck = !closed && idle >= 3;
+    return { steps, done, idx, next: idx === -1 ? '' : steps[idx], idle, closed, stuck };
+  }
+  // 佣金日：手動改過就用手動的；否則跟著出單日（還沒出單就用今天預估）
+  function autoComm(d) {
+    if (d.comm_manual || d.type === 'endorse') return d.comm_date || '';
+    const k = ISSUE_STEP[d.type]; return commDate((d.done || {})[k] || today());
   }
 
   async function load() {
@@ -41,6 +57,25 @@
     Object.assign(r, data);
   }
 
+  // 用車牌找要續保的那張保單：自己的 + 陳思穎的（主管權限讀），取到期日最晚的一張
+  let pcCache = null;
+  async function findByPlate(plate) {
+    const key = normPlate(plate); if (!key) return null;
+    if (!pcCache) {
+      const mine = (await dbGetAll().catch(() => [])).map((p) => ({ p, owner: 'me' }));
+      let hers = [];
+      try {
+        const { data, error } = await sb.rpc('team_policies', { p_owner: TPBU });
+        if (!error) { hers = (data || []).map((x) => ({ p: { ...x.data, id: Number(x.id) }, owner: TPBU })); sb.rpc('team_policies_log', { p_owner: TPBU }).then(() => {}, () => {}); }
+      } catch { /* 沒有主管權限就只找自己的 */ }
+      pcCache = [...mine, ...hers];
+    }
+    const end = (p) => [p.policy_end_date, p.compulsory_end_date, p.voluntary_end_date].filter(Boolean).sort().pop() || '';
+    const hits = pcCache.filter((x) => x.p.category !== 'personal' && normPlate(x.p.plate_number) === key);
+    hits.sort((a, b) => end(b.p).localeCompare(end(a.p)));
+    return hits[0] ? { ...hits[0], end: end(hits[0].p) } : null;
+  }
+
   function bar(i) {
     return `<div class="cs-bar">${i.steps.map((_, k) => `<i class="${i.done[k] ? 'on' : k === i.idx ? 'cur' : ''}"></i>`).join('')}</div>`;
   }
@@ -48,22 +83,23 @@
   function renderList() {
     const live = rows.map((r) => ({ r, i: info(r) }));
     const open = live.filter((x) => !x.i.closed);
-    const nDue = open.filter((x) => x.i.due).length, nStuck = open.filter((x) => x.i.stuck).length;
-    let list = live.filter((x) => (showClosed ? x.i.closed : !x.i.closed) && (filter === 'all' || x.r.data.type === filter));
-    const rank = (x) => (x.i.stuck ? 0 : x.i.due ? 1 : 2);
-    list.sort((a, b) => rank(a) - rank(b) || new Date(b.r.updated_at) - new Date(a.r.updated_at));
+    const nStuck = open.filter((x) => x.i.stuck).length;
+    const ym = today().slice(0, 7);
+    const nComm = live.filter((x) => String(autoComm(x.r.data)).startsWith(ym)).length;
+    const list = live.filter((x) => (showClosed ? x.i.closed : !x.i.closed) && (filter === 'all' || x.r.data.type === filter));
+    list.sort((a, b) => (b.i.stuck - a.i.stuck) || new Date(b.r.updated_at) - new Date(a.r.updated_at));
     wrap().innerHTML = `<div class="card cs-card">
       <div class="cs-top"><div class="step-title">產險案件</div><button type="button" class="btn btn-primary" id="csNew">＋ 開案</button></div>
-      <div class="cs-kpi"><div><b>${open.length}</b><span>進行中</span></div><div class="due"><b>${nDue}</b><span>今天該動</span></div><div class="stk"><b>${nStuck}</b><span>卡住 3 天以上</span></div></div>
+      <div class="cs-kpi"><div><b>${open.length}</b><span>進行中</span></div><div class="stk"><b>${nStuck}</b><span>卡住 3 天以上</span></div><div class="due"><b>${nComm}</b><span>本月入佣</span></div></div>
       <div class="cs-filter">${[['all', '全部'], ['new', '新件'], ['renew', '續保'], ['endorse', '批改／退保']].map(([k, t]) => `<button type="button" data-f="${k}" class="${filter === k ? 'on' : ''}">${t}</button>`).join('')}
         <button type="button" class="cs-closed${showClosed ? ' on' : ''}" id="csClosed">${showClosed ? '‹ 進行中' : '已結案 ›'}</button></div>
-      <div class="cs-list">${list.length ? list.map(({ r, i }) => `<button type="button" class="cs-item${i.stuck ? ' stuck' : ''}" data-id="${r.id}">
+      <div class="cs-list">${list.length ? list.map(({ r, i }) => { const cd = autoComm(r.data); return `<button type="button" class="cs-item${i.stuck ? ' stuck' : ''}" data-id="${r.id}">
         <div class="cs-h"><b>${e(r.data.client || '（未填客戶）')}</b><small>${e(r.data.subject || '')}</small><span class="cs-type t-${e(r.data.type)}">${TYPE[r.data.type] || ''}</span></div>
         ${bar(i)}
-        <div class="cs-n">${i.closed ? '<span>已結案</span>' : `<span>下一步：<b>${e(i.next)}</b></span>`}<em class="${i.stuck ? 'red' : i.due ? 'gold' : ''}">${i.closed ? '' : i.stuck ? `卡 ${i.idle} 天` : i.due ? '今天' : r.data.next ? rocS(r.data.next) : ''}</em></div>
-        <div class="cs-m">${r.data.source === 'tpbu' ? '思穎掛件' : '我自己開'}${r.data.expiry ? `・到期 ${roc(r.data.expiry)}` : ''}・${agoTxt(i.idle)}更新</div></button>`).join('')
+        <div class="cs-n">${i.closed ? '<span>已結案</span>' : `<span>下一步：<b>${e(i.next)}</b></span>`}<em class="${i.stuck ? 'red' : ''}">${i.stuck ? `卡 ${i.idle} 天` : ''}</em></div>
+        <div class="cs-m">${[r.data.source === 'tpbu' ? '思穎掛件' : '我自己開', r.data.insurer, r.data.start ? `起保 ${roc(r.data.start)}` : '', cd ? `入佣 ${roc(cd)}` : '', `${agoTxt(i.idle)}更新`].filter(Boolean).map(e).join('・')}</div></button>`; }).join('')
         : `<p class="cs-none">${showClosed ? '還沒有結案的案件。' : '目前沒有進行中的案件，按「＋ 開案」新增。'}</p>`}</div>
-      ${list.length && !showClosed ? '<p class="cs-hint">排序：卡住的最上面 → 今天該動 → 其他</p>' : ''}</div>`;
+      ${list.length && !showClosed ? '<p class="cs-hint">卡住 3 天以上的排最上面</p>' : ''}</div>`;
     wrap().querySelector('#csNew').onclick = () => renderForm();
     wrap().querySelector('#csClosed').onclick = () => { showClosed = !showClosed; renderList(); };
     wrap().querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filter = b.dataset.f; renderList(); });
@@ -71,27 +107,82 @@
   }
 
   function renderForm(r) {
-    const d = r ? r.data : { type: 'new', source: 'tpbu' };
+    const d = r ? { ...r.data } : { type: 'renew', source: 'tpbu', insurer: '富邦產', combo: true };
+    const inSel = INSURERS.includes(d.insurer) ? d.insurer : (d.insurer ? '其他' : '富邦產');
     wrap().innerHTML = `<div class="card cs-card"><button type="button" class="btn btn-ghost" id="csBack">‹ ${r ? '回案件' : '案件清單'}</button>
       <div class="step-title">${r ? '修改案件' : '開新案件'}</div>
       <form class="cs-form" id="csForm">
         <label>類型<select name="type" ${r ? 'disabled' : ''}>${Object.entries(TYPE).map(([k, t]) => `<option value="${k}"${d.type === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-        <label>客戶<input name="client" required value="${e(d.client)}" placeholder="客戶姓名"></label>
-        <label>標的<input name="subject" value="${e(d.subject)}" placeholder="車牌、住宅火險…"></label>
-        <label>保險公司<input name="insurer" value="${e(d.insurer)}"></label>
-        <label>保單到期日<input type="date" name="expiry" value="${e(d.expiry)}"></label>
         <label>案件來源<select name="source"><option value="tpbu"${d.source === 'tpbu' ? ' selected' : ''}>陳思穎掛件</option><option value="me"${d.source === 'me' ? ' selected' : ''}>我自己開</option></select></label>
-        <label>下次要動的日子<input type="date" name="next" value="${e(d.next || (r ? '' : today()))}"></label>
+        <div class="cs-plate" data-for="renew"><label>車牌<span class="cs-inline"><input name="plate" value="${e(d.plate)}" placeholder="例：ABC-1234" autocapitalize="characters"><button type="button" class="btn btn-secondary" id="csFind">帶入舊保單</button></span></label>
+          <p class="cs-found" id="csFound">${d.src_policy ? `已連結舊保單（${d.src_policy.owner === 'me' ? '我的' : '陳思穎的'}保單資料）` : '填車牌後按「帶入舊保單」，會從您和陳思穎的產險保單找出這台車。'}</p></div>
+        <label>客戶<input name="client" required value="${e(d.client)}" placeholder="被保人姓名"></label>
+        <label>標的<input name="subject" value="${e(d.subject)}" placeholder="車牌＋車型、住宅火險…"></label>
+        <label>保險公司<select name="insurer_sel">${INSURERS.map((x) => `<option${x === inSel ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+        <label class="cs-other"${inSel === '其他' ? '' : ' hidden'}>其他保險公司<input name="insurer_other" value="${e(inSel === '其他' ? d.insurer : '')}"></label>
+        <fieldset class="cs-fs" data-for="renew"><legend>舊保單</legend>
+          <label>強制險保單號<input name="old_c_no" value="${e(d.old_c_no)}"></label>
+          <label>任意險保單號<input name="old_v_no" value="${e(d.old_v_no)}"></label>
+          <label>舊單到期日<input type="date" name="expiry" value="${e(d.expiry)}"></label></fieldset>
+        <fieldset class="cs-fs" data-for="new renew"><legend>新保單</legend>
+          <label class="cs-chk"><input type="checkbox" name="combo"${d.combo ? ' checked' : ''}> 強制險＋任意險同一張（二合一）</label>
+          <label class="cs-combo">新保單號<input name="new_no" value="${e(d.new_no)}" placeholder="出單後再填"></label>
+          <label class="cs-split">新強制險保單號<input name="new_c_no" value="${e(d.new_c_no)}" placeholder="出單後再填"></label>
+          <label class="cs-split">新任意險保單號<input name="new_v_no" value="${e(d.new_v_no)}" placeholder="出單後再填"></label>
+          <label>保期起算日<input type="date" name="start" value="${e(d.start)}"></label>
+          <label>預計佣金發放日<input type="date" name="comm_date" value="${e(d.comm_manual ? d.comm_date : autoComm(d))}"><small class="cs-tip">出單日 15 號（含）以前 → 當月底；16 號以後 → 次月底。自動算，要改可以直接改。</small></label></fieldset>
         <div class="cs-act">${r ? '<button type="button" class="btn btn-secondary" id="csDel">刪除案件</button>' : ''}<button type="submit" class="btn btn-primary">${r ? '儲存' : '開案'}</button></div>
       </form></div>`;
+    const F = wrap().querySelector('#csForm'), $f = (n) => F.elements[n];
+    const sync = () => {
+      const t = $f('type').value;
+      F.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(t); });
+      const c = $f('combo').checked;
+      F.querySelectorAll('.cs-combo').forEach((el) => { el.hidden = !c; });
+      F.querySelectorAll('.cs-split').forEach((el) => { el.hidden = c; });
+      F.querySelector('.cs-other').hidden = $f('insurer_sel').value !== '其他';
+    };
+    sync();
+    ['type', 'combo', 'insurer_sel'].forEach((n) => $f(n).addEventListener('change', sync));
+    let commTouched = !!d.comm_manual;
+    $f('comm_date').addEventListener('input', () => { commTouched = true; });
+    $f('expiry').addEventListener('change', () => { if (!$f('start').value || $f('start').dataset.auto) { $f('start').value = $f('expiry').value; $f('start').dataset.auto = '1'; } });
+    let link = d.src_policy || null;
+    wrap().querySelector('#csFind').onclick = async () => {
+      const out = wrap().querySelector('#csFound'); out.textContent = '尋找中…';
+      const hit = await findByPlate($f('plate').value).catch(() => null);
+      if (!hit) { out.textContent = '找不到這個車牌的產險保單，可以直接手動填。'; link = null; return; }
+      const p = hit.p, co = p.compulsory_company || '';
+      link = { id: p.id, owner: hit.owner };
+      if (!$f('client').value) $f('client').value = p.insured_name || '';
+      $f('plate').value = fmtPlate(p.plate_number);
+      $f('subject').value = [fmtPlate(p.plate_number), p.brand_model].filter(Boolean).join(' ');
+      $f('old_c_no').value = p.compulsory_policy_no || '';
+      $f('old_v_no').value = p.voluntary_policy_no || '';
+      $f('expiry').value = hit.end;
+      $f('start').value = hit.end;                    // 續保：新保期接在舊單到期那天
+      const match = INSURERS.find((x) => co && co.includes(x.replace('產', '')));
+      if (match) $f('insurer_sel').value = match;
+      sync();
+      out.textContent = `已帶入${hit.owner === 'me' ? '您的' : '陳思穎的'}保單：${p.insured_name || ''} ${fmtPlate(p.plate_number)}，舊單到期 ${roc(hit.end)}`;
+    };
     wrap().querySelector('#csBack').onclick = () => (r ? renderDetail(r) : renderList());
-    wrap().querySelector('#csForm').onsubmit = async (ev) => {
+    F.onsubmit = async (ev) => {
       ev.preventDefault();
-      const f = Object.fromEntries(new FormData(ev.target));
+      const f = Object.fromEntries(new FormData(F));
+      const type = r ? r.data.type : f.type;
+      const insurer = f.insurer_sel === '其他' ? (f.insurer_other || '其他') : f.insurer_sel;
+      const patch = {
+        type, source: f.source, client: f.client.trim(), subject: f.subject.trim(), insurer,
+        plate: type === 'renew' ? f.plate || '' : '', src_policy: type === 'renew' ? link : null,
+        old_c_no: f.old_c_no || '', old_v_no: f.old_v_no || '', expiry: f.expiry || '',
+        combo: !!f.combo, new_no: f.new_no || '', new_c_no: f.new_c_no || '', new_v_no: f.new_v_no || '',
+        start: f.start || '', comm_manual: commTouched, comm_date: f.comm_date || '',
+      };
       try {
-        if (r) { Object.assign(r.data, f, { type: r.data.type }); await save(r); renderDetail(r); }
+        if (r) { Object.assign(r.data, patch); await save(r); renderDetail(r); }
         else {
-          const data = { ...f, done: {}, notes: [], closed: false };
+          const data = { ...patch, done: {}, notes: [], closed: false };
           const { data: row, error } = await sb.from('pc_cases').insert({ data }).select('id,data,updated_at,created_at').single();
           sbThrow(error, '開案'); rows.unshift(row); renderDetail(row);
         }
@@ -106,16 +197,27 @@
     };
   }
 
+  function policyLink(sp) {
+    if (!sp) return '';
+    return sp.owner === 'me' ? `index.html#p=${sp.id}` : `index.html?owner=${encodeURIComponent(sp.owner)}#p=${sp.id}`;
+  }
+
   function renderDetail(r) {
     cur = r;
-    const i = info(r), d = r.data;
+    const i = info(r), d = r.data, cd = autoComm(d);
+    const kv = (k, v) => (v ? `<div class="cs-kv"><span>${k}</span><b>${e(v)}</b></div>` : '');
+    const newNo = d.combo ? kv('新保單號（二合一）', d.new_no) : kv('新強制險保單號', d.new_c_no) + kv('新任意險保單號', d.new_v_no);
     wrap().innerHTML = `<div class="card cs-card"><button type="button" class="btn btn-ghost" id="csBack">‹ 案件清單</button>
       <div class="cs-dh"><b>${e(d.client)}</b><span class="cs-type t-${e(d.type)}">${TYPE[d.type] || ''}</span><button type="button" class="cs-edit" id="csEdit">修改</button></div>
-      <div class="cs-m">${[d.subject, d.insurer, d.expiry ? `到期 ${roc(d.expiry)}` : '', `${d.source === 'tpbu' ? '思穎掛件' : '我自己開'} ${roc(r.created_at)}`].filter(Boolean).map(e).join('・')}</div>
+      <div class="cs-m">${[d.subject, d.insurer, `${d.source === 'tpbu' ? '思穎掛件' : '我自己開'} ${roc(r.created_at)}`].filter(Boolean).map(e).join('・')}</div>
+      <div class="cs-sec">
+        ${kv('舊強制險保單號', d.old_c_no)}${kv('舊任意險保單號', d.old_v_no)}${kv('舊單到期日', roc(d.expiry))}
+        ${newNo}${kv('保期起算日', roc(d.start))}${kv('預計佣金發放日', roc(cd))}
+        ${d.src_policy ? `<a class="cs-link" href="${policyLink(d.src_policy)}">開舊保單資料 ›</a>` : ''}
+        ${!d.old_c_no && !d.old_v_no && !newNo && !d.start && !cd ? '<p class="cs-none">保單號與日期還沒填，按「修改」補上。</p>' : ''}</div>
       <div class="cs-sec"><div class="cs-lbl">步驟（點一下打勾，自動記下日期）</div>
         ${i.steps.map((s, k) => `<button type="button" class="cs-step${i.done[k] ? ' on' : k === i.idx ? ' cur' : ''}" data-k="${k}"><i>${i.done[k] ? '✓' : ''}</i><span>${e(s)}${k === i.steps.length - 1 ? '（結案）' : ''}</span><em>${i.done[k] ? rocS(i.done[k]) : k === i.idx ? '現在這步' : ''}</em></button>`).join('')}</div>
-      <div class="cs-sec"><label class="cs-row"><span class="cs-lbl">下次要動的日子</span><input type="date" id="csNext" value="${e(d.next || '')}"></label>
-        <div class="cs-lbl">備註</div>
+      <div class="cs-sec"><div class="cs-lbl">備註</div>
         ${(d.notes || []).slice().reverse().map((n) => `<div class="cs-note"><small>${rocS(n.at)}</small> ${e(n.text)}</div>`).join('') || '<p class="cs-none">還沒有備註。</p>'}
         <form class="cs-add" id="csAdd"><input id="csNote" aria-label="新增備註" placeholder="寫一句這次做了什麼…"><button type="submit" class="btn btn-primary">記下</button></form></div>
     </div>`;
@@ -128,9 +230,9 @@
       else { for (let j = 0; j <= k; j++) if (!done[j]) done[j] = today(); }          // 打勾：前面沒勾的一起補勾
       r.data.done = done;
       r.data.closed = Object.keys(done).length >= i.steps.length;
+      if (!r.data.comm_manual) r.data.comm_date = autoComm(r.data);
       try { await save(r); renderDetail(r); } catch (err) { alert(err.message || err); }
     });
-    W.querySelector('#csNext').onchange = async (ev) => { r.data.next = ev.target.value; try { await save(r); } catch (err) { alert(err.message || err); } };
     W.querySelector('#csAdd').onsubmit = async (ev) => {
       ev.preventDefault();
       const t = W.querySelector('#csNote').value.trim(); if (!t) return;

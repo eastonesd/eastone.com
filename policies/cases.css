@@ -57,3 +57,17 @@
 .cs-form label { display: grid; gap: 4px; font-size: 13px; color: var(--f-sub, #4A556E); }
 .cs-form input, .cs-form select, .cs-add input, .cs-row input { font: inherit; font-size: 15px; padding: 9px 10px; border: 1px solid var(--f-line, #E6DECB); border-radius: 8px; background: var(--f-panel, #fff); color: var(--f-ink, #16213A); }
 .cs-act { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+.cs-card [hidden] { display: none !important; }
+.cs-inline { display: flex; gap: 8px; }
+.cs-inline input { flex: 1; min-width: 0; }
+.cs-inline .btn { white-space: nowrap; }
+.cs-found { margin: 4px 0 0; font-size: 12.5px; color: var(--f-gold, #B07F22); }
+.cs-fs { border: 1px solid var(--f-line, #E6DECB); border-radius: 12px; padding: 8px 12px 12px; margin: 0; display: grid; gap: 10px; }
+.cs-fs legend { font-size: 13px; color: var(--f-gold, #B07F22); padding: 0 6px; }
+.cs-form .cs-chk { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--f-ink, #16213A); }
+.cs-form .cs-chk input { width: 18px; height: 18px; padding: 0; }
+.cs-tip { font-size: 11.5px; color: var(--f-muted, #8A93A6); }
+.cs-kv { display: flex; gap: 10px; font-size: 14px; padding: 3px 0; }
+.cs-kv span { color: var(--f-muted, #8A93A6); }
+.cs-kv b { margin-left: auto; font-weight: 500; color: var(--f-ink, #16213A); text-align: right; }
+.cs-link { font-size: 13.5px; color: var(--f-gold, #B07F22); text-decoration: none; justify-self: end; }
