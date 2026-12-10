@@ -72,3 +72,13 @@
 .cs-kv b { margin-left: auto; font-weight: 500; color: var(--f-ink, #16213A); text-align: right; }
 .cs-link { font-size: 13.5px; color: var(--f-gold, #B07F22); text-decoration: none; justify-self: end; }
 .cs-btnlink{border:0;background:none;cursor:pointer;font-family:inherit;padding:0}
+/* 手機跑版修正：fieldset 預設最小寬度是內容寬、iOS 日期欄會撐開，全部鎖回容器寬 */
+.pmain .cs-card { width: 100%; max-width: 720px; overflow-x: hidden; }
+.cs-form, .cs-sec, .cs-fs { grid-template-columns: minmax(0, 1fr); min-width: 0; min-inline-size: 0; }
+.cs-form label, .cs-fs label { min-width: 0; }
+.cs-form input, .cs-form select, .cs-add input, .cs-row input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+.cs-form input[type=date] { display: block; height: 44px; line-height: 24px; text-align: left; }
+.cs-form input[type=checkbox] { width: 18px; -webkit-appearance: auto; appearance: auto; }
+.cs-card select { -webkit-appearance: menulist; appearance: auto; }
+.cs-row input { width: auto; flex: 0 1 170px; }
+@media (max-width: 520px) { .pmain .cs-card { padding: 20px 14px 18px; } }
