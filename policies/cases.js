@@ -111,10 +111,10 @@
     const inSel = INSURERS.includes(d.insurer) ? d.insurer : (d.insurer ? '其他' : '富邦產');
     wrap().innerHTML = `<div class="card cs-card"><button type="button" class="btn btn-ghost" id="csBack">‹ ${r ? '回案件' : '案件清單'}</button>
       <div class="step-title">${r ? '修改案件' : '開新案件'}</div>
-      <form class="cs-form" id="csForm">
+      <form class="cs-form" id="csForm" novalidate>
         <label>類型<select name="type" ${r ? 'disabled' : ''}>${Object.entries(TYPE).map(([k, t]) => `<option value="${k}"${d.type === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>案件來源<select name="source"><option value="tpbu"${d.source === 'tpbu' ? ' selected' : ''}>陳思穎掛件</option><option value="me"${d.source === 'me' ? ' selected' : ''}>我自己開</option></select></label>
-        <div class="cs-plate" data-for="renew"><label>車牌<span class="cs-inline"><input name="plate" value="${e(d.plate)}" placeholder="例：ABC-1234" autocapitalize="characters"><button type="button" class="btn btn-secondary" id="csFind">帶入舊保單</button></span></label>
+        <div class="cs-plate" data-for="renew"><label>車牌<span class="cs-inline"><input name="plate" type="email" inputmode="email" lang="en" value="${e(d.plate)}" placeholder="例：ABC-1234" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" style="text-transform:uppercase"><button type="button" class="btn btn-secondary" id="csFind">帶入舊保單</button></span></label>
           <p class="cs-found" id="csFound">${d.src_policy ? `已連結舊保單（${d.src_policy.owner === 'me' ? '我的' : '陳思穎的'}保單資料）` : '填車牌後按「帶入舊保單」，會從您和陳思穎的產險保單找出這台車。'}</p></div>
         <label>客戶<input name="client" required value="${e(d.client)}" placeholder="被保人姓名"></label>
         <label>標的<input name="subject" value="${e(d.subject)}" placeholder="車牌＋車型、住宅火險…"></label>
@@ -144,6 +144,8 @@
     };
     sync();
     ['type', 'combo', 'insurer_sel'].forEach((n) => $f(n).addEventListener('change', sync));
+    // 車牌：手機用 email 鍵盤（會直接跳英文輸入法），打進來一律轉大寫、只留英數和 -
+    $f('plate').addEventListener('input', (ev) => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); if (v !== ev.target.value) ev.target.value = v; });
     let commTouched = !!d.comm_manual;
     $f('comm_date').addEventListener('input', () => { commTouched = true; });
     $f('expiry').addEventListener('change', () => { if (!$f('start').value || $f('start').dataset.auto) { $f('start').value = $f('expiry').value; $f('start').dataset.auto = '1'; } });
@@ -169,6 +171,7 @@
     wrap().querySelector('#csBack').onclick = () => (r ? renderDetail(r) : renderList());
     F.onsubmit = async (ev) => {
       ev.preventDefault();
+      if (!F.elements.client.value.trim()) { F.elements.client.focus(); alert('請填客戶姓名'); return; }
       const f = Object.fromEntries(new FormData(F));
       const type = r ? r.data.type : f.type;
       const insurer = f.insurer_sel === '其他' ? (f.insurer_other || '其他') : f.insurer_sel;
