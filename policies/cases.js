@@ -155,6 +155,7 @@
           <label class="cs-split">新強制險保單號<input name="new_c_no" value="${e(d.new_c_no)}" placeholder="出單時填"></label>
           <label class="cs-split">新任意險保單號<input name="new_v_no" value="${e(d.new_v_no)}" placeholder="出單時填"></label>
           <label>保期起算日<input type="date" name="start" value="${e(d.start)}"></label>
+          <label>強制險起保日<input type="date" name="start_c" value="${e(d.start_c || '')}"><small class="cs-tip">強制險跟任意險起保日不同時才填（同一張單號也可能不同天），一樣就留空。</small></label>
           <label>預計佣金發放日<input type="date" name="comm_date" value="${e(d.comm_manual ? d.comm_date : autoComm(d))}"><small class="cs-tip">出單日 15 號（含）以前 → 當月底；16 號以後 → 次月底。自動算，要改可以直接改。</small></label></fieldset>
         <fieldset class="cs-fs" data-for="new renew"><legend>佣金計算</legend>
           <label>車種<select name="veh">${Object.entries(VEH).map(([k, t]) => `<option value="${k}"${(d.veh || 'car') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -211,6 +212,8 @@
       $f('old_v_no').value = p.voluntary_policy_no || '';
       $f('expiry').value = hit.end;
       $f('start').value = hit.end;                    // 續保：新保期接在舊單到期那天
+      const ce = p.compulsory_end_date || '', ve = p.voluntary_end_date || '';
+      if (ce && ve && ce !== ve) { $f('start').value = ve; $f('start_c').value = ce; $f('expiry').value = ce; }   // 強制、任意到期日不同：各自接
       $f('veh').value = vehOf(p.vehicle_type);
       if (p.has_voluntary !== false && p.has_voluntary !== 'false' && p.voluntary_premium) $f('v_prem').value = p.voluntary_premium;
       const ty = (p.voluntary_items || []).filter((x) => /颱風|洪水/.test(x.item || '')).reduce((a, x) => a + (Number(x.premium) || 0), 0);
@@ -234,7 +237,7 @@
         old_c_no: f.old_c_no || '', old_v_no: f.old_v_no || '', expiry: f.expiry || '',
         veh: f.veh || 'car', c_years: Number(f.c_years) || 1, v_prem: (f.v_prem || '').replace(/\D/g, ''), ty_prem: (f.ty_prem || '').replace(/\D/g, ''),
         scope: f.scope || 'both', combo: f.scope === 'both' && !!f.combo, new_no: f.new_no || '', new_c_no: f.new_c_no || '', new_v_no: f.new_v_no || '',
-        start: f.start || '', comm_manual: commTouched, comm_date: f.comm_date || '',
+        start: f.start || '', start_c: f.start_c && f.start_c !== f.start ? f.start_c : '', comm_manual: commTouched, comm_date: f.comm_date || '',
         card_holder: (f.card_holder || '').trim(), card_bank: (f.card_bank || '').trim(), card_exp: f.card_exp || '',
         card_no: (f.card_no || '').replace(/\D/g, ''),
         card_last4: ((f.card_no || '').replace(/\D/g, '').slice(-4)) || (r ? r.data.card_last4 || '' : ''),
@@ -338,7 +341,7 @@
       <div class="cs-m">${[d.subject, d.insurer, `${d.source === 'tpbu' ? '思穎掛件' : '我自己開'} ${roc(r.created_at)}`].filter(Boolean).map(e).join('・')}</div>
       <div class="cs-sec">
         ${kv('舊強制險保單號', d.old_c_no)}${kv('舊任意險保單號', d.old_v_no)}${kv('舊單到期日', roc(d.expiry))}
-        ${newNo}${kv('保期起算日', roc(d.start))}${kv('預計佣金發放日', roc(cd))}${(() => { const c = commission(d); if (!c) return ''; if (c.na) return kv('預估佣金', '佣金表上沒有這家'); return `<div class="cs-kv"><span>預估佣金（實拿）</span><b>${money(c.net)}</b></div><div class="cs-tip" style="text-align:right">強制 ${money(c.c)}${c.xt ? '（行投）' : ''}＋任意 ${money(c.v)}，打八折${c.needV ? '・任意險保費還沒填' : ''}</div>`; })()}
+        ${newNo}${d.start_c ? kv('強制險起保日', roc(d.start_c)) + kv('任意險起保日', roc(d.start)) : kv('保期起算日', roc(d.start))}${kv('預計佣金發放日', roc(cd))}${(() => { const c = commission(d); if (!c) return ''; if (c.na) return kv('預估佣金', '佣金表上沒有這家'); return `<div class="cs-kv"><span>預估佣金（實拿）</span><b>${money(c.net)}</b></div><div class="cs-tip" style="text-align:right">強制 ${money(c.c)}${c.xt ? '（行投）' : ''}＋任意 ${money(c.v)}，打八折${c.needV ? '・任意險保費還沒填' : ''}</div>`; })()}
         ${d.src_policy ? `<a class="cs-link" href="${policyLink(d.src_policy)}">開舊保單資料 ›</a>` : ''}
         ${!d.old_c_no && !d.old_v_no && !newNo && !d.start && !cd ? '<p class="cs-none">保單號與日期還沒填，按「修改」補上。</p>' : ''}</div>
       ${d.card_no || d.card_last4 || d.card_holder ? `<div class="cs-sec"><div class="cs-lbl">信用卡（繳保費用）</div>
