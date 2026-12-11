@@ -112,7 +112,7 @@
         <button type="button" id="tab-sign" class="active" onclick="showPage('sign')">簽約<i id="n-sign"></i></button>
         <button type="button" id="tab-claim" onclick="showPage('claim')">理賠<i id="n-claim"></i></button>
         <button type="button" id="tab-endorse" onclick="showPage('endorse')">契變<i id="n-endorse"></i></button>
-        <button type="button" id="tab-surrender" onclick="showPage('surrender')">解約</button>
+        <button type="button" id="tab-surrender" onclick="showPage('surrender')">解約<i id="n-surrender"></i></button>
       </nav>
       <input type="search" id="dc-search" placeholder="搜尋保險公司或文件名稱" autocomplete="off">
     </div>
@@ -347,7 +347,12 @@
   renderGrid(surrenderCompanies, document.getElementById('surrender-grid'), {
     folder: 'pdfs-surrender', docLabel: '解約', docSuffix: '_解約申請書.pdf',
   });
-  document.getElementById('c-surrender').textContent = `共 ${surrenderCompanies.length} 份`;
+  // 解約：獨立解約書、契變書內辦理、官網連結分開算（115/12/11）
+  const sOwn = surrenderCompanies.filter((c) => c.file).length;
+  const sInEndorse = surrenderCompanies.filter((c) => c.note === '契變書內辦理').length;
+  const sLink = surrenderCompanies.filter((c) => c.type === 'link').length;
+  document.getElementById('n-surrender').textContent = surrenderCompanies.length;
+  document.getElementById('c-surrender').textContent = `共 ${surrenderCompanies.length} 家｜獨立解約書 ${sOwn} 份・契變書內辦理 ${sInEndorse} 家・官網下載 ${sLink} 家`;
   renderGrid(endorseCompanies, document.getElementById('endorse-grid'), {
     folder: 'pdfs-endorse', docLabel: '契變', docSuffix: '_契約變更申請書.pdf',
   });
