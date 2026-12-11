@@ -1030,7 +1030,7 @@ function stepInsuredInfo() {
     render() {
       return `
         <div class="field"><label>被保人姓名</label><input type="text" id="f_name" value="${escH(state.insuredName)}" placeholder="請輸入姓名"></div>
-        <div class="field"><label>身分證字號</label><input type="text" id="f_id" value="${state.insuredIdNumber}" maxlength="10" placeholder="A123456789"></div>
+        <div class="field"><label>身分證字號</label><input type="text" id="f_id" value="${state.insuredIdNumber}" maxlength="10" placeholder="身分證或公司統編"></div>
         <div class="field"><label>出生日期（民國年／月／日）</label><div id="wheel_birth"></div></div>
         ${state.category === 'personal' ? `
         <div class="inline-row">
@@ -1115,6 +1115,7 @@ function stepInsuredInfo() {
       state.insuredName = root.querySelector('#f_name').value.trim();
       if (!state.insuredName) { alert('請輸入被保人姓名'); return false; }
       state.insuredIdNumber = root.querySelector('#f_id').value.trim().toUpperCase();
+      if (window.IdCheck && !IdCheck.confirmOk(state.insuredIdNumber, '被保人身分證／統編')) return false;
       state.phoneSuffix = root.querySelector('#f_phone').value.trim();
       state.emailLocal = root.querySelector('#f_email_local').value.trim();
       state.emailDomain = root.querySelector('#f_email_domain').value;

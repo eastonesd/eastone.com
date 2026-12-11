@@ -498,6 +498,7 @@ function validateStep(step) {
       showToast("請輸入客戶ID與被保險人");
       return false;
     }
+    if (window.IdCheck && !IdCheck.confirmOk(id, "客戶ID")) return false;   // 身分證／統編檢核（115/12/11）
   }
   return true;
 }
