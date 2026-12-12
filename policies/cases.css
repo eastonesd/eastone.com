@@ -104,3 +104,4 @@
 .cs-tbl thead th { background: var(--f-panel2, #FBF8F2); color: var(--f-gold, #B07F22); }
 .cs-tbl tbody th { position: sticky; left: 0; background: var(--f-panel, #fff); text-align: left; font-weight: 500; }
 .cs-sms{margin-top:10px;width:100%}
+.cs-warn{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:#fdecec;color:#b42318;font-size:.88em}

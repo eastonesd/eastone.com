@@ -112,7 +112,7 @@
       <div class="cs-list">${list.length ? list.map(({ r, i }) => { const cd = autoComm(r.data); return `<button type="button" class="cs-item${i.stuck ? ' stuck' : ''}" data-id="${r.id}">
         <div class="cs-h"><b>${e(r.data.client || '（未填客戶）')}</b><small>${e(cleanSubj(r.data.subject))}</small><span class="cs-type t-${e(r.data.type)}">${TYPE[r.data.type] || ''}</span></div>
         ${bar(i)}
-        <div class="cs-n">${i.missing ? '<span>已送件・<b>待補新保單號</b></span>' : i.closed ? '<span>已結案</span>' : `<span>下一步：<b>${e(i.next)}</b></span>`}<em class="${i.stuck ? 'red' : ''}">${i.stuck ? `卡 ${i.idle} 天` : ''}</em></div>
+        <div class="cs-n">${i.missing ? '<span>已送件・<b>待補新保單號</b></span>' : i.closed ? '<span>已結案</span>' : `<span>下一步：<b>${e(i.next)}</b></span>`}<em class="${i.stuck || cardWarn(r.data) ? 'red' : ''}">${i.stuck ? `卡 ${i.idle} 天` : cardWarn(r.data) ? '💳 要換卡' : ''}</em></div>
         <div class="cs-m">${[r.data.source === 'tpbu' ? '思穎掛件' : '我自己開', r.data.insurer, r.data.start ? `起保 ${roc(r.data.start)}` : '', cd ? `入佣 ${roc(cd)}${(() => { const c = commission(r.data); return c && !c.na ? ` ${money(c.net)}` : ''; })()}` : '', `${agoTxt(i.idle)}更新`].filter(Boolean).map(e).join('・')}</div></button>`; }).join('')
         : `<p class="cs-none">${showClosed ? '還沒有結案的案件。' : '目前沒有進行中的案件，按「＋ 開案」新增。'}</p>`}</div>
       ${list.length && !showClosed ? '<p class="cs-hint">卡住 3 天以上的排最上面</p>' : ''}</div>`;
@@ -171,7 +171,7 @@
           <label>發卡銀行<input name="card_bank" value="${e(d.card_bank)}" autocomplete="off"></label>
           <label>卡號<input name="card_no" value="${e(fmtCard(d.card_no))}" inputmode="numeric" autocomplete="off" placeholder="${d.card_last4 && !d.card_no ? `已清除，末四碼 ${e(d.card_last4)}` : '0000 0000 0000 0000'}"></label>
           <label>有效期限<input name="card_exp" value="${e(d.card_exp)}" inputmode="numeric" autocomplete="off" placeholder="MM/YY"></label>
-          <small class="cs-tip">不用填背面三碼。「收費」打勾時會問要不要把卡號清掉、只留末四碼。</small></fieldset>
+          <small class="cs-tip">不用填背面三碼。卡號會留著，明年續保沿用；卡在續保前到期會提醒換卡。</small></fieldset>
         <div class="cs-act">${r ? '<button type="button" class="btn btn-secondary" id="csDel">刪除案件</button>' : ''}<button type="submit" class="btn btn-primary">${r ? '儲存' : '開案'}</button></div>
       </form></div>`;
     const F = wrap().querySelector('#csForm'), $f = (n) => F.elements[n];
@@ -298,6 +298,16 @@
     return { c, v, gross, net: Math.round(gross * SHARE), xt, needV: hasV && !vp, noC: hasC && !c };
   }
   const money = (n) => `NT$${Math.round(n).toLocaleString('zh-TW')}`;
+  // 信用卡效期 vs 下次續保日（起保日＋1 年；強制、任意不同天取較早的）：'expired' 已過期／'soon' 續保前會到期
+  const cardWarn = (d) => {
+    const m = String(d.card_exp || '').match(/^(\d{2})\/(\d{2})$/); if (!m || !(d.card_no || d.card_last4)) return '';
+    const end = new Date(2000 + Number(m[2]), Number(m[1]), 0);                       // 效期月份最後一天
+    const base = [d.start, d.start_c].filter(Boolean).sort()[0] || d.expiry; if (!base) return '';
+    const next = new Date(base); next.setFullYear(next.getFullYear() + 1);
+    if (end < new Date(today())) return 'expired';
+    return end < next ? 'soon' : '';
+  };
+  const CARD_WARN = { expired: '信用卡已過期，請客戶換卡', soon: '信用卡在下次續保前到期，請客戶換卡' };
   const hasCard = (d) => !!(String(d.card_no || '').replace(/\D/g, '').length >= 12 || d.card_last4);
   const BUCKET = 'pc-receipts';
   async function paintReceipts(r, box) {
@@ -351,7 +361,7 @@
       ${d.card_no || d.card_last4 || d.card_holder ? `<div class="cs-sec"><div class="cs-lbl">信用卡（繳保費用）</div>
         ${kv('持卡人', d.card_holder)}${kv('發卡銀行', d.card_bank)}
         <div class="cs-kv"><span>卡號</span><b id="csCard">${d.card_no ? `•••• •••• •••• ${e(d.card_no.slice(-4))}` : d.card_last4 ? `已清除（末四碼 ${e(d.card_last4)}）` : '—'}</b></div>
-        ${kv('有效期限', d.card_exp)}
+        ${kv('有效期限', d.card_exp)}${cardWarn(d) ? `<p class="cs-warn">⚠ ${CARD_WARN[cardWarn(d)]}</p>` : ''}
         ${d.card_no ? '<button type="button" class="cs-link cs-btnlink" id="csShow">顯示完整卡號</button>' : ''}</div>` : ''}
       ${d.type !== 'endorse' ? `<div class="cs-sec" id="csRcpt"><div class="cs-lbl">繳費證明（繳費截圖或收據正本照片）</div><p class="cs-none">讀取中…</p></div>` : ''}
       <div class="cs-sec"><div class="cs-lbl">步驟（點一下打勾，自動記下日期）</div>
@@ -392,9 +402,6 @@
       r.data.done = done;
       r.data.closed = Object.keys(done).length >= i.steps.length;
       if (!r.data.comm_manual) r.data.comm_date = autoComm(r.data);
-      const payStep = i.steps.indexOf('收費');
-      if (payStep >= 0 && done[payStep] && !i.done[payStep] && r.data.card_no
-          && confirm('已收費。要把卡號清掉、只留末四碼嗎？（建議清掉，比較安全）')) { r.data.card_last4 = r.data.card_no.slice(-4); r.data.card_no = ''; }
       try { await save(r); renderDetail(r); } catch (err) { alert(err.message || err); }
     });
     W.querySelector('#csAdd').onsubmit = async (ev) => {
