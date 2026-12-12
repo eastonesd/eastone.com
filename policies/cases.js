@@ -194,8 +194,26 @@
             <label>起飛時間<input type="time" name="fb_time" value="${e((d.flights || {}).back?.time)}"></label>
             <label>起飛機場<input name="fb_ap" value="${e((d.flights || {}).back?.ap)}" placeholder="例：NRT 成田"></label></div>
           <p class="cs-found" id="csFl"></p>
-          <label>被保險人名單<textarea name="roster" rows="5" placeholder="從 Excel 直接複製貼上，一人一列：姓名、身分證字號、地址、電話、電子信箱（國外再加：護照英文名、護照號碼）"></textarea>
-            <small class="cs-tip" id="csRoster">${(d.insured || []).length ? `目前 ${d.insured.length} 人（主被保人 ${e(d.insured[0].name)}）。貼新名單會整份換掉，留空就不動。` : '還沒有名單。'}</small></label>
+          <div class="cs-one"><b>加一個人（客戶傳來的資料直接貼）</b>
+            <textarea id="csOneTxt" rows="2" placeholder="例：王小明 A123456789 0900203 0912345678 abc@gmail.com 106台北市大安區… 護照號碼 護照效期 英文名，順序不拘"></textarea>
+            <small class="cs-tip">貼上後系統自動分辨：身分證、生日、電話、信箱、地址、護照號碼、護照效期、英文名。讀錯的直接在下面格子改。</small>
+            <div class="cs-onegrid">
+              <label>姓名<input id="p1_name"></label><label>身分證字號<input id="p1_id" autocapitalize="characters"></label>
+              <label>生日（民國，例 0900203）<input id="p1_bday" inputmode="numeric"></label><label>電話<input id="p1_phone" inputmode="tel"></label>
+              <label>電子信箱<input id="p1_email" type="email"></label><label class="cs-wide">地址<input id="p1_addr"></label>
+              <label class="cs-intl">護照英文名（例 HU, YU-HSUAN）<input id="p1_pp_name" autocapitalize="characters"></label><label class="cs-intl">護照號碼<input id="p1_pp_no" inputmode="numeric"></label>
+              <label class="cs-intl">護照到期日<input id="p1_pp_exp" type="date"></label></div>
+            <p class="cs-found" id="csOneMsg"></p>
+            <button type="button" class="btn btn-secondary" id="csOneAdd">加入名單</button>
+            <details class="cs-pp"><summary>怎麼讀護照（客戶拍護照資料頁給你時）</summary>
+              <ol><li><b>護照號碼</b>：右上角「護照號碼 Passport No.」，台灣護照是 9 碼數字。</li>
+              <li><b>英文名</b>：「姓名 Name」那行，照抄大寫，姓在前、逗號、再名字，例 <code>HU, YU-HSUAN</code>。</li>
+              <li><b>身分證字號</b>：「身分證統一編號 Personal Id. No.」。</li>
+              <li><b>生日</b>：「出生日期 Date of birth」，例 03 FEB 2001 → 民國 0900203。</li>
+              <li><b>到期日</b>：「效期截止日期 Date of expiry」。出國回程日起最好還有 6 個月以上，不夠就提醒客戶換護照。</li>
+              <li>最下面兩行 <code>&lt;&lt;&lt;</code> 亂碼是機器讀的，不用抄。</li></ol></details></div>
+          <label>被保險人名單<textarea name="roster" rows="5" placeholder="多人時從 Excel 直接複製貼上，一人一列：姓名、身分證字號、地址、電話、電子信箱（國外再加：護照英文名、護照號碼、護照到期日、生日）"></textarea>
+            <small class="cs-tip" id="csRoster">${(d.insured || []).length ? `目前 ${d.insured.length} 人（主被保人 ${e(d.insured[0].name)}）。貼新名單會整份換掉；用上面「加一個人」則是加在後面。` : '還沒有名單。'}</small></label>
         </fieldset>
         <fieldset class="cs-fs" data-for="life travel"><legend>佣金（自己填）</legend>
           <label>保費（壽險填年繳）<input name="l_prem" inputmode="numeric" value="${e(d.l_prem || '')}" placeholder="例：36000"></label>
@@ -277,8 +295,48 @@
     wrap().querySelector('#csBack').onclick = () => (r ? renderDetail(r) : renderList());
     // 名單：從 Excel 複製貼上（Tab 分隔），一人一列；第一列如果是標題就跳過
     const parseRoster = (txt) => String(txt || '').split(/\r?\n/).map((l) => l.split('\t').map((x) => x.trim())).filter((c) => c[0] && !/姓名|name/i.test(c[0]))
-      .map((c) => ({ name: c[0], id: (c[1] || '').toUpperCase(), addr: c[2] || '', phone: c[3] || '', email: c[4] || '', pp_name: (c[5] || '').toUpperCase(), pp_no: (c[6] || '').toUpperCase() }));
+      .map((c) => ({ name: c[0], id: (c[1] || '').toUpperCase(), addr: c[2] || '', phone: c[3] || '', email: c[4] || '', pp_name: (c[5] || '').toUpperCase(), pp_no: (c[6] || '').toUpperCase(), pp_exp: c[7] || '', bday: c[8] || '' }));
     $f('roster').addEventListener('input', () => { const L = parseRoster($f('roster').value); wrap().querySelector('#csRoster').textContent = L.length ? `讀到 ${L.length} 人，主被保人 ${L[0].name}${L.some((x) => x.id && window.IdCheck && !IdCheck.check(x.id).ok) ? '・⚠ 有身分證字號檢核不過，存檔後在名單裡會標出來' : ''}` : '貼上名單後會顯示讀到幾人。'; });
+    // 加一個人：一串資料自動分辨欄位（115/12/12）
+    let people = r ? [...(r.data.insured || [])] : [], peopleTouched = false;
+    const adDate = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const toRoc7 = (y, m, d) => `${String(y - 1911).padStart(3, '0')}${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}`;
+    const parseOne = (txt) => {
+      const o = {}; let t = ' ' + String(txt || '').replace(/[，,、；;／/|\t]+(?=\s|$)/g, ' ') + ' ';
+      const take = (re, fn) => { const m = t.match(re); if (m) { fn(m); t = t.replace(m[0], ' '); } };
+      take(/\S+@\S+\.\S+/, (m) => (o.email = m[0].toLowerCase()));
+      take(/\b(\d{8})\s*[-~～至]\s*(\d{8})\b/, (m) => { const b = m[2]; o.pp_exp = adDate(b.slice(0, 4), b.slice(4, 6), b.slice(6)); });
+      take(/\b[A-Za-z][12895]\d{8}\b/, (m) => (o.id = m[0].toUpperCase()));
+      take(/\b09\d{2}-?\d{3}-?\d{3}\b/, (m) => (o.phone = m[0].replace(/-/g, '')));
+      take(/\b(19|20)(\d{2})(\d{2})(\d{2})\b/, (m) => (o.bday = toRoc7(Number(m[1] + m[2]), Number(m[3]), Number(m[4]))));
+      take(/\b0?\d{2,3}[01]\d[0-3]\d\b(?=\s)/, (m) => { if (!o.bday && m[0].length === 7) o.bday = m[0]; else t += ' ' + m[0]; });
+      take(/\b\d{9}\b/, (m) => (o.pp_no = m[0]));
+      take(/\d{3,6}?[\u4e00-\u9fff]{1,6}[縣市][\u4e00-\u9fff0-9０-９\-之號樓巷弄段路街鄰里村F ]+/, (m) => (o.addr = m[0].trim()));
+      take(/\b[A-Z]{2,}\s*,?\s+[A-Z][A-Z\-]+(?:\s+[A-Z][A-Z\-]+)*\b/, (m) => { const w = m[0].replace(/,/g, ' ').trim().split(/\s+/); o.pp_name = `${w[0]}, ${w.slice(1).join(' ')}`; });
+      take(/[\u4e00-\u9fff]{2,4}/, (m) => (o.name = m[0]));
+      return o;
+    };
+    const P1 = ['name', 'id', 'bday', 'phone', 'email', 'addr', 'pp_name', 'pp_no', 'pp_exp'];
+    const one = wrap().querySelector('#csOneTxt'), oneMsg = wrap().querySelector('#csOneMsg');
+    const peopleMsg = () => { wrap().querySelector('#csRoster').textContent = people.length ? `目前 ${people.length} 人（主被保人 ${people[0].name}）${peopleTouched ? '・還沒存檔' : ''}。` : '還沒有名單。'; };
+    if (one) {
+      one.addEventListener('input', () => {
+        const o = parseOne(one.value);
+        for (const k of P1) wrap().querySelector('#p1_' + k).value = o[k] || '';
+        const got = P1.filter((k) => o[k]).length;
+        oneMsg.textContent = one.value.trim() ? `讀到 ${got} 項${o.id && window.IdCheck && !IdCheck.check(o.id).ok ? '・⚠ 身分證字號檢核不過，請再確認' : ''}${o.pp_exp && $f('t_to').value && new Date(o.pp_exp) < new Date(new Date($f('t_to').value).getTime() + 182 * 864e5) ? '・⚠ 護照效期不到回程後 6 個月，提醒客戶' : ''}` : '';
+      });
+      wrap().querySelector('#csOneAdd').onclick = () => {
+        const x = {}; for (const k of P1) x[k] = wrap().querySelector('#p1_' + k).value.trim();
+        if (!x.name) { oneMsg.textContent = '至少要有姓名'; return; }
+        x.id = x.id.toUpperCase(); x.pp_name = x.pp_name.toUpperCase(); x.pp_no = x.pp_no.toUpperCase();
+        const i = people.findIndex((p) => (x.id && p.id === x.id) || (!p.id && p.name === x.name));
+        if (i >= 0) people[i] = { ...people[i], ...Object.fromEntries(Object.entries(x).filter(([, v]) => v)) }; else people.push(x);
+        peopleTouched = true; one.value = ''; for (const k of P1) wrap().querySelector('#p1_' + k).value = '';
+        oneMsg.textContent = `已加入 ${x.name}，記得按儲存。`; peopleMsg();
+        if (!$f('client').value.trim()) $f('client').value = x.name;
+      };
+    }
     // 查航班：打航班代號，帶出起飛時間和機場（AeroDataBox 免費方案）
     wrap().querySelectorAll('.cs-fl').forEach((b) => b.onclick = async () => {
       const leg = b.dataset.leg, no = $f(`${leg}_no`).value.trim().toUpperCase().replace(/\s/g, ''), out = wrap().querySelector('#csFl');
@@ -311,7 +369,7 @@
         l_prem: (f.l_prem || '').replace(/\D/g, ''), l_rate: (f.l_rate || '').replace(/[^\d.]/g, ''),
         ...(type === 'travel' ? { trip: f.trip, filed_under: f.filed_under, new_no: (f.t_no || '').toUpperCase(), start: f.t_from || '', t_end: f.t_to || '', countries: f.trip === 'intl' ? (f.countries || '').trim() : '',
           flights: f.trip === 'intl' ? { out: { no: (f.fo_no || '').toUpperCase(), date: f.fo_date || '', time: f.fo_time || '', ap: f.fo_ap || '' }, back: { no: (f.fb_no || '').toUpperCase(), date: f.fb_date || '', time: f.fb_time || '', ap: f.fb_ap || '' } } : null,
-          ...(parseRoster(f.roster).length ? { insured: parseRoster(f.roster) } : {}) } : {}),
+          ...(parseRoster(f.roster).length ? { insured: parseRoster(f.roster) } : peopleTouched ? { insured: people } : {}) } : {}),
         card_holder: (f.card_holder || '').trim(), card_bank: (f.card_bank || '').trim(), card_exp: f.card_exp || '',
         card_no: (f.card_no || '').replace(/\D/g, ''),
         card_last4: ((f.card_no || '').replace(/\D/g, '').slice(-4)) || (r ? r.data.card_last4 || '' : ''),
@@ -428,8 +486,8 @@
     const L = d.insured || [], intl = d.trip === 'intl';
     return `<div class="cs-sec"><div class="cs-lbl">旅平險行程</div>${kv('國內／國外', intl ? '國外' : '國內')}${kv('掛名', d.filed_under === 'tpbu' ? '陳思穎（佣金算東逵）' : '')}
       ${kv('保期', d.start ? `${roc(d.start)} ～ ${roc(d.t_end)}` : '')}${kv('旅遊國家', d.countries)}${fl('去程', (d.flights || {}).out)}${fl('回程', (d.flights || {}).back)}</div>
-      <div class="cs-sec" id="csTrav"><div class="cs-lbl">被保險人（${L.length} 人）</div>${L.length ? `<div class="cs-tbl"><table><thead><tr><th>#</th><th>姓名</th><th>身分證</th><th>電話</th><th>信箱</th><th>地址</th>${intl ? '<th>護照英文名</th><th>護照號碼</th>' : ''}</tr></thead><tbody>
-        ${L.map((x, i) => `<tr><td>${i + 1}</td><td style="white-space:nowrap">${e(x.name)}</td><td>${e(full ? x.id : maskId(x.id))}${x.id && window.IdCheck && !IdCheck.check(x.id).ok ? ' ⚠' : ''}</td><td>${e(x.phone)}</td><td>${e(x.email)}</td><td>${e(x.addr)}</td>${intl ? `<td>${e(x.pp_name)}</td><td>${e(full ? x.pp_no : maskId(x.pp_no))}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+      <div class="cs-sec" id="csTrav"><div class="cs-lbl">被保險人（${L.length} 人）</div>${L.length ? `<div class="cs-tbl"><table><thead><tr><th>#</th><th>姓名</th><th>身分證</th><th>電話</th><th>信箱</th><th>地址</th><th>生日</th>${intl ? '<th>護照英文名</th><th>護照號碼</th><th>護照到期</th>' : ''}</tr></thead><tbody>
+        ${L.map((x, i) => `<tr><td>${i + 1}</td><td style="white-space:nowrap">${e(x.name)}</td><td>${e(full ? x.id : maskId(x.id))}${x.id && window.IdCheck && !IdCheck.check(x.id).ok ? ' ⚠' : ''}</td><td>${e(x.phone)}</td><td>${e(x.email)}</td><td>${e(x.addr)}</td><td>${e(full ? x.bday : (x.bday ? '•••' : ''))}</td>${intl ? `<td>${e(x.pp_name)}</td><td>${e(full ? x.pp_no : maskId(x.pp_no))}</td><td>${x.pp_exp ? e(roc(x.pp_exp)) + (d.t_end && new Date(x.pp_exp) < new Date(new Date(d.t_end).getTime() + 182 * 864e5) ? ' ⚠' : '') : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div>
         <button type="button" class="cs-link cs-btnlink" id="csTravFull">${full ? '遮起來' : '顯示完整資料'}</button>` : '<p class="cs-none">還沒有名單，按「修改」從 Excel 貼上。</p>'}</div>`;
   }
   function renderDetail(r) {

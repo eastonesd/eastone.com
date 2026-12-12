@@ -117,3 +117,12 @@
 .cs-flight { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--f-line, #E6DECB); border-radius: 10px; }
 .cs-flight b { font-size: 13px; }
 .cs-fs textarea { width: 100%; min-height: 110px; font-family: inherit; font-size: 14px; padding: 10px; border-radius: 10px; border: 1px solid var(--f-line, #E6DECB); box-sizing: border-box; }
+/* 旅平險：加一個人（115/12/12） */
+.cs-one{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px dashed rgba(201,163,90,.45);border-radius:12px;margin:6px 0}
+.cs-one textarea{width:100%;min-height:56px}
+.cs-onegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cs-onegrid .cs-wide{grid-column:1/-1}
+.cs-onegrid label[hidden]{display:none}
+.cs-pp summary{cursor:pointer;color:#c9a35a}
+.cs-pp ol{margin:6px 0 0 18px;padding:0;line-height:1.7;font-size:14px}
+.cs-pp code{font-size:13px}
