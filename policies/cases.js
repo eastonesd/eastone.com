@@ -16,6 +16,14 @@
     life_svc: ['收件', '準備文件', '客戶簽名', '送件受理'],
     claim: ['收件', '準備文件', '客戶簽名', '送件受理'],
   };
+  // 保單號碼裡的英文一律大寫（主人 115/12/12）：案件與保單表單的保單號欄位，打字當下就轉大寫
+  const PNO = '#f_compulsory_no, #f_voluntary_no, .p-policy-no, [name=old_c_no], [name=old_v_no], [name=new_no], [name=new_c_no], [name=new_v_no]';
+  document.addEventListener('focusin', (ev) => { if (ev.target.matches && ev.target.matches(PNO)) { ev.target.setAttribute('autocapitalize', 'characters'); ev.target.setAttribute('autocorrect', 'off'); ev.target.spellcheck = false; } });
+  document.addEventListener('input', (ev) => {
+    const t = ev.target; if (!t.matches || !t.matches(PNO)) return;
+    const up = t.value.toUpperCase(); if (up === t.value) return;
+    const p = t.selectionStart; t.value = up; try { t.setSelectionRange(p, p); } catch { /* 略過 */ }
+  }, true);
   const LIFE = ['life', 'life_svc', 'claim'], isLife = (t) => LIFE.includes(t), isPC = (t) => t === 'new' || t === 'renew';
   const LIFE_INSURERS = ['全球人壽', '台灣人壽', '富邦人壽', '國泰人壽', '新光人壽', '南山人壽', '遠雄人壽', '三商美邦人壽', '安聯人壽', '元大人壽', '中國人壽', '宏泰人壽', '第一金人壽', '保誠人壽', '友邦人壽', '其他'];
   const ISSUE_STEP = { new: 3, renew: 4 };          // 「出單」是第幾步（佣金日由它起算）
@@ -410,7 +418,7 @@
         if (iss !== undefined && k >= iss) {                        // 出單：一定要填新保單號
           for (const f of needFields(r.data)) {
             if (r.data[f]) continue;
-            const v = (prompt(`出單了，請填${FIELD_NAME[f]}：`) || '').trim();
+            const v = (prompt(`出單了，請填${FIELD_NAME[f]}：`) || '').trim().toUpperCase();
             if (!v) { alert(`沒有${FIELD_NAME[f]}不能打勾「出單」。`); return; }
             r.data[f] = v;
           }
