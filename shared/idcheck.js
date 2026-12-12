@@ -77,3 +77,17 @@
     return confirm(`${label || '證號'}：${r.msg}。\n確定要照這樣存嗎？`);
   };
 })();
+
+// 身分證字號與保單號碼：不管打大寫小寫，一律轉大寫（主人 115/12/12，全家辦適用）
+(function () {
+  const UP = '#f-id, #f_id, #es-idno, #p1_id, [data-idcheck], [data-upper], #pf-no, #f_compulsory_no, #f_voluntary_no, .p-policy-no, '
+    + '[name=old_c_no], [name=old_v_no], [name=new_no], [name=new_c_no], [name=new_v_no], [name=t_no], #p1_pp_no, #p1_pp_name';
+  document.addEventListener('focusin', (ev) => { const t = ev.target; if (t.matches && t.matches(UP)) { t.setAttribute('autocapitalize', 'characters'); t.setAttribute('autocorrect', 'off'); t.spellcheck = false; } });
+  const fix = (ev) => {
+    const t = ev.target; if (!t.matches || !t.matches(UP) || t.readOnly) return;
+    const up = t.value.toUpperCase(); if (up === t.value) return;
+    const p = t.selectionStart; t.value = up; try { t.setSelectionRange(p, p); } catch { /* 略過 */ }
+  };
+  document.addEventListener('input', fix, true);
+  document.addEventListener('change', fix, true);
+})();
