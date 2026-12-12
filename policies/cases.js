@@ -15,6 +15,7 @@
     life: ['預約面談', '需求分析', '建議書', '客戶確認', '送件受理', '核保（照會）', '發單', '保單簽收'],
     life_svc: ['收件', '準備文件', '客戶簽名', '送件受理'],
     claim: ['收件', '準備文件', '客戶簽名', '送件受理'],
+    travel: ['收資料', '報價', '客戶確認', '出單', '收費'],   // 旅平險（115/12/12）
   };
   // 保單號碼裡的英文一律大寫（主人 115/12/12）：案件與保單表單的保單號欄位，打字當下就轉大寫
   const PNO = '#f_compulsory_no, #f_voluntary_no, .p-policy-no, [name=old_c_no], [name=old_v_no], [name=new_no], [name=new_c_no], [name=new_v_no]';
@@ -24,10 +25,10 @@
     const up = t.value.toUpperCase(); if (up === t.value) return;
     const p = t.selectionStart; t.value = up; try { t.setSelectionRange(p, p); } catch { /* 略過 */ }
   }, true);
-  const LIFE = ['life', 'life_svc', 'claim'], isLife = (t) => LIFE.includes(t), isPC = (t) => t === 'new' || t === 'renew';
+  const LIFE = ['life', 'life_svc', 'claim'], isLife = (t) => LIFE.includes(t), isPC = (t) => t === 'new' || t === 'renew', isTravel = (t) => t === 'travel', hasIssue = (t) => isPC(t) || t === 'travel';
   const LIFE_INSURERS = ['全球人壽', '台灣人壽', '富邦人壽', '國泰人壽', '新光人壽', '南山人壽', '遠雄人壽', '三商美邦人壽', '安聯人壽', '元大人壽', '中國人壽', '宏泰人壽', '第一金人壽', '保誠人壽', '友邦人壽', '其他'];
-  const ISSUE_STEP = { new: 3, renew: 4 };          // 「出單」是第幾步（佣金日由它起算）
-  const TYPE = { new: '新件', renew: '續保', endorse: '批改／退保', life: '壽險新契約', life_svc: '壽險保全', claim: '理賠' };
+  const ISSUE_STEP = { new: 3, renew: 4, travel: 3 };          // 「出單」是第幾步（佣金日由它起算）
+  const TYPE = { new: '新件', renew: '續保', endorse: '批改／退保', life: '壽險新契約', life_svc: '壽險保全', claim: '理賠', travel: '旅平險' };
   const INSURERS = ['富邦產', '華南產', '兆豐產', '第一產', '國泰產', '新光產', '明台產', '泰安產', '和泰產', '旺旺友聯產', '新安東京海上產', '台灣產', '南山產', '中信產', '其他'];
   const TPBU = '74981ebf-fb96-4553-b2fc-b8b20119ae81'; // 陳思穎
   const e = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,8 +40,8 @@
   const agoTxt = (n) => (n <= 0 ? '今天' : n === 1 ? '昨天' : `${n} 天前`);
   const fmtCard = (n) => String(n || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
   // 本次投保範圍：both 強制＋任意（可二合一）／c 只有強制險／v 只有任意險 → 出單時必填的新保單號欄位
-  const needFields = (d) => (d.scope === 'c' ? ['new_c_no'] : d.scope === 'v' ? ['new_v_no'] : d.combo ? ['new_no'] : ['new_c_no', 'new_v_no']);
-  const FIELD_NAME = { new_no: '新保單號（二合一）', new_c_no: '新強制險保單號', new_v_no: '新任意險保單號' };
+  const needFields = (d) => (d.type === 'travel' ? ['new_no'] : d.scope === 'c' ? ['new_c_no'] : d.scope === 'v' ? ['new_v_no'] : d.combo ? ['new_no'] : ['new_c_no', 'new_v_no']);
+  const FIELD_NAME = { new_no: '保單號（二合一／旅平險）', new_c_no: '新強制險保單號', new_v_no: '新任意險保單號' };
   const cleanSubj = (t) => String(t || '').replace(/\b(?:[A-Z]{2}|\d{2})\d{6}/g, '').replace(/\s{2,}/g, ' ').trim();
   // 續保確認簡訊公版（主人 115/12/11 定稿）：稱呼用被保險人名字後兩個字（兩個字的名字就用全名）
   const callName = (n) => { const t = String(n || '').trim(); return t.length > 2 ? t.slice(-2) : t; };
@@ -115,7 +116,7 @@
     const nComm = mon.length, sumBy = (life) => mon.filter((x) => isLife(x.r.data.type) === life).reduce((a, x) => { const c = commission(x.r.data); return a + (c && !c.na ? c.net : 0); }, 0);
     const sumPC = sumBy(false), sumLife = sumBy(true), sumComm = sumPC + sumLife;
     // 結案了但新保單號還沒填的，留在進行中清單提醒補單號
-    const needNo = (r) => isPC(r.data.type) && needFields(r.data).some((k) => !r.data[k]);
+    const needNo = (r) => hasIssue(r.data.type) && needFields(r.data).some((k) => !r.data[k]);
     live.forEach((x) => { x.i.missing = x.i.closed && needNo(x.r); });
     const list = live.filter((x) => (showClosed ? x.i.closed && !x.i.missing : (!x.i.closed || x.i.missing)) && (filter === 'all' || x.r.data.type === filter));
     list.sort((a, b) => (b.i.stuck - a.i.stuck) || new Date(b.r.updated_at) - new Date(a.r.updated_at));
@@ -175,10 +176,31 @@
           <label>保期起算日<input type="date" name="start" value="${e(d.start)}"></label>
           <label>強制險起保日<input type="date" name="start_c" value="${e(d.start_c || '')}"><small class="cs-tip">強制險跟任意險起保日不同時才填（同一張單號也可能不同天），一樣就留空。</small></label>
           <label>預計佣金發放日<input type="date" name="comm_date" value="${e(d.comm_manual ? d.comm_date : autoComm(d))}"><small class="cs-tip">出單日 15 號（含）以前 → 當月底；16 號以後 → 次月底。自動算，要改可以直接改。</small></label></fieldset>
-        <fieldset class="cs-fs" data-for="life"><legend>壽險佣金（自己填）</legend>
-          <label>年繳保費<input name="l_prem" inputmode="numeric" value="${e(d.l_prem || '')}" placeholder="例：36000"></label>
+        <fieldset class="cs-fs" data-for="travel"><legend>旅平險</legend>
+          <label>國內／國外<select name="trip"><option value="dom"${d.trip !== 'intl' ? ' selected' : ''}>國內</option><option value="intl"${d.trip === 'intl' ? ' selected' : ''}>國外</option></select></label>
+          <label>掛在誰名下<select name="filed_under"><option value="me"${d.filed_under !== 'tpbu' ? ' selected' : ''}>我自己</option><option value="tpbu"${d.filed_under === 'tpbu' ? ' selected' : ''}>陳思穎（佣金算我的）</option></select></label>
+          <label>保單號<input name="t_no" value="${e(d.new_no)}" placeholder="出單時填"></label>
+          <label>保期起<input type="date" name="t_from" value="${e(d.start)}"></label>
+          <label>保期迄<input type="date" name="t_to" value="${e(d.t_end)}"></label>
+          <label class="cs-intl">旅遊國家<input name="countries" value="${e(d.countries)}" placeholder="例：日本、韓國"></label>
+          <div class="cs-intl cs-flight"><b>去程航班</b>
+            <label>航班代號<span class="cs-inline"><input name="fo_no" value="${e((d.flights || {}).out?.no)}" placeholder="例：BR198" autocapitalize="characters"><button type="button" class="btn btn-secondary cs-fl" data-leg="fo">查航班</button></span></label>
+            <label>日期<input type="date" name="fo_date" value="${e((d.flights || {}).out?.date)}"></label>
+            <label>起飛時間<input type="time" name="fo_time" value="${e((d.flights || {}).out?.time)}"></label>
+            <label>起飛機場<input name="fo_ap" value="${e((d.flights || {}).out?.ap)}" placeholder="例：TPE 桃園"></label></div>
+          <div class="cs-intl cs-flight"><b>回程航班</b>
+            <label>航班代號<span class="cs-inline"><input name="fb_no" value="${e((d.flights || {}).back?.no)}" placeholder="例：BR197" autocapitalize="characters"><button type="button" class="btn btn-secondary cs-fl" data-leg="fb">查航班</button></span></label>
+            <label>日期<input type="date" name="fb_date" value="${e((d.flights || {}).back?.date)}"></label>
+            <label>起飛時間<input type="time" name="fb_time" value="${e((d.flights || {}).back?.time)}"></label>
+            <label>起飛機場<input name="fb_ap" value="${e((d.flights || {}).back?.ap)}" placeholder="例：NRT 成田"></label></div>
+          <p class="cs-found" id="csFl"></p>
+          <label>被保險人名單<textarea name="roster" rows="5" placeholder="從 Excel 直接複製貼上，一人一列：姓名、身分證字號、地址、電話、電子信箱（國外再加：護照英文名、護照號碼）"></textarea>
+            <small class="cs-tip" id="csRoster">${(d.insured || []).length ? `目前 ${d.insured.length} 人（主被保人 ${e(d.insured[0].name)}）。貼新名單會整份換掉，留空就不動。` : '還沒有名單。'}</small></label>
+        </fieldset>
+        <fieldset class="cs-fs" data-for="life travel"><legend>佣金（自己填）</legend>
+          <label>保費（壽險填年繳）<input name="l_prem" inputmode="numeric" value="${e(d.l_prem || '')}" placeholder="例：36000"></label>
           <label>佣金率（%）<input name="l_rate" inputmode="decimal" value="${e(d.l_rate || '')}" placeholder="例：35"></label>
-          <label>預計佣金發放日<input type="date" name="l_comm" value="${e(isLife(d.type) ? d.comm_date || '' : '')}"></label>
+          <label>預計佣金發放日<input type="date" name="l_comm" value="${e(isLife(d.type) || isTravel(d.type) ? d.comm_date || '' : '')}"></label>
           <p class="cs-found" id="csLComm"></p></fieldset>
         <fieldset class="cs-fs" data-for="new renew"><legend>佣金計算</legend>
           <label>車種<select name="veh">${Object.entries(VEH).map(([k, t]) => `<option value="${k}"${(d.veh || 'car') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -186,7 +208,7 @@
           <label>任意險保費（總額）<input name="v_prem" inputmode="numeric" value="${e(d.v_prem || '')}" placeholder="只保強制險就留空"></label>
           <label>其中颱風洪水險保費<input name="ty_prem" inputmode="numeric" value="${e(d.ty_prem || '')}" placeholder="沒有就留空"></label>
           <p class="cs-found" id="csComm"></p></fieldset>
-        <fieldset class="cs-fs" data-for="new renew"><legend>信用卡（繳保費用）</legend>
+        <fieldset class="cs-fs" data-for="new renew travel"><legend>信用卡（繳保費用）</legend>
           <label>持卡人<input name="card_holder" value="${e(d.card_holder)}" autocomplete="off"></label>
           <label>發卡銀行<input name="card_bank" value="${e(d.card_bank)}" autocomplete="off"></label>
           <label>卡號<input name="card_no" value="${e(fmtCard(d.card_no))}" inputmode="numeric" autocomplete="off" placeholder="${d.card_last4 && !d.card_no ? `已清除，末四碼 ${e(d.card_last4)}` : '0000 0000 0000 0000'}"></label>
@@ -202,6 +224,7 @@
       F.querySelector('.cs-both').hidden = sc !== 'both';
       F.querySelectorAll('.cs-combo').forEach((el) => { el.hidden = !c; });
       F.querySelectorAll('.cs-split').forEach((el) => { el.hidden = c || (sc === 'c' && el.querySelector('[name=new_v_no]')) || (sc === 'v' && el.querySelector('[name=new_c_no]')); });
+      F.querySelectorAll('.cs-intl').forEach((el) => { el.hidden = t !== 'travel' || $f('trip').value !== 'intl'; });
       const want = isLife(t) ? LIFE_INSURERS : INSURERS, sel = $f('insurer_sel');
       if (sel.options[0] && sel.options[0].value !== want[0]) sel.innerHTML = want.map((x) => `<option>${x}</option>`).join('');
       F.querySelector('.cs-other').hidden = $f('insurer_sel').value !== '其他';
@@ -217,7 +240,7 @@
     F.addEventListener('input', lprev); lprev();
     F.addEventListener('input', preview); F.addEventListener('change', preview);
     sync(); preview();
-    ['type', 'combo', 'insurer_sel', 'scope'].forEach((n) => $f(n).addEventListener('change', sync));
+    ['type', 'combo', 'insurer_sel', 'scope', 'trip'].forEach((n) => $f(n).addEventListener('change', sync));
     // 車牌：手機用 email 鍵盤（會直接跳英文輸入法），打進來一律轉大寫、只留英數和 -
     $f('plate').addEventListener('input', (ev) => { const v = ev.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); if (v !== ev.target.value) ev.target.value = v; });
     $f('card_no').addEventListener('input', (ev) => { ev.target.value = fmtCard(ev.target.value).slice(0, 23); });
@@ -252,6 +275,25 @@
       out.textContent = `已帶入${hit.owner === 'me' ? '您的' : '陳思穎的'}保單：${p.insured_name || ''} ${fmtPlate(p.plate_number)}，舊單到期 ${roc(hit.end)}`;
     };
     wrap().querySelector('#csBack').onclick = () => (r ? renderDetail(r) : renderList());
+    // 名單：從 Excel 複製貼上（Tab 分隔），一人一列；第一列如果是標題就跳過
+    const parseRoster = (txt) => String(txt || '').split(/\r?\n/).map((l) => l.split('\t').map((x) => x.trim())).filter((c) => c[0] && !/姓名|name/i.test(c[0]))
+      .map((c) => ({ name: c[0], id: (c[1] || '').toUpperCase(), addr: c[2] || '', phone: c[3] || '', email: c[4] || '', pp_name: (c[5] || '').toUpperCase(), pp_no: (c[6] || '').toUpperCase() }));
+    $f('roster').addEventListener('input', () => { const L = parseRoster($f('roster').value); wrap().querySelector('#csRoster').textContent = L.length ? `讀到 ${L.length} 人，主被保人 ${L[0].name}${L.some((x) => x.id && window.IdCheck && !IdCheck.check(x.id).ok) ? '・⚠ 有身分證字號檢核不過，存檔後在名單裡會標出來' : ''}` : '貼上名單後會顯示讀到幾人。'; });
+    // 查航班：打航班代號，帶出起飛時間和機場（AirLabs 免費額度）
+    wrap().querySelectorAll('.cs-fl').forEach((b) => b.onclick = async () => {
+      const leg = b.dataset.leg, no = $f(`${leg}_no`).value.trim().toUpperCase().replace(/\s/g, ''), out = wrap().querySelector('#csFl');
+      if (!no) { out.textContent = '先填航班代號'; return; }
+      out.textContent = '查詢中…';
+      try {
+        const { data: s } = await sb.auth.getSession();
+        const r = await fetch(`${SUPABASE_URL}/functions/v1/flight-lookup`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${s.session?.access_token || ''}` }, body: JSON.stringify({ flight: no }) });
+        const j = await r.json();
+        if (j.error === 'no_key') { out.textContent = '航班速查還沒設定金鑰，先手動填。'; return; }
+        if (!j.flight) { out.textContent = `查不到 ${no}，請確認代號或手動填。`; return; }
+        $f(`${leg}_no`).value = no; $f(`${leg}_time`).value = j.flight.dep_time || ''; $f(`${leg}_ap`).value = [j.flight.dep_iata, j.flight.dep_name].filter(Boolean).join(' ');
+        out.textContent = `${no}：${j.flight.dep_iata || ''} ${j.flight.dep_time || ''} 起飛 → ${j.flight.arr_iata || ''} ${j.flight.arr_time || ''}${j.flight.days ? `（${j.flight.days}）` : ''}`;
+      } catch { out.textContent = '查詢失敗，先手動填。'; }
+    });
     F.onsubmit = async (ev) => {
       ev.preventDefault();
       if (!F.elements.client.value.trim()) { F.elements.client.focus(); alert('請填客戶姓名'); return; }
@@ -264,8 +306,11 @@
         old_c_no: f.old_c_no || '', old_v_no: f.old_v_no || '', expiry: f.expiry || '',
         veh: f.veh || 'car', c_years: Number(f.c_years) || 1, v_prem: (f.v_prem || '').replace(/\D/g, ''), ty_prem: (f.ty_prem || '').replace(/\D/g, ''),
         scope: f.scope || 'both', combo: f.scope === 'both' && !!f.combo, new_no: f.new_no || '', new_c_no: f.new_c_no || '', new_v_no: f.new_v_no || '',
-        start: f.start || '', start_c: f.start_c && f.start_c !== f.start ? f.start_c : '', comm_manual: isLife(type) ? true : commTouched, comm_date: isLife(type) ? f.l_comm || '' : f.comm_date || '',
+        start: f.start || '', start_c: f.start_c && f.start_c !== f.start ? f.start_c : '', comm_manual: isLife(type) || type === 'travel' ? true : commTouched, comm_date: isLife(type) || type === 'travel' ? f.l_comm || '' : f.comm_date || '',
         l_prem: (f.l_prem || '').replace(/\D/g, ''), l_rate: (f.l_rate || '').replace(/[^\d.]/g, ''),
+        ...(type === 'travel' ? { trip: f.trip, filed_under: f.filed_under, new_no: (f.t_no || '').toUpperCase(), start: f.t_from || '', t_end: f.t_to || '', countries: f.trip === 'intl' ? (f.countries || '').trim() : '',
+          flights: f.trip === 'intl' ? { out: { no: (f.fo_no || '').toUpperCase(), date: f.fo_date || '', time: f.fo_time || '', ap: f.fo_ap || '' }, back: { no: (f.fb_no || '').toUpperCase(), date: f.fb_date || '', time: f.fb_time || '', ap: f.fb_ap || '' } } : null,
+          ...(parseRoster(f.roster).length ? { insured: parseRoster(f.roster) } : {}) } : {}),
         card_holder: (f.card_holder || '').trim(), card_bank: (f.card_bank || '').trim(), card_exp: f.card_exp || '',
         card_no: (f.card_no || '').replace(/\D/g, ''),
         card_last4: ((f.card_no || '').replace(/\D/g, '').slice(-4)) || (r ? r.data.card_last4 || '' : ''),
@@ -307,8 +352,8 @@
     return m[2] === '%' ? { rate: Number(m[1]) / 100 } : { amt: Number(m[1]) };
   }
   function commission(d) {
-    if (isLife(d.type)) {                                   // 壽險：沒有總表，每件自己填保費和佣金率
-      if (d.type !== 'life') return null;
+    if (isLife(d.type) || isTravel(d.type)) {               // 壽險、旅平險：沒有總表，每件自己填保費和佣金率
+      if (d.type !== 'life' && d.type !== 'travel') return null;
       const prem = Number(d.l_prem) || 0, rate = Number(d.l_rate) || 0;
       return prem && rate ? { life: true, net: Math.round(prem * rate / 100), prem, rate } : { life: true, net: 0, need: true };
     }
@@ -374,6 +419,18 @@
     return sp.owner === 'me' ? `index.html#p=${sp.id}` : `index.html?owner=${encodeURIComponent(sp.owner)}#p=${sp.id}`;
   }
 
+  // 旅平險：行程＋名單（身分證、護照預設遮起來，按「顯示完整資料」才打開，30 秒後自動遮回）
+  const maskId = (x) => { const t = String(x || ''); return t.length > 5 ? `${t.slice(0, 3)}${'*'.repeat(t.length - 5)}${t.slice(-2)}` : t; };
+  function travelHtml(d, full) {
+    const kv = (k, v) => (v ? `<div class="cs-kv"><span>${k}</span><b>${e(v)}</b></div>` : '');
+    const fl = (k, f) => (f && f.no ? kv(k, [f.no, f.date ? roc(f.date) : '', f.time, f.ap].filter(Boolean).join(' ')) : '');
+    const L = d.insured || [], intl = d.trip === 'intl';
+    return `<div class="cs-sec"><div class="cs-lbl">旅平險行程</div>${kv('國內／國外', intl ? '國外' : '國內')}${kv('掛名', d.filed_under === 'tpbu' ? '陳思穎（佣金算東逵）' : '')}
+      ${kv('保期', d.start ? `${roc(d.start)} ～ ${roc(d.t_end)}` : '')}${kv('旅遊國家', d.countries)}${fl('去程', (d.flights || {}).out)}${fl('回程', (d.flights || {}).back)}</div>
+      <div class="cs-sec" id="csTrav"><div class="cs-lbl">被保險人（${L.length} 人）</div>${L.length ? `<div class="cs-tbl"><table><thead><tr><th>#</th><th>姓名</th><th>身分證</th><th>電話</th><th>信箱</th><th>地址</th>${intl ? '<th>護照英文名</th><th>護照號碼</th>' : ''}</tr></thead><tbody>
+        ${L.map((x, i) => `<tr><td>${i + 1}</td><td style="white-space:nowrap">${e(x.name)}</td><td>${e(full ? x.id : maskId(x.id))}${x.id && window.IdCheck && !IdCheck.check(x.id).ok ? ' ⚠' : ''}</td><td>${e(x.phone)}</td><td>${e(x.email)}</td><td>${e(x.addr)}</td>${intl ? `<td>${e(x.pp_name)}</td><td>${e(full ? x.pp_no : maskId(x.pp_no))}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+        <button type="button" class="cs-link cs-btnlink" id="csTravFull">${full ? '遮起來' : '顯示完整資料'}</button>` : '<p class="cs-none">還沒有名單，按「修改」從 Excel 貼上。</p>'}</div>`;
+  }
   function renderDetail(r) {
     cur = r;
     const i = info(r), d = r.data, cd = autoComm(d);
@@ -388,12 +445,13 @@
         ${newNo}${d.start_c ? kv('強制險起保日', roc(d.start_c)) + kv('任意險起保日', roc(d.start)) : kv('保期起算日', roc(d.start))}${kv('預計佣金發放日', roc(cd))}${(() => { const c = commission(d); if (!c) return ''; if (c.life) return c.need ? kv('預估佣金', '保費、佣金率還沒填') : `<div class="cs-kv"><span>預估佣金</span><b>${money(c.net)}</b></div><div class="cs-tip" style="text-align:right">年繳保費 ${money(c.prem)} × ${c.rate}%</div>`; if (c.na) return kv('預估佣金', '佣金表上沒有這家'); return `<div class="cs-kv"><span>預估佣金（實拿）</span><b>${money(c.net)}</b></div><div class="cs-tip" style="text-align:right">強制 ${money(c.c)}${c.xt ? '（行投）' : ''}＋任意 ${money(c.v)}，打八折${c.needV ? '・任意險保費還沒填' : ''}</div>`; })()}
         ${d.src_policy ? `<a class="cs-link" href="${policyLink(d.src_policy)}">開舊保單資料 ›</a>` : ''}
         ${!d.old_c_no && !d.old_v_no && !newNo && !d.start && !cd ? '<p class="cs-none">保單號與日期還沒填，按「修改」補上。</p>' : ''}</div>
+      ${isTravel(d.type) ? travelHtml(d, false) : ''}
       ${d.card_no || d.card_last4 || d.card_holder ? `<div class="cs-sec"><div class="cs-lbl">信用卡（繳保費用）</div>
         ${kv('持卡人', d.card_holder)}${kv('發卡銀行', d.card_bank)}
         <div class="cs-kv"><span>卡號</span><b id="csCard">${d.card_no ? `•••• •••• •••• ${e(d.card_no.slice(-4))}` : d.card_last4 ? `已清除（末四碼 ${e(d.card_last4)}）` : '—'}</b></div>
         ${kv('有效期限', d.card_exp)}${cardWarn(d) ? `<p class="cs-warn">⚠ ${CARD_WARN[cardWarn(d)]}</p>` : ''}
         ${d.card_no ? '<button type="button" class="cs-link cs-btnlink" id="csShow">顯示完整卡號</button>' : ''}</div>` : ''}
-      ${isPC(d.type) ? `<div class="cs-sec" id="csRcpt"><div class="cs-lbl">繳費證明（繳費截圖或收據正本照片）</div><p class="cs-none">讀取中…</p></div>` : ''}
+      ${hasIssue(d.type) ? `<div class="cs-sec" id="csRcpt"><div class="cs-lbl">繳費證明（繳費截圖或收據正本照片）</div><p class="cs-none">讀取中…</p></div>` : ''}
       <div class="cs-sec"><div class="cs-lbl">步驟（點一下打勾，自動記下日期）</div>
         ${i.steps.map((s, k) => `<button type="button" class="cs-step${i.done[k] ? ' on' : k === i.idx ? ' cur' : ''}" data-k="${k}"><i>${i.done[k] ? '✓' : ''}</i><span>${e(s)}${k === i.steps.length - 1 ? '（結案）' : ''}</span><em>${i.done[k] ? rocS(i.done[k]) : k === i.idx ? '現在這步' : ''}</em></button>`).join('')}</div>
       <div class="cs-sec"><div class="cs-lbl">備註</div>
@@ -410,6 +468,8 @@
     if (sh) sh.onclick = () => { const el = W.querySelector('#csCard'), on = sh.dataset.on === '1';
       el.textContent = on ? `•••• •••• •••• ${d.card_no.slice(-4)}` : fmtCard(d.card_no); sh.dataset.on = on ? '' : '1'; sh.textContent = on ? '顯示完整卡號' : '隱藏卡號';
       if (!on) setTimeout(() => { if (sh.isConnected && sh.dataset.on === '1') sh.click(); }, 30000); };
+    const tv = (full) => { const box = W.querySelector('#csTrav'); if (!box) return; const tmp = document.createElement('div'); tmp.innerHTML = travelHtml(d, full); box.replaceWith(tmp.querySelector('#csTrav')); const bt = W.querySelector('#csTravFull'); if (bt) bt.onclick = () => { tv(!full); if (!full) setTimeout(() => { if (W.querySelector('#csTravFull')?.textContent === '遮起來') tv(false); }, 30000); }; };
+    tv(false);
     W.querySelectorAll('.cs-step').forEach((b) => b.onclick = async () => {
       const k = Number(b.dataset.k), done = { ...(r.data.done || {}) };
       if (done[k]) { for (let j = k; j < i.steps.length; j++) delete done[j]; }       // 取消：這步之後一起取消

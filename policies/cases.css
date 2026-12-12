@@ -113,3 +113,7 @@
 /* 客戶名字不斷行（115/12/12）：清單、明細標題都一樣，太長的是後面的標的或說明縮起來 */
 .cs-dh b, .cs-h b { white-space: nowrap; flex: none; }
 .cs-dh { min-width: 0; }
+/* 旅平險（115/12/12） */
+.cs-flight { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--f-line, #E6DECB); border-radius: 10px; }
+.cs-flight b { font-size: 13px; }
+.cs-fs textarea { width: 100%; min-height: 110px; font-family: inherit; font-size: 14px; padding: 10px; border-radius: 10px; border: 1px solid var(--f-line, #E6DECB); box-sizing: border-box; }
