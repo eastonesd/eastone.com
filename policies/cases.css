@@ -105,3 +105,8 @@
 .cs-tbl tbody th { position: sticky; left: 0; background: var(--f-panel, #fff); text-align: left; font-weight: 500; }
 .cs-sms{margin-top:10px;width:100%}
 .cs-warn{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:#fdecec;color:#b42318;font-size:.88em}
+/* 手機版：長車型名讓卡片撐出畫面（115/12/12）→ 清單欄寬固定、卡片內文字自己斷行或省略 */
+.cs-list { grid-template-columns: minmax(0, 1fr); }
+.cs-item { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+.cs-m { overflow-wrap: anywhere; }
+.cs-n { min-width: 0; }
