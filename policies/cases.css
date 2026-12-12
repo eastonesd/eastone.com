@@ -110,3 +110,6 @@
 .cs-item { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
 .cs-m { overflow-wrap: anywhere; }
 .cs-n { min-width: 0; }
+/* 客戶名字不斷行（115/12/12）：清單、明細標題都一樣，太長的是後面的標的或說明縮起來 */
+.cs-dh b, .cs-h b { white-space: nowrap; flex: none; }
+.cs-dh { min-width: 0; }
