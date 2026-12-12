@@ -279,19 +279,20 @@
     const parseRoster = (txt) => String(txt || '').split(/\r?\n/).map((l) => l.split('\t').map((x) => x.trim())).filter((c) => c[0] && !/姓名|name/i.test(c[0]))
       .map((c) => ({ name: c[0], id: (c[1] || '').toUpperCase(), addr: c[2] || '', phone: c[3] || '', email: c[4] || '', pp_name: (c[5] || '').toUpperCase(), pp_no: (c[6] || '').toUpperCase() }));
     $f('roster').addEventListener('input', () => { const L = parseRoster($f('roster').value); wrap().querySelector('#csRoster').textContent = L.length ? `讀到 ${L.length} 人，主被保人 ${L[0].name}${L.some((x) => x.id && window.IdCheck && !IdCheck.check(x.id).ok) ? '・⚠ 有身分證字號檢核不過，存檔後在名單裡會標出來' : ''}` : '貼上名單後會顯示讀到幾人。'; });
-    // 查航班：打航班代號，帶出起飛時間和機場（AirLabs 免費額度）
+    // 查航班：打航班代號，帶出起飛時間和機場（AeroDataBox 免費方案）
     wrap().querySelectorAll('.cs-fl').forEach((b) => b.onclick = async () => {
       const leg = b.dataset.leg, no = $f(`${leg}_no`).value.trim().toUpperCase().replace(/\s/g, ''), out = wrap().querySelector('#csFl');
       if (!no) { out.textContent = '先填航班代號'; return; }
       out.textContent = '查詢中…';
       try {
         const { data: s } = await sb.auth.getSession();
-        const r = await fetch(`${SUPABASE_URL}/functions/v1/flight-lookup`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${s.session?.access_token || ''}` }, body: JSON.stringify({ flight: no }) });
+        const r = await fetch(`${SUPABASE_URL}/functions/v1/flight-lookup`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${s.session?.access_token || ''}` }, body: JSON.stringify({ flight: no, date: $f(`${leg}_date`).value || '' }) });
         const j = await r.json();
         if (j.error === 'no_key') { out.textContent = '航班速查還沒設定金鑰，先手動填。'; return; }
-        if (!j.flight) { out.textContent = `查不到 ${no}，請確認代號或手動填。`; return; }
+        if (j.error === 'quota') { out.textContent = '本月免費查詢額度用完了，先手動填。'; return; }
+        if (!j.flight) { out.textContent = `查不到 ${no}，請確認代號、日期或手動填。`; return; }
         $f(`${leg}_no`).value = no; $f(`${leg}_time`).value = j.flight.dep_time || ''; $f(`${leg}_ap`).value = [j.flight.dep_iata, j.flight.dep_name].filter(Boolean).join(' ');
-        out.textContent = `${no}：${j.flight.dep_iata || ''} ${j.flight.dep_time || ''} 起飛 → ${j.flight.arr_iata || ''} ${j.flight.arr_time || ''}${j.flight.days ? `（${j.flight.days}）` : ''}`;
+        out.textContent = `${no}：${j.flight.dep_iata || ''} ${j.flight.dep_time || ''} 起飛 → ${j.flight.arr_iata || ''} ${j.flight.arr_time || ''}${j.flight.days ? `（${j.flight.days}）` : ''}（資料來源 AeroDataBox）`;
       } catch { out.textContent = '查詢失敗，先手動填。'; }
     });
     F.onsubmit = async (ev) => {
